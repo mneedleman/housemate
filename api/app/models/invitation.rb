@@ -1,3 +1,34 @@
+# == Schema Information
+#
+# Table name: invitations
+#
+#  id             :bigint           not null, primary key
+#  accepted_at    :datetime
+#  canceled_at    :datetime
+#  email          :string           not null
+#  expires_at     :datetime         not null
+#  token_digest   :string           not null
+#  created_at     :datetime         not null
+#  updated_at     :datetime         not null
+#  accepted_by_id :bigint
+#  household_id   :bigint           not null
+#  inviter_id     :bigint           not null
+#
+# Indexes
+#
+#  index_invitations_on_accepted_by_id         (accepted_by_id)
+#  index_invitations_on_household_id           (household_id)
+#  index_invitations_on_inviter_id             (inviter_id)
+#  index_invitations_on_token_digest           (token_digest) UNIQUE
+#  index_invitations_open_per_household_email  (household_id,email) UNIQUE WHERE ((accepted_at IS NULL) AND (canceled_at IS NULL))
+#
+# Foreign Keys
+#
+#  fk_rails_...  (accepted_by_id => users.id)
+#  fk_rails_...  (household_id => households.id)
+#  fk_rails_...  (inviter_id => users.id)
+#
+
 # An emailed invitation to join a household. The link carries a random token; only its
 # SHA-256 digest is stored, so database access alone can't produce a working link.
 class Invitation < ApplicationRecord

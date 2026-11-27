@@ -6,6 +6,15 @@
 #  name       :string           not null
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
+#  owner_id   :bigint
+#
+# Indexes
+#
+#  index_households_on_owner_id  (owner_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (owner_id => users.id)
 #
 class Household < ApplicationRecord
   has_and_belongs_to_many :users
