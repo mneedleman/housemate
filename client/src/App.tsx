@@ -4,6 +4,9 @@ import { ToastContainer } from 'react-toastify';
 import AuthPage from './components/auth/AuthPage';
 import AuthProvider from './components/auth/AuthProvider';
 import AuthedRoute from './components/auth/AuthedRoute';
+import ForgotPasswordPage from './components/auth/ForgotPasswordPage';
+import ResetPasswordPage from './components/auth/ResetPasswordPage';
+import VerifyEmailPage from './components/auth/VerifyEmailPage';
 import DashboardPage from './components/dashboard/DashboardPage';
 import HouseholdsPage from './components/households/HouseholdsPage';
 import InvitePage from './components/invitations/InvitePage';
@@ -24,6 +27,10 @@ const App = () => {
         <Route path={'/dashboard'} element={<AuthedRoute><DashboardPage /></AuthedRoute>} />
         <Route path={'/timeline'} element={<AuthedRoute><TimelinePage /></AuthedRoute>} />
         <Route path={'/login'} element={<AuthPage to={'/dashboard'} />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        {/* Emailed account links; work signed in or out */}
+        <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
+        <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
         {/* Emailed invitation links; works signed in or out */}
         <Route path="/invite/:token" element={<InvitePage />} />
         <Route path={'/testApi'} element={<AuthedRoute><TestApi /></AuthedRoute>} />

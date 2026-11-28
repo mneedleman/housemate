@@ -5,7 +5,9 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      # Published on localhost only, so others on your network can't reach the dev stack.
+      # 5433 on your Mac (5432 is often a local Postgres); containers still use db:5432.
+      - "127.0.0.1:5433:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -31,7 +33,7 @@ services:
       # A DSN only allows sending events, so it isn't a secret.
       SENTRY_DSN: https://5356b6c1015407b1dc8809e9c4319390@o4512510913019904.ingest.us.sentry.io/4512510924619776
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ./api:/rails
       - bundle:/usr/local/bundle
@@ -54,7 +56,7 @@ services:
       # Browser errors go to the housemate-frontend project in Sentry
       VITE_SENTRY_DSN: https://038fc0182b85a5b69a760316efe0d154@o4512510913019904.ingest.us.sentry.io/4512510924750848
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./client:/app
       - /app/node_modules # keep container's Linux node_modules, not your macOS ones
@@ -65,7 +67,7 @@ services:
   mailpit:
     image: axllent/mailpit
     ports:
-      - "8025:8025" # web inbox
+      - "127.0.0.1:8025:8025" # web inbox
 
 volumes:
   pg_data:

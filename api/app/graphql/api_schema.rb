@@ -31,6 +31,9 @@ class ApiSchema < GraphQL::Schema
   end
 
   max_query_string_tokens(5000)
+  # The client's types are generated from the dev API (npm run compile), so production
+  # doesn't need to describe its own schema
+  disable_introspection_entry_points if Rails.env.production?
   # Reject abusive queries (deeply nested or huge) before they run
   max_depth(15)
   max_complexity(500)

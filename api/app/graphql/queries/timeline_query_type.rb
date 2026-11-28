@@ -24,7 +24,7 @@ module Queries
     def timeline_item(id:)
       return unless current_user
 
-      current_user.timeline_items.find(id)
+      current_user.editable_timeline_items.find(id)
     end
   end
 end

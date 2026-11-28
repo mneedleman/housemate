@@ -28,11 +28,14 @@ module Mutations
       end
     end
 
+    # Renames the current household. Owner only, like the other household settings.
     def edit_household(name:)
       return unless current_user
       return unless (household = current_user.household)
+      raise GraphQL::ExecutionError, "Only the household's owner can rename it" unless household.owned_by?(current_user)
 
-      household.update(name: name)
+      household.update!(name: name.strip)
+      household
     end
 
     def set_household(id:)

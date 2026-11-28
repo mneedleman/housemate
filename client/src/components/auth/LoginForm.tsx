@@ -1,6 +1,6 @@
 import { EnvelopeClosedIcon, LockClosedIcon } from "@radix-ui/react-icons";
 import { FormProvider, useForm, SubmitHandler } from "react-hook-form"
-import { To } from "react-router";
+import { Link, To } from "react-router";
 import { LoginMutationVariables } from "src/__generated__/types";
 import FormInput from "../forms/FormInput";
 import Button from "../ui/Button";
@@ -46,6 +46,9 @@ const LoginForm = ({ to, toggleSignup }: Props) => {
           errorMessage="Enter your password"
           required
         />
+        <Link to="/forgot-password" className="-mt-2 self-end text-sm font-medium text-accent hover:underline">
+          Forgot password?
+        </Link>
         <Button type="submit" size="lg" block loading={isSubmitting} className="mt-2">
           Log in
         </Button>

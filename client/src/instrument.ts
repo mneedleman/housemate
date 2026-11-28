@@ -7,6 +7,16 @@ import { createRoutesFromChildren, matchRoutes, useLocation, useNavigationType }
 
 const apiBase = import.meta.env.VITE_API_URL ?? ""
 
+// Emailed links carry one-time tokens in the path; keep them out of Sentry
+const TOKEN_PATH = /\/(invite|verify-email|reset-password)\/[^/?#]+/g
+const scrubUrl = (url?: string) => url?.replace(TOKEN_PATH, "/$1/[token]")
+const scrubEvent = <T extends Sentry.Event>(event: T): T => {
+  if (event.request?.url) event.request.url = scrubUrl(event.request.url)
+  if (event.request?.headers?.Referer) event.request.headers.Referer = scrubUrl(event.request.headers.Referer)!
+  if (typeof event.transaction === "string") event.transaction = scrubUrl(event.transaction)
+  return event
+}
+
 Sentry.init({
   dsn: import.meta.env.VITE_SENTRY_DSN,
   environment: import.meta.env.MODE,
@@ -32,4 +42,14 @@ Sentry.init({
   // A few ordinary sessions, and every session that hits an error
   replaysSessionSampleRate: import.meta.env.PROD ? 0.1 : 0,
   replaysOnErrorSampleRate: 1.0,
+
+  beforeSend: scrubEvent,
+  beforeSendTransaction: scrubEvent,
+  beforeBreadcrumb: (breadcrumb) => {
+    if (breadcrumb.category === "navigation" && breadcrumb.data) {
+      breadcrumb.data.from = scrubUrl(breadcrumb.data.from)
+      breadcrumb.data.to = scrubUrl(breadcrumb.data.to)
+    }
+    return breadcrumb
+  },
 })

@@ -29,7 +29,8 @@ export default defineConfig({
   },
   server: {
     port: 8080,
-    allowedHosts: ["light-promptly-primate.ngrok-free.app"]
+    // To share the dev server through a tunnel (e.g. ngrok), add its host here temporarily
+    // with allowedHosts. The dev API accepts any origin, so don't leave a tunnel open.
   },
   resolve: {
     alias: {

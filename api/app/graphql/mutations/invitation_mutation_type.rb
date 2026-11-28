@@ -23,6 +23,8 @@ module Mutations
       return unless current_user
 
       household = owned_household!(household_id, "Only the household's owner can invite people")
+      # Unverified accounts could otherwise use invitations to send email to arbitrary addresses
+      raise GraphQL::ExecutionError, "Confirm your email address before inviting people" unless current_user.email_verified?
       email = email.strip.downcase
       raise GraphQL::ExecutionError, "#{email} is already in #{household.name}" if household.users.exists?(email: email)
 

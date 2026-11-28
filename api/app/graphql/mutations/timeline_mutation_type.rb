@@ -42,7 +42,7 @@ module Mutations
 
     def edit_timeline_item(id:, **item_args)
       return unless current_user
-      item = current_user.timeline_items.find(id)
+      item = current_user.editable_timeline_items.find(id)
 
       item.update!(**item_args)
       item
@@ -50,10 +50,10 @@ module Mutations
 
     def delete_timeline_item(id:)
       return unless current_user
-      current_user.timeline_items.find(id)&.destroy!
+      current_user.editable_timeline_items.find(id)&.destroy!
     end
 
-    # Unlike editing/deleting (creator only), completing is open to the whole household
+    # Unlike editing/deleting (creator only, while still a member), completing is open to the whole household
     def complete_timeline_item(id:)
       return unless current_user
 

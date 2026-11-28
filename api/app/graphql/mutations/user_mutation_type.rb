@@ -3,7 +3,9 @@ module Mutations
     extend ActiveSupport::Concern
 
     included do
-      field :signup, GraphQL::Types::JSON, null: true do
+      field :signup, GraphQL::Types::JSON, null: true,
+        description: "From an invitation link, creates the account and returns { token }. Otherwise returns " \
+          "{ verificationSent: true } and emails a confirmation link, whether or not the email already has an account." do
         argument :email, String, required: true
         argument :password, String, required: true
         argument :name, String
@@ -16,11 +18,30 @@ module Mutations
         argument :password, String, required: true
       end
 
+      field :verify_email, GraphQL::Types::JSON, null: true,
+        description: "Confirms the email address from an emailed link and returns { token }." do
+        argument :token, String, required: true
+      end
+
+      field :request_password_reset, GraphQL::Types::Boolean, null: false,
+        description: "Emails a reset link if the address has an account. Always returns true, so it doesn't reveal which do." do
+        argument :email, String, required: true
+      end
+
+      field :reset_password, GraphQL::Types::JSON, null: true,
+        description: "Sets a new password from an emailed link, signs out every session, and returns { token }." do
+        argument :token, String, required: true
+        argument :new_password, String, required: true
+      end
+
       field :change_password, GraphQL::Types::JSON, null: true,
         description: "Signs out every other session and returns a new token for this one." do
         argument :current_password, String, required: true
         argument :new_password, String, required: true
       end
+
+      field :sign_out_other_sessions, GraphQL::Types::JSON, null: true,
+        description: "Revokes every session, then returns a new token for this one."
     end
 
     # Wrong current passwords count toward the same per-IP limit as failed logins, so a
@@ -39,44 +60,118 @@ module Mutations
       create_auth_token(current_user)
     end
 
+    def sign_out_other_sessions
+      return unless current_user
+
+      current_user.revoke_sessions!
+      create_auth_token(current_user)
+    end
+
     def signup(email:, password:, name:, invitation_token: nil)
       AuthThrottle.check!(context[:ip])
       AuthThrottle.record!(context[:ip])
 
-      if invitation_token
-        invitation = Invitation.find_by_token(invitation_token) or raise GraphQL::ExecutionError, "This invitation link isn't valid"
-        invitation.ensure_acceptable_by!(email)
+      invitation_token ? signup_from_invitation(email:, password:, name:, invitation_token:) : signup_with_verification(email:, password:, name:)
+    end
+
+    # Unknown email and wrong password both return nil, and authenticate_by takes the same
+    # time either way, so the response doesn't reveal which emails have accounts.
+    def login(email:, password:)
+      AuthThrottle.check!(context[:ip], email:)
+      unless (user = User.authenticate_by(email:, password:))
+        AuthThrottle.record!(context[:ip], email:)
+        return
       end
 
+      # Only someone who knows the password sees this, so it reveals nothing new
+      unless user.email_verified?
+        send_account_email(user, :verify_email)
+        raise GraphQL::ExecutionError, "Confirm your email first. We've sent a new link to #{user.email}."
+      end
+
+      sign_in(user)
+    end
+
+    def verify_email(token:)
+      user = User.find_by_token_for(:email_verification, token) or
+        raise GraphQL::ExecutionError, "This link is invalid or has expired. Log in to get a new one."
+
+      user.verify_email!
+      sign_in(user)
+    end
+
+    def request_password_reset(email:)
+      AuthThrottle.check!(context[:ip])
+      AuthThrottle.record!(context[:ip])
+
+      if (user = User.find_by(email: email.strip.downcase))
+        send_account_email(user, :reset_password)
+      end
+      true
+    end
+
+    # Opening the emailed link proves the address, so this also verifies it
+    def reset_password(token:, new_password:)
+      user = User.find_by_token_for(:password_reset, token) or
+        raise GraphQL::ExecutionError, "This reset link is invalid or has expired. Request a new one."
+
+      user.update!(password: new_password, email_verified_at: user.email_verified_at || Time.current)
+      AuthThrottle.clear_email!(user.email)
+      sign_in(user)
+    end
+
+    private
+
+    # The emailed invitation link proves the address, so the account is verified and signed in now.
+    def signup_from_invitation(email:, password:, name:, invitation_token:)
+      invitation = Invitation.find_by_token(invitation_token) or raise GraphQL::ExecutionError, "This invitation link isn't valid"
+      invitation.ensure_acceptable_by!(email)
+
       user = User.transaction do
-        User.create!(email:, password:, name:).tap { |created| invitation&.accept!(created) }
+        User.create!(email:, password:, name:, email_verified_at: Time.current).tap { |created| invitation.accept!(created) }
       end
       create_auth_token(user)
     rescue Invitation::NotAcceptable => e
       raise GraphQL::ExecutionError, e.message
     end
 
-    # Unknown email and wrong password both return nil, and authenticate_by takes the same
-    # time either way, so the response doesn't reveal which emails have accounts.
-    def login(email:, password:)
-      AuthThrottle.check!(context[:ip])
-      unless (user = User.authenticate_by(email:, password:))
-        AuthThrottle.record!(context[:ip])
-        return
+    # Responds the same whether or not the email has an account: a new account gets a
+    # confirmation link, an existing one gets a "you already have an account" email.
+    # Other validation errors (e.g. a short password) are still shown, for both.
+    def signup_with_verification(email:, password:, name:)
+      user = User.new(email:, password:, name:)
+      user.validate
+      taken = user.errors.of_kind?(:email, :taken)
+      user.errors.delete(:email, :taken)
+      raise GraphQL::ExecutionError, user.errors.full_messages.to_sentence if user.errors.any?
+
+      if taken
+        send_account_email(User.find_by(email: user.email), :signup_attempt)
+      else
+        begin
+          user.save!
+          send_account_email(user, :verify_email)
+        rescue ActiveRecord::RecordNotUnique
+          # Lost a race with a simultaneous signup for the same email; respond the same way
+        end
       end
-
-      token = create_auth_token(user)
-      return token unless user.household_id.blank?
-
-      # No household selected yet: default to the first one they belong to
-      if (household_id = user.households.pick(:id))
-        user.update_column(:household_id, household_id)
-      end
-
-      token
+      { verificationSent: true }
     end
 
-    # private
+    def send_account_email(user, email)
+      return unless user && AccountEmailThrottle.allow?(user.email)
+
+      AccountMailer.with(user:).public_send(email).deliver_later
+    end
+
+    def sign_in(user)
+      # No household selected yet: default to the first one they belong to
+      if user.household_id.blank? && (household_id = user.households.pick(:id))
+        user.update_column(:household_id, household_id)
+      end
+      create_auth_token(user)
+    end
+
     def create_auth_token(user)
       { token: AuthToken.encode(user) }
     end

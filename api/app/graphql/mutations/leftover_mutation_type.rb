@@ -29,12 +29,12 @@ module Mutations
 
     def create_leftover(**leftover_args)
       return unless current_user
-      leftover = Leftover.create!(**leftover_args, user: current_user, household: current_user.household)
+      Leftover.create!(**leftover_args, user: current_user, household: current_user.household)
     end
 
     def edit_leftover(id:, **leftover_args)
       return unless current_user
-      leftover = current_user.leftovers.find(id)
+      leftover = current_user.editable_leftovers.find(id)
 
       leftover.update!(**leftover_args)
       leftover
@@ -42,7 +42,7 @@ module Mutations
 
     def delete_leftover(id:)
       return unless current_user
-      current_user.leftovers.find(id)&.destroy!
+      current_user.editable_leftovers.find(id)&.destroy!
     end
   end
 end

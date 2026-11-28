@@ -46,7 +46,7 @@ const AuthPage = ({ to }: Props) => {
       </div>
 
       {signup
-        ? <SignupForm to={to} toggleSignup={toggleSignup} />
+        ? <SignupForm toggleSignup={toggleSignup} />
         : <LoginForm to={to} toggleSignup={toggleSignup} />}
     </AuthLayout>
   )

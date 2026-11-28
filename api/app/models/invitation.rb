@@ -41,7 +41,7 @@ class Invitation < ApplicationRecord
   belongs_to :accepted_by, class_name: "User", optional: true
 
   normalizes :email, with: ->(email) { email.strip.downcase }
-  validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :email, presence: true, length: { maximum: 254 }, format: { with: URI::MailTo::EMAIL_REGEXP }
 
   # Open = not accepted or canceled (may still be expired)
   scope :open, -> { where(accepted_at: nil, canceled_at: nil) }

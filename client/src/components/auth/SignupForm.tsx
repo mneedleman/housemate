@@ -1,21 +1,24 @@
 import { EnvelopeClosedIcon, LockClosedIcon, PersonIcon } from "@radix-ui/react-icons"
+import { useState } from "react"
 import { FormProvider, type SubmitHandler, useForm } from "react-hook-form"
-import { type To } from "react-router"
 import type { SignupMutationVariables } from "src/__generated__/types"
 import FormInput from "../forms/FormInput"
 import Button from "../ui/Button"
 import { useAuth } from "./AuthProvider"
 
 type Props = {
-  to: To
   toggleSignup: () => void
 }
-const SignupForm = ({ to, toggleSignup }: Props) => {
+const SignupForm = ({ toggleSignup }: Props) => {
   const formMethods = useForm<SignupMutationVariables>()
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const { signup } = useAuth();
+  const [sentTo, setSentTo] = useState<string | null>(null)
 
-  const onSubmit: SubmitHandler<SignupMutationVariables> = (data) => signup(data, to)
+  const onSubmit: SubmitHandler<SignupMutationVariables> = (data) =>
+    signup(data).then((sent) => sent && setSentTo(data.email.trim()))
+
+  if (sentTo) return <CheckYourEmail email={sentTo} onBack={toggleSignup} />
 
   return (
     <FormProvider {...formMethods}>
@@ -64,5 +67,18 @@ const SignupForm = ({ to, toggleSignup }: Props) => {
     </FormProvider>
   )
 }
+
+/** Shown after signup. Worded to fit both a new account and an email that already had one. */
+const CheckYourEmail = ({ email, onBack }: { email: string, onBack: () => void }) => (
+  <div className="flex flex-col gap-4">
+    <EnvelopeClosedIcon className="h-8 w-8 text-accent" aria-hidden />
+    <p className="text-[15px]">
+      Check your inbox at <span className="font-medium">{email}</span>. We've sent a link to confirm your
+      email and finish signing up.
+    </p>
+    <p className="text-sm text-muted">The link expires in 2 days. Not there? Check your spam folder.</p>
+    <Button variant="secondary" onClick={onBack} className="mt-2">Back to log in</Button>
+  </div>
+)
 
 export default SignupForm

@@ -9,7 +9,8 @@ import { CurrentUserDocument, LoginDocument, SignupDocument, type CurrentUserQue
 export type CurrentUser = NonNullable<CurrentUserQuery["currentUser"]>
 
 type Login = (data: LoginMutationVariables, to: To) => Promise<void>
-type Signup = (data: SignupMutationVariables, to: To) => Promise<void>
+/** Resolves true once a confirmation email is on its way (the account needs verifying before login) */
+type Signup = (data: SignupMutationVariables) => Promise<boolean>
 
 type AuthType = {
   token: string | null
@@ -75,16 +76,16 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
       toast.error(CombinedGraphQLErrors.is(error) ? error.message : "That email and password didn't match")
     })
 
-  const signup: Signup = (data, to) =>
+  // The same answer comes back whether or not the email already has an account: either way,
+  // the next step is in that inbox
+  const signup: Signup = (data) =>
     apiSignup({ variables: data }).then(res => {
-      const value = res.data?.signup?.token
-      if (!value) throw new Error("No token")
-      storeToken(value)
-      toast.success("Account created")
-      navigate(to)
+      if (!res.data?.signup?.verificationSent) throw new Error("No confirmation sent")
+      return true
     }).catch((error) => {
-      // e.g. "Password is too short (minimum is 8 characters)" or "Email has already been taken"
+      // e.g. "Password is too short (minimum is 8 characters)"
       toast.error(CombinedGraphQLErrors.is(error) ? error.message : "Couldn't create that account")
+      return false
     })
 
   const logout = (to: To = "/login") => {

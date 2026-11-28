@@ -27,6 +27,9 @@ class TimelineItem < ApplicationRecord
   belongs_to :household
   belongs_to :user
 
+  validates :title, presence: true, length: { maximum: 200 }
+  validates :body, length: { maximum: 5000 }
+
   has_many :timeline_item_instances, dependent: :destroy
 
   enum :frequency_unit, [

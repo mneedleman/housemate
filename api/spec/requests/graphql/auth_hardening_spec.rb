@@ -64,10 +64,11 @@ RSpec.describe "GraphQL auth hardening", type: :request do
       expect(User.where(email: "new@example.com")).to be_empty
     end
 
-    it "rejects an email that differs only by case" do
+    it "doesn't create a second account for an email that differs only by case" do
       body = signup("PERSON@example.com", "long-enough-password")
 
-      expect(body.dig("errors", 0, "message")).to match(/Email has already been taken/)
+      expect(body.dig("data", "signup")).to eq("verificationSent" => true)
+      expect(User.where(email: "person@example.com").count).to eq(1)
     end
   end
 

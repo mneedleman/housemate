@@ -20,7 +20,7 @@ class Household < ApplicationRecord
   has_and_belongs_to_many :users
   # Optional only for households that predate owners and had no members to inherit it
   belongs_to :owner, class_name: "User", optional: true
-  validates :name, presence: true
+  validates :name, presence: true, length: { maximum: 100 }
   validates :owner, presence: true, on: :create
   has_many :timeline_items, dependent: :destroy
   has_many :leftovers, dependent: :destroy

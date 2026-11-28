@@ -2,14 +2,16 @@
 #
 # Table name: users
 #
-#  id              :bigint           not null, primary key
-#  email           :string           not null
-#  name            :string
-#  password_digest :string           not null
-#  tokens          :json
-#  created_at      :datetime         not null
-#  updated_at      :datetime         not null
-#  household_id    :bigint
+#  id                :bigint           not null, primary key
+#  auth_version      :integer          default(0), not null
+#  email             :string           not null
+#  email_verified_at :datetime
+#  name              :string
+#  password_digest   :string           not null
+#  tokens            :json
+#  created_at        :datetime         not null
+#  updated_at        :datetime         not null
+#  household_id      :bigint
 #
 # Indexes
 #

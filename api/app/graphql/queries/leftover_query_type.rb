@@ -12,13 +12,13 @@ module Queries
 
     def leftovers
       return unless current_user
-      current_user.leftovers.order(:use_by)
+      current_user.editable_leftovers.order(:use_by)
     end
 
     def leftover(id:)
       return unless current_user
 
-      current_user.leftovers.find(id)
+      current_user.editable_leftovers.find(id)
     end
   end
 end

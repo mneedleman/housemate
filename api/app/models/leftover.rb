@@ -25,4 +25,7 @@
 class Leftover < ApplicationRecord
   belongs_to :user
   belongs_to :household
+
+  validates :name, presence: true, length: { maximum: 200 }
+  validates :allergens, length: { maximum: 500 }
 end

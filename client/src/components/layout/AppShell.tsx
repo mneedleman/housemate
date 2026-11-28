@@ -1,8 +1,10 @@
-import { useQuery } from "@apollo/client/react"
-import { ExitIcon, LockClosedIcon, PlusIcon } from "@radix-ui/react-icons"
+import { CombinedGraphQLErrors } from "@apollo/client"
+import { useMutation, useQuery } from "@apollo/client/react"
+import { ExitIcon, LockClosedIcon, MobileIcon, PlusIcon } from "@radix-ui/react-icons"
 import { type PropsWithChildren, useMemo, useState } from "react"
 import { NavLink, useLocation } from "react-router"
-import { HouseholdsDocument } from "src/__generated__/types"
+import { toast } from "react-toastify"
+import { HouseholdsDocument, SignOutOtherSessionsDocument } from "src/__generated__/types"
 import { cn } from "src/utils/cn"
 import { useAuth } from "../auth/AuthProvider"
 import ChangePasswordForm from "../auth/ChangePasswordForm"
@@ -15,8 +17,20 @@ import Logo from "./Logo"
 import { NAV_ITEMS, navItemFor } from "./nav"
 
 const UserMenu = () => {
-  const { currentUser, logout } = useAuth()
+  const { currentUser, logout, startSession } = useAuth()
   const [changingPassword, setChangingPassword] = useState(false)
+  const [signOutOthers] = useMutation(SignOutOtherSessionsDocument)
+
+  // Revokes every token, including this one, so carry on with the new token it returns
+  const signOutOtherDevices = () =>
+    signOutOthers()
+      .then((res) => {
+        const token = res.data?.signOutOtherSessions?.token
+        if (!token) throw new Error("No token")
+        startSession(token)
+        toast.success("Signed out of all other devices")
+      })
+      .catch((error) => toast.error(CombinedGraphQLErrors.is(error) ? error.message : "Couldn't sign out other devices"))
 
   return (
     <>
@@ -32,6 +46,7 @@ const UserMenu = () => {
         }
         options={[
           { label: "Change password", icon: <LockClosedIcon />, onSelect: () => setChangingPassword(true) },
+          { label: "Sign out other devices", icon: <MobileIcon />, onSelect: signOutOtherDevices },
           { label: "Log out", icon: <ExitIcon />, onSelect: () => logout(), tone: "danger" },
         ]}
       />

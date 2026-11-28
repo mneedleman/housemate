@@ -3,14 +3,16 @@ require "bcrypt"
 #
 # Table name: users
 #
-#  id              :bigint           not null, primary key
-#  email           :string           not null
-#  name            :string
-#  password_digest :string           not null
-#  tokens          :json
-#  created_at      :datetime         not null
-#  updated_at      :datetime         not null
-#  household_id    :bigint
+#  id                :bigint           not null, primary key
+#  auth_version      :integer          default(0), not null
+#  email             :string           not null
+#  email_verified_at :datetime
+#  name              :string
+#  password_digest   :string           not null
+#  tokens            :json
+#  created_at        :datetime         not null
+#  updated_at        :datetime         not null
+#  household_id      :bigint
 #
 # Indexes
 #
@@ -28,7 +30,19 @@ class User < ApplicationRecord
 
   # Stored and looked up lowercased, so "Me@Example.com" and "me@example.com" are one account
   normalizes :email, with: ->(email) { email.strip.downcase }
-  validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :email, presence: true, uniqueness: true, length: { maximum: 254 }, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :name, length: { maximum: 100 }
+
+  # Emailed links. Each stops working once used: verifying sets email_verified_at, and
+  # resetting changes the password's salt (which also signs out every session).
+  # These tokens are signed, not encrypted, so they hold a hash of the email (the link
+  # breaks if the address changes) rather than the address itself.
+  generates_token_for :email_verification, expires_in: 2.days do
+    [ OpenSSL::Digest::SHA256.hexdigest(email).first(16), email_verified_at ]
+  end
+  generates_token_for :password_reset, expires_in: 30.minutes do
+    password_salt.last(10)
+  end
 
   has_and_belongs_to_many :households
   belongs_to :household, optional: true
@@ -37,4 +51,26 @@ class User < ApplicationRecord
   has_many :owned_households, class_name: "Household", foreign_key: :owner_id, inverse_of: :owner
 
   alias current_household household
+
+  def email_verified?
+    email_verified_at.present?
+  end
+
+  def verify_email!
+    update!(email_verified_at: Time.current) unless email_verified?
+  end
+
+  # Revokes every auth token issued so far (see AuthToken)
+  def revoke_sessions!
+    increment!(:auth_version)
+  end
+
+  # Creators can edit and delete their own items, but only while they're still in its household
+  def editable_timeline_items
+    timeline_items.where(household_id: households.select(:id))
+  end
+
+  def editable_leftovers
+    leftovers.where(household_id: households.select(:id))
+  end
 end
