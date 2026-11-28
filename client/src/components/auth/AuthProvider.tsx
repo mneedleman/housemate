@@ -1,5 +1,6 @@
 import { useApolloClient, useMutation, useQuery } from "@apollo/client/react"
 import { CombinedGraphQLErrors } from "@apollo/client"
+import * as Sentry from "@sentry/react"
 import { useContext, createContext, type PropsWithChildren, useEffect, useState, useMemo } from "react";
 import { type To, useNavigate } from "react-router";
 import { toast } from "react-toastify";
@@ -38,6 +39,12 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
   })
 
   const currentUser = data?.currentUser
+
+  // Lets Sentry group errors by person; only the id is sent, not email or name
+  const currentUserId = currentUser?.id
+  useEffect(() => {
+    Sentry.setUser(currentUserId ? { id: currentUserId } : null)
+  }, [currentUserId])
 
   // The server answered but didn't recognise the token (expired or revoked): sign out
   const tokenRejected = !!token && data !== undefined && data.currentUser === null

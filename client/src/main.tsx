@@ -1,3 +1,4 @@
+import './instrument'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -6,6 +7,7 @@ import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
 import { SetContextLink } from "@apollo/client/link/context"
 import { ApolloProvider } from '@apollo/client/react';
 import { BrowserRouter } from 'react-router';
+import * as Sentry from '@sentry/react';
 
 // Empty in production: the API is served from the same origin (Caddy proxies /graphql)
 const apiBase = import.meta.env.VITE_API_URL ?? "";
@@ -29,7 +31,14 @@ const client = new ApolloClient({
   cache: new InMemoryCache()
 });
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById('root')!, {
+  // Report React render errors to Sentry, caught by an error boundary or not
+  onUncaughtError: Sentry.reactErrorHandler((error, errorInfo) => {
+    console.warn("Uncaught error", error, errorInfo.componentStack);
+  }),
+  onCaughtError: Sentry.reactErrorHandler(),
+  onRecoverableError: Sentry.reactErrorHandler(),
+}).render(
   <StrictMode>
     <ApolloProvider client={client}>
       <BrowserRouter>

@@ -94,6 +94,12 @@ Push to `master`. The first deploy builds every image on the server, which takes
 
 - **Deploy:** push to `master`.
 - **Logs:** `ssh ubuntu@IP 'cd /opt/housemate/app && docker compose -f docker-compose.prod.yml logs -f api'`
+- **Errors:** crashes in the API and the browser go to Sentry (org `housemate-u4`: projects `housemate-server` and
+  `housemate-frontend`), tagged with the deployed commit. Sentry emails you about new issues. The DSNs are defaults in
+  `docker-compose.prod.yml`; set `SENTRY_DSN=` and `VITE_SENTRY_DSN=` (empty) in `.env` to turn reporting off.
+  Errors the API returns on purpose (e.g. "Not found") aren't reported. For readable browser stack traces, create an
+  organization auth token at https://housemate-u4.sentry.io/settings/auth-tokens/ and add it to `.env` as
+  `SENTRY_AUTH_TOKEN=...`; the next deploy uploads source maps during the build (then deletes them, so they aren't served).
 - **Rails console:** `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails console`
 - **Backups:** `/opt/housemate/backups/` (weekly on Sundays, last 4 kept). Restore instructions are at the top of `backup.sh`.
   These live on the same disk as the database, so the Lightsail snapshots are what protect you if the instance itself is lost.

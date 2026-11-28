@@ -12,6 +12,8 @@ class GraphqlController < ApplicationController
     variables = prepare_variables(params[:variables])
     query = params[:query]
     operation_name = params[:operationName]
+    # Lets Sentry group errors by person; only the id is sent, not email or name
+    Sentry.set_user(id: current_user.id) if current_user
     context = {
       current_user: current_user,
       ip: request.remote_ip
@@ -20,15 +22,20 @@ class GraphqlController < ApplicationController
     render json: result
   rescue StandardError => e
     raise e unless Rails.env.development?
+    # Rendered below instead of raised, so report it here (production re-raises to sentry-rails)
+    Sentry.capture_exception(e)
     handle_error_in_development(e)
   end
 
   private
 
   def current_user
-    return unless (token = request.headers[:authorization])
-    _, token = token.split
-    AuthToken.user_for(token)
+    return @current_user if defined?(@current_user)
+    @current_user =
+      if (header = request.headers[:authorization])
+        _, token = header.split
+        AuthToken.user_for(token)
+      end
   end
 
   # Handle variables in form data, JSON body, or a blank value

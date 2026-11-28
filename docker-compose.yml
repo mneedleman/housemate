@@ -27,6 +27,9 @@ services:
       # Outgoing email goes to Mailpit: open http://localhost:8025 to read it
       SMTP_ADDRESS: mailpit
       APP_URL: http://localhost:8080
+      # Errors and traces go to the housemate-server project in Sentry (environment: development).
+      # A DSN only allows sending events, so it isn't a secret.
+      SENTRY_DSN: https://5356b6c1015407b1dc8809e9c4319390@o4512510913019904.ingest.us.sentry.io/4512510924619776
     ports:
       - "3000:3000"
     volumes:
@@ -48,6 +51,8 @@ services:
     environment:
       # The browser (on your host) calls the API, so this stays localhost
       VITE_API_URL: http://localhost:3000
+      # Browser errors go to the housemate-frontend project in Sentry
+      VITE_SENTRY_DSN: https://038fc0182b85a5b69a760316efe0d154@o4512510913019904.ingest.us.sentry.io/4512510924750848
     ports:
       - "8080:8080"
     volumes:

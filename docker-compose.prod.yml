@@ -2,6 +2,8 @@
 #   docker compose -f docker-compose.prod.yml --env-file /opt/housemate/.env up -d --build
 # Required in the env file: APP_DOMAIN, POSTGRES_PASSWORD, SECRET_KEY_BASE,
 #   MAIL_FROM, SMTP_USERNAME, SMTP_PASSWORD (Amazon SES; see deploy/README.md)
+# Optional: SENTRY_AUTH_TOKEN (uploads source maps so browser stack traces in Sentry are readable)
+# Optional: SENTRY_AUTH_TOKEN (readable browser stack traces in Sentry)
 
 services:
   db:
@@ -39,6 +41,11 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:?set SMTP_USERNAME (SES SMTP credentials)}
       SMTP_PASSWORD: ${SMTP_PASSWORD:?set SMTP_PASSWORD (SES SMTP credentials)}
+      # Error reporting (housemate-server project). DSNs only allow sending events, so they
+      # aren't secret; set SENTRY_DSN= (empty) in the env file to turn reporting off.
+      SENTRY_DSN: ${SENTRY_DSN-https://5356b6c1015407b1dc8809e9c4319390@o4512510913019904.ingest.us.sentry.io/4512510924619776}
+      # The deploy sets this to the commit SHA
+      SENTRY_RELEASE: ${SENTRY_RELEASE:-}
     # The entrypoint runs db:prepare (create + migrate) before starting the server
     depends_on:
       db:
@@ -54,6 +61,12 @@ services:
     build:
       context: ./client
       dockerfile: Dockerfile
+      args:
+        # Baked into the JS bundle at build time (housemate-frontend project)
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN-https://038fc0182b85a5b69a760316efe0d154@o4512510913019904.ingest.us.sentry.io/4512510924750848}
+        VITE_SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+      secrets:
+        - sentry_auth_token
     restart: unless-stopped
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN}
@@ -68,6 +81,12 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+secrets:
+  # SENTRY_AUTH_TOKEN in /opt/housemate/.env: uploads frontend source maps during the build.
+  # Optional; without it production browser stack traces show minified code.
+  sentry_auth_token:
+    environment: SENTRY_AUTH_TOKEN
 
 volumes:
   pg_data:

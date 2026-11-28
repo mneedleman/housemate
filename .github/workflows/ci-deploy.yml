@@ -117,6 +117,8 @@ jobs:
           ssh -i ~/.ssh/deploy_key "$DEPLOY_TARGET" '
             set -e
             cd /opt/housemate/app
+            # Tags Sentry errors with the commit being deployed
+            export SENTRY_RELEASE=${{ github.sha }}
             docker compose -f docker-compose.prod.yml --env-file ../.env up -d --build --remove-orphans --wait --wait-timeout 300
             docker image prune -f
           '
