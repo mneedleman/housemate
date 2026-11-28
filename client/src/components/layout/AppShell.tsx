@@ -1,10 +1,11 @@
 import { useQuery } from "@apollo/client/react"
-import { ExitIcon, PlusIcon } from "@radix-ui/react-icons"
+import { ExitIcon, LockClosedIcon, PlusIcon } from "@radix-ui/react-icons"
 import { type PropsWithChildren, useMemo, useState } from "react"
 import { NavLink, useLocation } from "react-router"
 import { HouseholdsDocument } from "src/__generated__/types"
 import { cn } from "src/utils/cn"
 import { useAuth } from "../auth/AuthProvider"
+import ChangePasswordForm from "../auth/ChangePasswordForm"
 import DropMenu from "../dropdown/DropMenu"
 import Modal from "../modal/Modal"
 import Avatar from "../ui/Avatar"
@@ -15,20 +16,34 @@ import { NAV_ITEMS, navItemFor } from "./nav"
 
 const UserMenu = () => {
   const { currentUser, logout } = useAuth()
+  const [changingPassword, setChangingPassword] = useState(false)
 
   return (
-    <DropMenu
-      label="Account"
-      triggerClass="h-10 w-10 p-0 hover:bg-transparent"
-      trigger={<Avatar name={currentUser?.name} email={currentUser?.email} />}
-      header={
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{currentUser?.name || "Signed in"}</p>
-          <p className="truncate text-xs text-muted">{currentUser?.email}</p>
-        </div>
-      }
-      options={[{ label: "Log out", icon: <ExitIcon />, onSelect: () => logout(), tone: "danger" }]}
-    />
+    <>
+      <DropMenu
+        label="Account"
+        triggerClass="h-10 w-10 p-0 hover:bg-transparent"
+        trigger={<Avatar name={currentUser?.name} email={currentUser?.email} />}
+        header={
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium">{currentUser?.name || "Signed in"}</p>
+            <p className="truncate text-xs text-muted">{currentUser?.email}</p>
+          </div>
+        }
+        options={[
+          { label: "Change password", icon: <LockClosedIcon />, onSelect: () => setChangingPassword(true) },
+          { label: "Log out", icon: <ExitIcon />, onSelect: () => logout(), tone: "danger" },
+        ]}
+      />
+      <Modal
+        open={changingPassword}
+        onClose={() => setChangingPassword(false)}
+        title="Change password"
+        description="You'll stay signed in here; other devices will be signed out."
+      >
+        <ChangePasswordForm />
+      </Modal>
+    </>
   )
 }
 

@@ -18,7 +18,7 @@ const config: CodegenConfig = {
                 enumsAsTypes: true,
                 scalars: {
                     ISO8601DateTime: "string",
-                    // The API's only JSON fields are login/signup, which return { token }
+                    // The API's only JSON fields are login/signup/changePassword, which return { token }
                     JSON: "{ token?: string | null }",
                 },
             },

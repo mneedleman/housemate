@@ -28,8 +28,7 @@ class GraphqlController < ApplicationController
   def current_user
     return unless (token = request.headers[:authorization])
     _, token = token.split
-    return unless (user_id = AuthToken.decode(token))
-    User.find_by(id: user_id)
+    AuthToken.user_for(token)
   end
 
   # Handle variables in form data, JSON body, or a blank value

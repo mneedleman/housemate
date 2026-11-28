@@ -15,6 +15,28 @@ module Mutations
         argument :email, String, required: true
         argument :password, String, required: true
       end
+
+      field :change_password, GraphQL::Types::JSON, null: true,
+        description: "Signs out every other session and returns a new token for this one." do
+        argument :current_password, String, required: true
+        argument :new_password, String, required: true
+      end
+    end
+
+    # Wrong current passwords count toward the same per-IP limit as failed logins, so a
+    # stolen session can't be used to guess the password.
+    def change_password(current_password:, new_password:)
+      return unless current_user
+
+      AuthThrottle.check!(context[:ip])
+      unless current_user.authenticate(current_password)
+        AuthThrottle.record!(context[:ip])
+        raise GraphQL::ExecutionError, "Your current password is incorrect"
+      end
+      raise GraphQL::ExecutionError, "Choose a password different from your current one" if current_password == new_password
+
+      current_user.update!(password: new_password)
+      create_auth_token(current_user)
     end
 
     def signup(email:, password:, name:, invitation_token: nil)
