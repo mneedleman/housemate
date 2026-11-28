@@ -7,9 +7,9 @@ export const useMinDate = () => {
   return [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-")
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000
+export const DAY_MS = 24 * 60 * 60 * 1000
 
-const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
+export const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
 
 export const toDate = (value: string | Date | null | undefined) => {
   if (!value) return null

@@ -1,4 +1,4 @@
-import { DotsHorizontalIcon } from "@radix-ui/react-icons"
+import { CheckIcon, DotsHorizontalIcon } from "@radix-ui/react-icons"
 import { type ReactNode, useEffect, useRef } from "react"
 import useToggle from "src/hooks/useToggle"
 import { cn } from "src/utils/cn"
@@ -8,6 +8,8 @@ export type Option = {
   onSelect: VoidFunction
   icon?: ReactNode
   tone?: "default" | "danger"
+  /** Makes this a toggle: shows a check when true */
+  checked?: boolean
 }
 
 type Props = {
@@ -76,11 +78,12 @@ const DropMenu = ({
           )}
         >
           {header && <div className="border-b border-line px-3 py-2.5 mb-1">{header}</div>}
-          {options.map(({ label, onSelect, icon, tone }, i) => (
+          {options.map(({ label, onSelect, icon, tone, checked }, i) => (
             <button
               key={`${label}-${i}`}
               type="button"
-              role="menuitem"
+              role={checked === undefined ? "menuitem" : "menuitemcheckbox"}
+              aria-checked={checked}
               className={cn(
                 "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-raised",
                 tone === "danger" ? "text-danger" : "text-ink"
@@ -93,6 +96,9 @@ const DropMenu = ({
             >
               {icon && <span className="text-muted [&>svg]:h-4 [&>svg]:w-4">{icon}</span>}
               {label}
+              {checked !== undefined && (
+                <CheckIcon className={cn("ml-auto h-4 w-4 text-accent", !checked && "invisible")} aria-hidden />
+              )}
             </button>
           ))}
         </div>

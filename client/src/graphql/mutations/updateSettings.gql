@@ -1,0 +1,6 @@
+mutation updateSettings($dynamicItemColors: Boolean) {
+	updateSettings(dynamicItemColors: $dynamicItemColors) {
+		id
+		dynamicItemColors
+	}
+}

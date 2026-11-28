@@ -42,6 +42,18 @@ module Mutations
 
       field :sign_out_other_sessions, GraphQL::Types::JSON, null: true,
         description: "Revokes every session, then returns a new token for this one."
+
+      field :update_settings, Types::UserType, null: true,
+        description: "Updates the signed-in user's preferences. Omitted arguments are left unchanged." do
+        argument :dynamic_item_colors, GraphQL::Types::Boolean, required: false
+      end
+    end
+
+    def update_settings(**settings)
+      return unless current_user
+
+      current_user.update!(settings.compact)
+      current_user
     end
 
     # Wrong current passwords count toward the same per-IP limit as failed logins, so a

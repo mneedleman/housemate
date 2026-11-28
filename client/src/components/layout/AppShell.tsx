@@ -1,10 +1,10 @@
 import { CombinedGraphQLErrors } from "@apollo/client"
 import { useMutation, useQuery } from "@apollo/client/react"
-import { ExitIcon, LockClosedIcon, MobileIcon, PlusIcon } from "@radix-ui/react-icons"
+import { ExitIcon, LockClosedIcon, MixerHorizontalIcon, MobileIcon, PlusIcon } from "@radix-ui/react-icons"
 import { type PropsWithChildren, useMemo, useState } from "react"
 import { NavLink, useLocation } from "react-router"
 import { toast } from "react-toastify"
-import { HouseholdsDocument, SignOutOtherSessionsDocument } from "src/__generated__/types"
+import { HouseholdsDocument, SignOutOtherSessionsDocument, UpdateSettingsDocument } from "src/__generated__/types"
 import { cn } from "src/utils/cn"
 import { useAuth } from "../auth/AuthProvider"
 import ChangePasswordForm from "../auth/ChangePasswordForm"
@@ -20,6 +20,12 @@ const UserMenu = () => {
   const { currentUser, logout, startSession } = useAuth()
   const [changingPassword, setChangingPassword] = useState(false)
   const [signOutOthers] = useMutation(SignOutOtherSessionsDocument)
+  const [updateSettings] = useMutation(UpdateSettingsDocument)
+
+  // The response updates currentUser in the cache, so items recolor right away
+  const dynamicItemColors = !!currentUser?.dynamicItemColors
+  const toggleDynamicItemColors = () =>
+    updateSettings({ variables: { dynamicItemColors: !dynamicItemColors } }).catch(() => toast.error("Couldn't update that setting"))
 
   // Revokes every token, including this one, so carry on with the new token it returns
   const signOutOtherDevices = () =>
@@ -45,6 +51,12 @@ const UserMenu = () => {
           </div>
         }
         options={[
+          {
+            label: "Dynamic item colors",
+            icon: <MixerHorizontalIcon />,
+            onSelect: toggleDynamicItemColors,
+            checked: dynamicItemColors,
+          },
           { label: "Change password", icon: <LockClosedIcon />, onSelect: () => setChangingPassword(true) },
           { label: "Sign out other devices", icon: <MobileIcon />, onSelect: signOutOtherDevices },
           { label: "Log out", icon: <ExitIcon />, onSelect: () => logout(), tone: "danger" },

@@ -5,13 +5,14 @@ import { CompleteTimelineItemDocument, type TimelineItemFragment } from 'src/__g
 import { cn } from 'src/utils/cn'
 import { relativeDay, shortDate, toDate } from 'src/utils/dateUtils'
 import useToggle from '../../hooks/useToggle'
+import { useAuth } from '../auth/AuthProvider'
 import DropMenu, { type Option } from '../dropdown/DropMenu'
 import Modal from '../modal/Modal'
 import Badge, { type Tone } from '../ui/Badge'
 import Card from '../ui/Card'
 import DeleteItemForm from './forms/DeleteItemForm'
 import EditItemForm from './forms/EditItemForm'
-import { dueLabel, frequencyLabel, statusOf, type TimelineStatus } from './timelineUtils'
+import { cycleColor, cycleFraction, dueLabel, frequencyLabel, statusOf, type TimelineStatus } from './timelineUtils'
 
 export type ItemProps = TimelineItemFragment & {
   /** Label the card with its household (when the timeline shows several) */
@@ -43,6 +44,11 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const lastDone = toDate(lastCompletedAt)
   const hasDetails = !!body || !!lastDone
 
+  // With dynamic colors on, repeating items are colored by their place in the cycle
+  const { currentUser } = useAuth()
+  const fraction = currentUser?.dynamicItemColors ? cycleFraction(item) : null
+  const barColor = fraction === null ? undefined : cycleColor(fraction)
+
   // Any household member can do this; the server records the time
   const [complete] = useMutation(CompleteTimelineItemDocument)
   const markDone = () =>
@@ -58,7 +64,11 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
 
   return (
     <Card className="relative overflow-visible">
-      <span className={cn("absolute inset-y-3 left-0 w-1 rounded-r-full", statusBar[status])} aria-hidden />
+      <span
+        className={cn("absolute inset-y-3 left-0 w-1 rounded-r-full", !barColor && statusBar[status])}
+        style={barColor ? { backgroundColor: barColor } : undefined}
+        aria-hidden
+      />
       <div className="flex items-start gap-2 py-3.5 pr-2 pl-5">
         <button
           type="button"
