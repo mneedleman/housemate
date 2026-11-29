@@ -34,24 +34,22 @@ module Mutations
         argument :new_password, String, required: true
       end
 
-      field :change_password, GraphQL::Types::JSON, null: true,
+      authed_field :change_password, GraphQL::Types::JSON, null: true,
         description: "Signs out every other session and returns a new token for this one." do
         argument :current_password, String, required: true
         argument :new_password, String, required: true
       end
 
-      field :sign_out_other_sessions, GraphQL::Types::JSON, null: true,
+      authed_field :sign_out_other_sessions, GraphQL::Types::JSON, null: true,
         description: "Revokes every session, then returns a new token for this one."
 
-      field :update_settings, Types::UserType, null: true,
+      authed_field :update_settings, Types::UserType, null: true,
         description: "Updates the signed-in user's preferences. Omitted arguments are left unchanged." do
         argument :dynamic_item_colors, GraphQL::Types::Boolean, required: false
       end
     end
 
     def update_settings(**settings)
-      return unless current_user
-
       current_user.update!(settings.compact)
       current_user
     end
@@ -59,8 +57,6 @@ module Mutations
     # Wrong current passwords count toward the same per-IP limit as failed logins, so a
     # stolen session can't be used to guess the password.
     def change_password(current_password:, new_password:)
-      return unless current_user
-
       AuthThrottle.check!(context[:ip])
       unless current_user.authenticate(current_password)
         AuthThrottle.record!(context[:ip])
@@ -73,8 +69,6 @@ module Mutations
     end
 
     def sign_out_other_sessions
-      return unless current_user
-
       current_user.revoke_sessions!
       create_auth_token(current_user)
     end

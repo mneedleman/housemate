@@ -3,26 +3,26 @@ module Mutations
     extend ActiveSupport::Concern
 
     included do
-      field :edit_household, Types::HouseholdType do
+      authed_field :edit_household, Types::HouseholdType do
         argument :name, String, required: true
       end
 
-      field :set_household, Types::HouseholdType do
+      authed_field :set_household, Types::HouseholdType do
         argument :id, GraphQL::Types::ID, required: true
       end
 
-      field :create_household, Types::HouseholdType do
+      authed_field :create_household, Types::HouseholdType do
         argument :name, String, required: true
         argument :make_current, GraphQL::Types::Boolean, required: false, default_value: false,
           description: "Also switch the current user to the new household"
       end
 
-      field :delete_household, GraphQL::Types::Boolean do
+      authed_field :delete_household, GraphQL::Types::Boolean do
         argument :id, GraphQL::Types::ID, required: true
       end
 
 
-      field :remove_user_from_household, GraphQL::Types::Boolean do
+      authed_field :remove_user_from_household, GraphQL::Types::Boolean do
         argument :id, GraphQL::Types::ID, required: true
         argument :user_id, GraphQL::Types::ID, required: true
       end
@@ -30,7 +30,6 @@ module Mutations
 
     # Renames the current household. Owner only, like the other household settings.
     def edit_household(name:)
-      return unless current_user
       return unless (household = current_user.household)
       raise GraphQL::ExecutionError, "Only the household's owner can rename it" unless household.owned_by?(current_user)
 
@@ -39,7 +38,6 @@ module Mutations
     end
 
     def set_household(id:)
-      return unless current_user
       return unless (household = current_user.households.find(id))
 
       current_user.update(household: household)
@@ -48,8 +46,6 @@ module Mutations
     end
 
     def create_household(name:, make_current:)
-      return unless current_user
-
       Household.transaction do
         household = Household.create!(name: name.strip, owner: current_user, users: [ current_user ])
         current_user.update!(household: household) if make_current
@@ -60,8 +56,6 @@ module Mutations
     # Deletes the household with its tasks and leftovers. Anyone who had it as their current
     # household is moved to another household they belong to (or none).
     def delete_household(id:)
-      return unless current_user
-
       household = current_user.households.find(id)
       raise GraphQL::ExecutionError, "Only the household's owner can delete it" unless household.owned_by?(current_user)
 
@@ -75,7 +69,6 @@ module Mutations
 
 
     def remove_user_from_household(id:, user_id:)
-      return unless current_user
       return unless (household = current_user.households.find(id))
       raise GraphQL::ExecutionError, "Only the household's owner can remove members" unless household.owned_by?(current_user)
 

@@ -3,7 +3,7 @@ module Mutations
     extend ActiveSupport::Concern
 
     included do
-      field :create_timeline_item, Types::TimelineItemType, null: true do
+      authed_field :create_timeline_item, Types::TimelineItemType, null: true do
         argument :title, String
         with_options required: false do
           argument :body, String
@@ -15,7 +15,7 @@ module Mutations
         end
       end
 
-      field :edit_timeline_item, Types::TimelineItemType, null: false do
+      authed_field :edit_timeline_item, Types::TimelineItemType, null: false do
         argument :id, GraphQL::Types::ID
         argument :title, String
         with_options required: false do
@@ -28,24 +28,21 @@ module Mutations
         end
       end
 
-      field :delete_timeline_item, GraphQL::Types::Boolean, null: false do
+      authed_field :delete_timeline_item, GraphQL::Types::Boolean, null: false do
         argument :id, GraphQL::Types::ID
       end
 
-      field :complete_timeline_item, Types::TimelineItemType, null: true,
+      authed_field :complete_timeline_item, Types::TimelineItemType, null: true,
         description: "Mark an item done now and schedule its next due date. Any member of the item's household can do this." do
         argument :id, GraphQL::Types::ID
       end
     end
 
     def create_timeline_item(**item_args)
-      return unless current_user
-
       TimelineItem.create!(**item_args, user: current_user, household: current_user.household)
     end
 
     def edit_timeline_item(id:, **item_args)
-      return unless current_user
       item = current_user.editable_timeline_items.find(id)
 
       item.update!(**item_args)
@@ -53,14 +50,11 @@ module Mutations
     end
 
     def delete_timeline_item(id:)
-      return unless current_user
       current_user.editable_timeline_items.find(id)&.destroy!
     end
 
     # Unlike editing/deleting (creator only, while still a member), completing is open to the whole household
     def complete_timeline_item(id:)
-      return unless current_user
-
       item = TimelineItem.where(household: current_user.households).find(id)
       item.complete!
       item
