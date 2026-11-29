@@ -22,6 +22,8 @@ const Timeline = () => {
   const { data, loading } = useQuery(TimelineItemsDocument, {
     variables: selection.variables,
     skip: !selection.variables,
+    // Show what's cached at once, but refresh it: housemates change items too
+    fetchPolicy: "cache-and-network",
   })
   const { openCreate } = useCreate()
   const showingAll = selection.value === ALL_HOUSEHOLDS

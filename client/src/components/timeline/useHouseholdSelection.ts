@@ -54,8 +54,10 @@ export const useHouseholdSelection = (): HouseholdSelection => {
     selected: isAll ? undefined : households.find((h) => h.id === value),
     isCurrent,
     setValue,
+    // The current household is asked for by id, not left implicit: each household then gets its
+    // own cache entry, so switching households (from any page) can't show the previous one's items
     variables: isAll
       ? (data ? { householdIds: households.map((h) => h.id) } : undefined)
-      : isCurrent || !value ? {} : { householdIds: [value] },
+      : value ? { householdIds: [value] } : {},
   }
 }
