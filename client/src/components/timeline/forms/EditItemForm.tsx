@@ -39,10 +39,9 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
         ...data,
         id: item.id,
         // Dates are only sent when edited: the inputs hold just the day, so re-sending an
-        // untouched date would replace its stored time with midnight.
-        lastCompletedAt: dirtyFields.lastCompletedAt ? fromDateInput(data.lastCompletedAt) : undefined,
-        // Left alone, the server only reschedules it if the frequency changed.
-        // Cleared, it's sent as null so the item is no longer due.
+        // untouched date would replace its stored time with midnight. A cleared date is sent
+        // as null. Left alone, next due only changes on the server if the frequency changed.
+        lastCompletedAt: dirtyFields.lastCompletedAt ? (fromDateInput(data.lastCompletedAt) ?? null) : undefined,
         nextDueAt: dirtyFields.nextDueAt ? (fromDateInput(data.nextDueAt) ?? null) : undefined,
       },
     }).then(() => {

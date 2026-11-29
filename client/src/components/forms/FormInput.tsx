@@ -1,5 +1,6 @@
+import { Cross2Icon } from "@radix-ui/react-icons"
 import type { HTMLInputTypeAttribute, InputHTMLAttributes, JSX } from "react"
-import { type FieldValue, type FieldValues, type Path, useFormContext, type Validate, type ValidationRule } from "react-hook-form"
+import { type FieldValue, type FieldValues, type Path, type PathValue, useFormContext, type Validate, type ValidationRule } from "react-hook-form"
 import { cn } from "src/utils/cn"
 import { useMinDate } from "src/utils/dateUtils"
 import Error, { type ErrorProps } from "./Error"
@@ -77,9 +78,15 @@ const FormInput = <T extends FieldValues,>({
 }: FormInputProps<T>) => {
   const minValue = useMin(min, type, allowPast)
 
-  const { register, formState: { errors } } = useFormContext<T>()
+  const { register, watch, setValue, formState: { errors } } = useFormContext<T>()
   // Fall back to the form's own error state so callers don't have to thread it through
   const error = errorField ?? (errors[fieldName] as ErrorProps["errorField"])
+
+  // Optional dates get an × to empty them; browsers don't offer a consistent way to
+  const clearable = type === "date" && !required
+  const hasValue = clearable && !!watch(fieldName)
+  const clear = () =>
+    setValue(fieldName, "" as PathValue<T, Path<T>>, { shouldDirty: true, shouldValidate: true })
 
   const input = (
     <input
@@ -93,7 +100,7 @@ const FormInput = <T extends FieldValues,>({
         pattern,
       })}
       aria-invalid={error ? "true" : "false"}
-      className={cn(fieldClass, icon && "pl-10", inputClass)}
+      className={cn(fieldClass, icon && "pl-10", clearable && "pr-16", inputClass)}
       min={minValue}
       {...{ placeholder, max, maxLength, step, autoComplete, inputMode }}
     />
@@ -105,12 +112,25 @@ const FormInput = <T extends FieldValues,>({
       {description && (
         <span className={cn(baseDescriptionClass, descriptionClass)}>{description}</span>
       )}
-      {icon ? (
+      {icon || clearable ? (
         <div className={cn("relative", inputContainerClass)}>
-          <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted [&>svg]:h-4 [&>svg]:w-4">
-            {icon}
-          </span>
+          {icon && (
+            <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted [&>svg]:h-4 [&>svg]:w-4">
+              {icon}
+            </span>
+          )}
           {input}
+          {hasValue && (
+            // Sits left of the browser's calendar button
+            <button
+              type="button"
+              onClick={clear}
+              aria-label={label ? `Clear ${label}` : "Clear date"}
+              className="absolute inset-y-0 right-9 my-auto flex h-7 w-7 items-center justify-center rounded-full text-muted transition-colors hover:bg-line/60 hover:text-ink"
+            >
+              <Cross2Icon className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       ) : input}
       <Error {...{ errorField: error, errorClass, errorMessage, errorSpaceClass }} />
