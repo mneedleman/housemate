@@ -28,6 +28,9 @@ class TimelineItem < ApplicationRecord
   belongs_to :household
   belongs_to :user
 
+  include BroadcastsHouseholdChanges
+  broadcasts_household_changes as: "timelineItems"
+
   validates :title, presence: true, length: { maximum: 200 }
   validates :body, length: { maximum: 5000 }
 

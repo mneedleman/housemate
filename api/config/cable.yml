@@ -1,0 +1,10 @@
+# Live updates (see HouseholdChannel). Production uses Postgres LISTEN/NOTIFY, so no extra
+# service is needed and every Puma process sees every broadcast.
+development:
+  adapter: async
+
+test:
+  adapter: test
+
+production:
+  adapter: postgresql

@@ -24,6 +24,9 @@
 #
 class Leftover < ApplicationRecord
   belongs_to :user
+
+  include BroadcastsHouseholdChanges
+  broadcasts_household_changes as: "leftovers"
   belongs_to :household
 
   validates :name, presence: true, length: { maximum: 200 }

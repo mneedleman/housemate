@@ -24,6 +24,10 @@
 	handle /up {
 		reverse_proxy api:3000
 	}
+	# Live updates (WebSocket); Caddy proxies the upgrade on its own
+	handle /cable {
+		reverse_proxy api:3000
+	}
 
 	# React app: serve the file if it exists, otherwise index.html so client-side routes work
 	handle {

@@ -1,13 +1,15 @@
 require_relative "boot"
 
 require "rails"
-# Only the frameworks this API uses (no Active Storage, Action Cable, Action Mailbox, Action Text)
+# Only the frameworks this API uses (no Active Storage, Action Mailbox, Action Text)
 require "active_model/railtie"
 require "active_job/railtie"
 require "active_record/railtie"
 require "action_controller/railtie"
 require "action_mailer/railtie"
 require "action_view/railtie"
+# Live updates: tells household members' browsers when tasks or leftovers change
+require "action_cable/engine"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -49,5 +51,9 @@ module Api
     config.x.app_url = ENV.fetch("APP_URL", "http://localhost:8080")
     # Sender for outgoing email. In production this must be an SES-verified address/domain.
     config.x.mail_from = ENV.fetch("MAIL_FROM", "Housemate <housemate@localhost>")
+
+    # Live updates connect to /cable from the client app's origin only
+    config.action_cable.mount_path = "/cable"
+    config.action_cable.allowed_request_origins = [ config.x.app_url ]
   end
 end

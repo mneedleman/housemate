@@ -103,6 +103,9 @@ Push to `master`. The first deploy builds every image on the server, which takes
 - **Connecting:** from your machine, `deploy/prod.sh` opens a shell on the server, `deploy/prod.sh console` a Rails
   console (add `--sandbox` to roll back changes on exit), and `deploy/prod.sh logs [service]` follows logs. It finds the
   server's IP by looking up the `APP_DOMAIN` GitHub variable in DNS, so it needs `gh` signed in to this repo.
+- **Live updates:** when someone changes a task or leftover, the API tells their housemates' open browsers over a
+  WebSocket at `/cable` (Action Cable, sent through Postgres, so there's no extra service), and they refetch. If it
+  stops working, the timeline and leftovers still refresh whenever a page is opened.
 - **Rails console:** `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails console`
 - **Backups:** `/opt/housemate/backups/` (weekly on Sundays, last 4 kept). Restore instructions are at the top of `backup.sh`.
   These live on the same disk as the database, so the Lightsail snapshots are what protect you if the instance itself is lost.

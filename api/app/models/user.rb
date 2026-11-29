@@ -53,6 +53,10 @@ class User < ApplicationRecord
 
   alias current_household household
 
+  # A password change also drops live-update connections, which would otherwise outlive the
+  # revoked tokens. Devices still signed in reconnect on their own with their new token.
+  after_update_commit :disconnect_live_updates, if: :saved_change_to_password_digest?
+
   def email_verified?
     email_verified_at.present?
   end
@@ -63,7 +67,8 @@ class User < ApplicationRecord
 
   # Revokes every auth token issued so far (see AuthToken)
   def revoke_sessions!
-    increment!(:auth_version)
+    increment!(:auth_version) # skips callbacks, so disconnect here
+    disconnect_live_updates
   end
 
   # Creators can edit and delete their own items, but only while they're still in its household
@@ -74,5 +79,11 @@ class User < ApplicationRecord
   # Leftovers are shared: anyone in a household can edit or delete its leftovers
   def household_leftovers
     Leftover.where(household_id: households.select(:id))
+  end
+
+  private
+
+  def disconnect_live_updates
+    ActionCable.server.remote_connections.where(current_user: self).disconnect
   end
 end

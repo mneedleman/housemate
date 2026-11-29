@@ -5,6 +5,7 @@ import { type PropsWithChildren, useMemo, useState } from "react"
 import { NavLink, useLocation } from "react-router"
 import { toast } from "react-toastify"
 import { HouseholdsDocument, SignOutOtherSessionsDocument, UpdateSettingsDocument } from "src/__generated__/types"
+import useLiveUpdates from "src/hooks/useLiveUpdates"
 import { cn } from "src/utils/cn"
 import { useAuth } from "../auth/AuthProvider"
 import ChangePasswordForm from "../auth/ChangePasswordForm"
@@ -140,6 +141,7 @@ const BottomNav = () => (
 )
 
 const AppShell = ({ children }: PropsWithChildren) => {
+  useLiveUpdates()
   const { pathname } = useLocation()
   const item = navItemFor(pathname)
   const create = item?.create
