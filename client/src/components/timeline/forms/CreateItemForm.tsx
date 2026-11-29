@@ -17,7 +17,11 @@ const CreateItemForm = () => {
 
   const onSubmit: SubmitHandler<CreateTimelineItemMutationVariables> = (data) =>
     createItem({
-      variables: { ...data, lastCompletedAt: fromDateInput(data.lastCompletedAt) },
+      variables: {
+        ...data,
+        lastCompletedAt: fromDateInput(data.lastCompletedAt),
+        nextDueAt: fromDateInput(data.nextDueAt),
+      },
       refetchQueries: ["timelineItems"],
     }).then(() => {
       toast.success("Task added")
@@ -27,7 +31,7 @@ const CreateItemForm = () => {
   return (
     <FormProvider {...formMethods}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-        <ItemFields />
+        <ItemFields showNextDue />
         <FormActions submitLabel="Add task" submitting={isSubmitting} />
       </form>
     </FormProvider>

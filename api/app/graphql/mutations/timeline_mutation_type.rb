@@ -10,6 +10,8 @@ module Mutations
           argument :frequency_unit, Types::FrequencyEnum
           argument :frequency_value, Integer
           argument :last_completed_at, GraphQL::Types::ISO8601DateTime
+          argument :next_due_at, GraphQL::Types::ISO8601DateTime,
+            description: "When it's first due. Defaults to one interval after lastCompletedAt."
         end
       end
 
@@ -29,7 +31,7 @@ module Mutations
       end
 
       field :complete_timeline_item, Types::TimelineItemType, null: true,
-        description: "Mark an item done now. Any member of the item's household can do this." do
+        description: "Mark an item done now and schedule its next due date. Any member of the item's household can do this." do
         argument :id, GraphQL::Types::ID
       end
     end
@@ -58,7 +60,7 @@ module Mutations
       return unless current_user
 
       item = TimelineItem.where(household: current_user.households).find(id)
-      item.update!(last_completed_at: Time.current)
+      item.complete!
       item
     end
   end

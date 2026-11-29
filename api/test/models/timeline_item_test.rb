@@ -7,6 +7,7 @@
 #  frequency_unit    :integer          default("days")
 #  frequency_value   :integer
 #  last_completed_at :datetime
+#  next_due_at       :datetime
 #  title             :string           not null
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null

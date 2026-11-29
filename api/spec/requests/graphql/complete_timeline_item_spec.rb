@@ -24,6 +24,16 @@ RSpec.describe "GraphQL completeTimelineItem", type: :request do
     end
   end
 
+  it "schedules the next due date one interval out" do
+    item.update!(frequency_value: 2, frequency_unit: :days)
+
+    travel_to Time.utc(2026, 3, 1, 12) do
+      complete(as: housemate)
+    end
+
+    expect(item.reload.next_due_at).to eq(Time.utc(2026, 3, 3, 12))
+  end
+
   it "lets another member of the household mark it done" do
     body = complete(as: housemate)
 

@@ -10,8 +10,13 @@ export const UNIT_OPTIONS: FormSelectOption<FieldValues>[] = [
   { value: "months", label: "Month(s)" }
 ]
 
+type Props = {
+  /** Let the user pick the first due date (creation only; after that, completing schedules it) */
+  showNextDue?: boolean
+}
+
 /** Fields shared by the create and edit task forms. */
-const ItemFields = () => {
+const ItemFields = ({ showNextDue }: Props) => {
   const today = useMinDate()
 
   return (
@@ -46,12 +51,21 @@ const ItemFields = () => {
       </fieldset>
       <FormInput
         label="Last done"
-        description="Optional. Sets when it's next due."
+        description="Optional. The date you last did this; leave blank if you never have."
         fieldName="lastCompletedAt"
         type="date"
         allowPast
         max={today}
       />
+      {showNextDue && (
+        <FormInput
+          label="Next due"
+          description="Optional. Defaults to one repeat after the last-done date."
+          fieldName="nextDueAt"
+          type="date"
+          allowPast
+        />
+      )}
       <TextAreaInput
         label="Notes"
         placeholder="Anything worth remembering"

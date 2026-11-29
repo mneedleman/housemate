@@ -3,7 +3,7 @@ module Types
     field :id, ID, null: false
     field :title, String, null: false
     field :body, String
-    field :due_at, GraphQL::Types::ISO8601DateTime
+    field :next_due_at, GraphQL::Types::ISO8601DateTime
     field :last_completed_at, GraphQL::Types::ISO8601DateTime
     field :frequency, String
     field :frequency_unit, String, method: :frequency_unit_formatted

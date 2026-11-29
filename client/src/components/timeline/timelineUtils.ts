@@ -8,13 +8,13 @@ export const frequencyLabel = ({ frequencyValue, frequencyUnit }: Pick<TimelineI
   return frequencyValue === 1 ? `Every ${frequencyUnit}` : `Every ${frequencyValue} ${frequencyUnit}`
 }
 
-export const statusOf = (item: Pick<TimelineItemFragment, "dueAt">): TimelineStatus => {
-  const due = toDate(item.dueAt)
+export const statusOf = (item: Pick<TimelineItemFragment, "nextDueAt">): TimelineStatus => {
+  const due = toDate(item.nextDueAt)
   return due ? urgencyOf(due) : "unscheduled"
 }
 
-export const dueLabel = (item: Pick<TimelineItemFragment, "dueAt" | "lastCompletedAt">) => {
-  const due = toDate(item.dueAt)
+export const dueLabel = (item: Pick<TimelineItemFragment, "nextDueAt" | "lastCompletedAt">) => {
+  const due = toDate(item.nextDueAt)
   if (!due) return item.lastCompletedAt ? "No repeat set" : "Not started"
   const days = daysFromToday(due)
   if (days < 0) return `Overdue · ${relativeDay(due)}`
@@ -23,10 +23,22 @@ export const dueLabel = (item: Pick<TimelineItemFragment, "dueAt" | "lastComplet
 }
 
 /** Soonest first; unscheduled items last. */
-export const byDueDate = (a: Pick<TimelineItemFragment, "dueAt">, b: Pick<TimelineItemFragment, "dueAt">) => {
-  const da = toDate(a.dueAt)?.getTime() ?? Infinity
-  const db = toDate(b.dueAt)?.getTime() ?? Infinity
+export const byDueDate = (a: Pick<TimelineItemFragment, "nextDueAt">, b: Pick<TimelineItemFragment, "nextDueAt">) => {
+  const da = toDate(a.nextDueAt)?.getTime() ?? Infinity
+  const db = toDate(b.nextDueAt)?.getTime() ?? Infinity
   return da - db
+}
+
+/** The date one repeat interval before `date`, or null without a frequency. */
+const intervalBefore = (date: Date, { frequencyValue, frequencyUnit }: Pick<TimelineItemFragment, "frequencyValue" | "frequencyUnit">) => {
+  if (!frequencyValue || !frequencyUnit) return null
+  const before = new Date(date)
+  // The API sends the unit formatted for display ("day" or "days"), so match on the stem
+  if (frequencyUnit.startsWith("day")) before.setDate(before.getDate() - frequencyValue)
+  else if (frequencyUnit.startsWith("week")) before.setDate(before.getDate() - 7 * frequencyValue)
+  else if (frequencyUnit.startsWith("month")) before.setMonth(before.getMonth() - frequencyValue)
+  else return null
+  return before
 }
 
 /**
@@ -35,13 +47,13 @@ export const byDueDate = (a: Pick<TimelineItemFragment, "dueAt">, b: Pick<Timeli
  * until due (or the days overdue) and frequency is the repeat interval in days. A weekly item
  * 9 days overdue is 9 % 7 + 1 = 3, so 3/7. Null when the item has no due date or frequency.
  */
-export const cycleFraction = (item: Pick<TimelineItemFragment, "dueAt" | "lastCompletedAt">) => {
-  const due = toDate(item.dueAt)
-  const last = toDate(item.lastCompletedAt)
-  if (!due || !last) return null
+export const cycleFraction = (item: Pick<TimelineItemFragment, "nextDueAt" | "frequencyValue" | "frequencyUnit">) => {
+  const due = toDate(item.nextDueAt)
+  const start = due && intervalBefore(due, item)
+  if (!due || !start) return null
 
-  // Measured from the real dates, so a monthly item uses that month's actual length
-  const frequency = Math.round((startOfDay(due).getTime() - startOfDay(last).getTime()) / DAY_MS)
+  // In calendar days, so a monthly item uses the length of the month it's in
+  const frequency = Math.round((startOfDay(due).getTime() - startOfDay(start).getTime()) / DAY_MS)
   if (frequency <= 0) return null
 
   const days = daysFromToday(due)

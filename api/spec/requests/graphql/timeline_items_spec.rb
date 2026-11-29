@@ -14,17 +14,17 @@ RSpec.describe "GraphQL timelineItems", type: :request do
     response.parsed_body
   end
 
-  it "resolves dueAt for every field the schema declares" do
-    body = run_query("dueAt")
+  it "resolves nextDueAt for every field the schema declares" do
+    body = run_query("nextDueAt")
 
     expect(body["errors"]).to be_nil
-    expect(body.dig("data", "timelineItems", 0)).to have_key("dueAt")
+    expect(body.dig("data", "timelineItems", 0)).to have_key("nextDueAt")
   end
 
-  it "returns null dueAt for an item that has never been completed" do
-    body = run_query("dueAt")
+  it "returns null nextDueAt for an item that has never been completed" do
+    body = run_query("nextDueAt")
 
-    expect(body.dig("data", "timelineItems", 0, "dueAt")).to be_nil
+    expect(body.dig("data", "timelineItems", 0, "nextDueAt")).to be_nil
   end
 
   context "when the item has been completed and has a frequency" do
@@ -34,10 +34,22 @@ RSpec.describe "GraphQL timelineItems", type: :request do
     end
 
     it "is due one interval after the last completion" do
-      body = run_query("dueAt")
+      body = run_query("nextDueAt")
 
-      expect(Time.iso8601(body.dig("data", "timelineItems", 0, "dueAt"))).to eq(Time.utc(2026, 1, 24))
+      expect(Time.iso8601(body.dig("data", "timelineItems", 0, "nextDueAt"))).to eq(Time.utc(2026, 1, 24))
     end
+  end
+
+  it "creates an item with a chosen first due date" do
+    post "/graphql",
+      params: {
+        query: "mutation($d: ISO8601DateTime) { createTimelineItem(title: \"Water plants\", frequencyValue: 1, frequencyUnit: weeks, nextDueAt: $d) { nextDueAt } }",
+        variables: { d: "2026-02-01T00:00:00Z" }
+      },
+      headers: { "Authorization" => "Bearer #{token}" },
+      as: :json
+
+    expect(response.parsed_body.dig("data", "createTimelineItem", "nextDueAt")).to eq("2026-02-01T00:00:00Z")
   end
 
   it "no longer exposes color" do

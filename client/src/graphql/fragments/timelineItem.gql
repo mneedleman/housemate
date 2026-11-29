@@ -2,7 +2,7 @@ fragment TimelineItem on TimelineItem {
   id
   title
   body
-  dueAt
+  nextDueAt
   lastCompletedAt
   frequency
   frequencyUnit

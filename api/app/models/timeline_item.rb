@@ -7,6 +7,7 @@
 #  frequency_unit    :integer          default("days")
 #  frequency_value   :integer
 #  last_completed_at :datetime
+#  next_due_at       :datetime
 #  title             :string           not null
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
@@ -49,11 +50,29 @@ class TimelineItem < ApplicationRecord
     "#{frequency_value} #{frequency_unit_formatted}"
   end
 
-  # Next due date: one frequency interval after the last completion.
-  # Nil until the item has been completed and has a frequency set.
-  def due_at
-    return if last_completed_at.blank? || frequency_value.blank? || frequency_unit.blank?
+  # Completing an item (or changing when it was last done, or how often it repeats) schedules
+  # the next one a frequency interval after the last completion. A due date set explicitly
+  # in the same save wins, so the creation form can pick its own first due date.
+  before_save :schedule_next_due, unless: :next_due_at_changed?
 
-    last_completed_at + frequency_value.public_send(frequency_unit)
+  def complete!(at: Time.current)
+    update!(last_completed_at: at)
+  end
+
+  def interval
+    return if frequency_value.blank? || frequency_unit.blank?
+
+    frequency_value.public_send(frequency_unit)
+  end
+
+  private
+
+  def schedule_next_due
+    return unless last_completed_at_changed? || frequency_value_changed? || frequency_unit_changed?
+    # Never done: keep whatever first due date was chosen
+    return if last_completed_at.blank?
+
+    # Without a frequency there's nothing to schedule, so it's no longer due
+    self.next_due_at = interval && last_completed_at + interval
   end
 end
