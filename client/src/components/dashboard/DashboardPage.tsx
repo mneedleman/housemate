@@ -65,8 +65,19 @@ const Quiet = ({ children }: { children: ReactNode }) => (
 
 const DashboardPage = () => {
   const { currentUser } = useAuth()
-  const { data: timeline } = useQuery(TimelineItemsDocument)
-  const { data: leftoversData } = useQuery(LeftoversDocument)
+  // The current household is named explicitly so each household gets its own cache entry:
+  // after switching, the dashboard can't show the previous household's tasks or leftovers
+  const householdId = currentUser?.householdId
+  const { data: timeline } = useQuery(TimelineItemsDocument, {
+    variables: householdId ? { householdIds: [householdId] } : {},
+    skip: !currentUser,
+    fetchPolicy: "cache-and-network",
+  })
+  const { data: leftoversData } = useQuery(LeftoversDocument, {
+    variables: { householdId },
+    skip: !currentUser,
+    fetchPolicy: "cache-and-network",
+  })
   const { data: householdsData } = useQuery(HouseholdsDocument)
 
   const items = timeline?.timelineItems ? [...timeline.timelineItems].sort(byDueDate) : undefined

@@ -1,7 +1,7 @@
 # import Leftover from "../fragments/leftover.gql"
 
-query leftovers {
-  leftovers {
+query leftovers($householdId: ID) {
+  leftovers(householdId: $householdId) {
     ...Leftover
   }
 }
