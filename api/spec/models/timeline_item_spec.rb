@@ -61,6 +61,14 @@ RSpec.describe TimelineItem, type: :model do
     expect(item.next_due_at).to eq(Time.utc(2026, 1, 13))
   end
 
+  it "keeps the due date when only the last-done date changes" do
+    item = create(:timeline_item, **weekly, last_completed_at: Time.utc(2026, 1, 10))
+
+    item.update!(last_completed_at: Time.utc(2026, 1, 12))
+
+    expect(item.next_due_at).to eq(Time.utc(2026, 1, 17))
+  end
+
   it "keeps a chosen due date when the frequency changes before it's ever done" do
     item = create(:timeline_item, **weekly, next_due_at: Time.utc(2026, 1, 12))
 

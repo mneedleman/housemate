@@ -50,13 +50,13 @@ class TimelineItem < ApplicationRecord
     "#{frequency_value} #{frequency_unit_formatted}"
   end
 
-  # Completing an item (or changing when it was last done, or how often it repeats) schedules
-  # the next one a frequency interval after the last completion. A due date set explicitly
-  # in the same save wins, so the creation form can pick its own first due date.
+  # When it's next due. Completing schedules it one interval out. A new item without a chosen
+  # date gets one interval after its last-done date. Changing how often it repeats reschedules
+  # it from the last completion. Editing the last-done date on its own leaves it alone.
   before_save :schedule_next_due, unless: :next_due_at_changed?
 
   def complete!(at: Time.current)
-    update!(last_completed_at: at)
+    update!(last_completed_at: at, next_due_at: interval && at + interval)
   end
 
   def interval
@@ -68,7 +68,7 @@ class TimelineItem < ApplicationRecord
   private
 
   def schedule_next_due
-    return unless last_completed_at_changed? || frequency_value_changed? || frequency_unit_changed?
+    return unless new_record? || frequency_value_changed? || frequency_unit_changed?
     # Never done: keep whatever first due date was chosen
     return if last_completed_at.blank?
 

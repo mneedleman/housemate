@@ -24,7 +24,7 @@ module Mutations
           argument :frequency_value, Integer
           argument :last_completed_at, GraphQL::Types::ISO8601DateTime
           argument :next_due_at, GraphQL::Types::ISO8601DateTime,
-            description: "Overrides the schedule. Omit it to reschedule from lastCompletedAt when that or the frequency changes; null clears it."
+            description: "Overrides the schedule; null clears it. Omitted, it's kept, unless the frequency changes (then it's rescheduled from lastCompletedAt)."
         end
       end
 
