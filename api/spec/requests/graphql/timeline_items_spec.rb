@@ -52,6 +52,38 @@ RSpec.describe "GraphQL timelineItems", type: :request do
     expect(response.parsed_body.dig("data", "createTimelineItem", "nextDueAt")).to eq("2026-02-01T00:00:00Z")
   end
 
+  describe "editing the next due date" do
+    let(:user) { create(:user, household: household, households: [ household ]) }
+    let!(:item) do
+      create(:timeline_item, user: user, household: household,
+        last_completed_at: Time.utc(2026, 1, 10), frequency_value: 1, frequency_unit: :weeks)
+    end
+
+    def edit(args, variables = {})
+      post "/graphql",
+        params: { query: "mutation($id: ID!#{', $d: ISO8601DateTime' if args.present?}) { editTimelineItem(id: $id, title: \"Renamed\"#{args}) { nextDueAt } }",
+          variables: { id: item.id, **variables } },
+        headers: { "Authorization" => "Bearer #{token}" },
+        as: :json
+      response.parsed_body.dig("data", "editTimelineItem", "nextDueAt")
+    end
+
+    it "sets it" do
+      expect(edit(", nextDueAt: $d", d: "2026-01-12T00:00:00Z")).to eq("2026-01-12T00:00:00Z")
+    end
+
+    it "keeps a chosen date through unrelated edits" do
+      edit(", nextDueAt: $d", d: "2026-01-12T00:00:00Z")
+
+      expect(edit("")).to eq("2026-01-12T00:00:00Z")
+    end
+
+    it "clears it with null" do
+      expect(edit(", nextDueAt: $d", d: nil)).to be_nil
+      expect(item.reload.next_due_at).to be_nil
+    end
+  end
+
   it "no longer exposes color" do
     body = run_query("color")
 

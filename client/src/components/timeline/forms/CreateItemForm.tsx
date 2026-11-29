@@ -31,7 +31,7 @@ const CreateItemForm = () => {
   return (
     <FormProvider {...formMethods}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-        <ItemFields showNextDue />
+        <ItemFields />
         <FormActions submitLabel="Add task" submitting={isSubmitting} />
       </form>
     </FormProvider>

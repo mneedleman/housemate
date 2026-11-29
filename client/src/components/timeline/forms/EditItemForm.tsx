@@ -28,13 +28,23 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
       frequencyValue: item.frequencyValue,
       frequencyUnit: toUnitEnum(item.frequencyUnit),
       lastCompletedAt: toDateInput(item.lastCompletedAt),
+      nextDueAt: toDateInput(item.nextDueAt),
     }
   })
-  const { handleSubmit, formState: { isSubmitting } } = formMethods
+  const { handleSubmit, formState: { isSubmitting, dirtyFields } } = formMethods
 
   const onSubmit: SubmitHandler<EditTimelineItemMutationVariables> = (data) =>
     editItem({
-      variables: { ...data, id: item.id, lastCompletedAt: fromDateInput(data.lastCompletedAt) },
+      variables: {
+        ...data,
+        id: item.id,
+        // Dates are only sent when edited. The inputs hold just the day, so re-sending an untouched
+        // last-done date would change its time and make the server reschedule the next due date.
+        lastCompletedAt: dirtyFields.lastCompletedAt ? fromDateInput(data.lastCompletedAt) : undefined,
+        // Left alone, the server reschedules it if the last-done date or frequency changed.
+        // Cleared, it's sent as null so the item is no longer due.
+        nextDueAt: dirtyFields.nextDueAt ? (fromDateInput(data.nextDueAt) ?? null) : undefined,
+      },
     }).then(() => {
       toast.success("Task updated")
       close()
