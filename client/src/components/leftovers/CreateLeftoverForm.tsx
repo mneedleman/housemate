@@ -4,8 +4,8 @@ import { toast } from "react-toastify"
 import { CreateLeftoverDocument, type CreateLeftoverMutationVariables } from "src/__generated__/types"
 import { fromDateInput } from "src/utils/dateUtils"
 import FormActions from "../forms/FormActions"
-import FormInput from "../forms/FormInput"
 import { useModal } from "../modal/Modal"
+import LeftoverFields from "./LeftoverFields"
 
 const CreateLeftoverForm = () => {
   const [createLeftover] = useMutation(CreateLeftoverDocument)
@@ -31,33 +31,7 @@ const CreateLeftoverForm = () => {
   return (
     <FormProvider {...formMethods}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-        <FormInput
-          label="What is it?"
-          placeholder="Tuesday's lasagne"
-          fieldName="name"
-          errorMessage="Give it a name"
-          required
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormInput
-            label="Toss by"
-            fieldName="trashBy"
-            type="date"
-            errorMessage="When should it go?"
-            required
-          />
-          <FormInput
-            label="Best by (optional)"
-            fieldName="useBy"
-            type="date"
-          />
-        </div>
-        <FormInput
-          label="Allergens"
-          description="Optional — e.g. nuts, dairy, gluten"
-          placeholder="None"
-          fieldName="allergens"
-        />
+        <LeftoverFields />
         <FormActions submitLabel="Add leftover" submitting={isSubmitting} />
       </form>
     </FormProvider>

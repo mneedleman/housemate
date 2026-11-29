@@ -71,7 +71,8 @@ class User < ApplicationRecord
     timeline_items.where(household_id: households.select(:id))
   end
 
-  def editable_leftovers
-    leftovers.where(household_id: households.select(:id))
+  # Leftovers are shared: anyone in a household can edit or delete its leftovers
+  def household_leftovers
+    Leftover.where(household_id: households.select(:id))
   end
 end

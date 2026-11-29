@@ -1,9 +1,14 @@
-import { ClockIcon, ExclamationTriangleIcon, TrashIcon } from "@radix-ui/react-icons"
+import { ClockIcon, ExclamationTriangleIcon, Pencil1Icon, TrashIcon } from "@radix-ui/react-icons"
 import type { LeftoverFragment } from "src/__generated__/types"
+import useToggle from "src/hooks/useToggle"
 import { cn } from "src/utils/cn"
 import { daysFromToday, relativeDay, shortDate, toDate, type Urgency, urgencyOf } from "src/utils/dateUtils"
+import DropMenu, { type Option } from "../dropdown/DropMenu"
+import Modal from "../modal/Modal"
 import Badge, { urgencyTone } from "../ui/Badge"
 import Card from "../ui/Card"
+import DeleteLeftoverForm from "./DeleteLeftoverForm"
+import EditLeftoverForm from "./EditLeftoverForm"
 
 type Props = {
   leftovers: LeftoverFragment[]
@@ -22,13 +27,22 @@ const trashLabel = (date: Date) => {
   return `Toss ${relativeDay(date)}`
 }
 
-export const LeftoverCard = ({ name, trashBy, useBy, allergens }: LeftoverFragment) => {
+export const LeftoverCard = (leftover: LeftoverFragment) => {
+  const { id, name, trashBy, useBy, allergens } = leftover
   const trash = toDate(trashBy)
   const best = toDate(useBy)
   const urgency = trash ? urgencyOf(trash, 1) : "later"
+  const [editOpen, toggleEdit, setEditOpen] = useToggle()
+  const [deleteOpen, toggleDelete, setDeleteOpen] = useToggle()
+
+  // Leftovers are shared: anyone in the household can edit or clear them out
+  const options: Option[] = [
+    { label: "Edit", icon: <Pencil1Icon />, onSelect: toggleEdit },
+    { label: "Delete", icon: <TrashIcon />, onSelect: toggleDelete, tone: "danger" },
+  ]
 
   return (
-    <Card className="flex items-center gap-4 p-4">
+    <Card className="flex items-center gap-4 py-4 pr-2 pl-4">
       {trash && (
         <div className={cn("flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl leading-none", accent[urgency])}>
           <span className="text-[10px] font-semibold uppercase tracking-wide">
@@ -49,6 +63,14 @@ export const LeftoverCard = ({ name, trashBy, useBy, allergens }: LeftoverFragme
           )}
         </div>
       </div>
+      <DropMenu options={options} label={`Options for ${name}`} className="self-start" />
+
+      <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit leftover">
+        <EditLeftoverForm leftover={leftover} />
+      </Modal>
+      <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete leftover?">
+        <DeleteLeftoverForm id={id} name={name} />
+      </Modal>
     </Card>
   )
 }

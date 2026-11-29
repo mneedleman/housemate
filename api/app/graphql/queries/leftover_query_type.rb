@@ -23,7 +23,7 @@ module Queries
     end
 
     def leftover(id:)
-      current_user.editable_leftovers.find(id)
+      current_user.household_leftovers.find(id)
     end
   end
 end

@@ -12,7 +12,8 @@ module Mutations
         end
       end
 
-      authed_field :edit_leftover, Types::LeftoverType, null: false do
+      authed_field :edit_leftover, Types::LeftoverType, null: false,
+        description: "Any member of the leftover's household can do this." do
         argument :id, GraphQL::Types::ID
         argument :name, String
         argument :trash_by, GraphQL::Types::ISO8601DateTime
@@ -22,7 +23,8 @@ module Mutations
         end
       end
 
-      authed_field :delete_leftover, GraphQL::Types::Boolean, null: false do
+      authed_field :delete_leftover, GraphQL::Types::Boolean, null: false,
+        description: "Remove a leftover once it's eaten or tossed. Any member of its household can do this." do
         argument :id, GraphQL::Types::ID
       end
     end
@@ -32,14 +34,15 @@ module Mutations
     end
 
     def edit_leftover(id:, **leftover_args)
-      leftover = current_user.editable_leftovers.find(id)
+      leftover = current_user.household_leftovers.find(id)
 
       leftover.update!(**leftover_args)
       leftover
     end
 
     def delete_leftover(id:)
-      current_user.editable_leftovers.find(id)&.destroy!
+      current_user.household_leftovers.find(id).destroy!
+      true
     end
   end
 end
