@@ -33,6 +33,7 @@ type Props = {
 const Modal = ({ open, onClose, title, description, children }: PropsWithChildren<Props>) => {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
   // Callers pass inline closures; always call the latest without re-running the open/close effect
   const onEscape = useEffectEvent(() => onClose())
 
@@ -46,9 +47,28 @@ const Modal = ({ open, onClose, title, description, children }: PropsWithChildre
     document.body.style.overflow = "hidden"
 
     const previouslyFocused = document.activeElement as HTMLElement | null
-    panelRef.current?.querySelector<HTMLElement>("input, textarea, select, button[type=submit]")?.focus()
+    panelRef.current?.querySelector<HTMLElement>("input, textarea, select, button[type=submit]")?.focus({ preventScroll: true })
+
+    // On phones, focusing the first field opens the keyboard, and the browser scrolls the form
+    // (and sometimes the page) to make room, which can push the title off screen. Keep the form
+    // at its top while the keyboard slides in; once it settles, scrolling is left to the user.
+    const scrollToTop = () => {
+      bodyRef.current?.scrollTo({ top: 0 })
+      window.scrollTo({ top: 0 })
+    }
+    scrollToTop()
+    const viewport = window.visualViewport
+    viewport?.addEventListener("resize", scrollToTop)
+    viewport?.addEventListener("scroll", scrollToTop)
+    const settle = setTimeout(() => {
+      viewport?.removeEventListener("resize", scrollToTop)
+      viewport?.removeEventListener("scroll", scrollToTop)
+    }, 600)
 
     return () => {
+      clearTimeout(settle)
+      viewport?.removeEventListener("resize", scrollToTop)
+      viewport?.removeEventListener("scroll", scrollToTop)
       document.removeEventListener("keydown", onKey)
       document.body.style.overflow = previousOverflow
       previouslyFocused?.focus?.()
@@ -87,7 +107,7 @@ const Modal = ({ open, onClose, title, description, children }: PropsWithChildre
               </IconButton>
             </div>
           )}
-          <div className="overflow-y-auto px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div ref={bodyRef} className="overflow-y-auto px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             {children}
           </div>
         </div>
