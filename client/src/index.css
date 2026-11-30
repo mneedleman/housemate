@@ -29,9 +29,9 @@
 
   /* Timeline status bars. Brighter than the colors above, which double as text colors
      and stay dark enough to read on white. */
-  --color-status-later: #14b8a6;
+  --color-status-later: #157e38;
   --color-status-soon: #eab308;
-  --color-status-overdue: #f97316;
+  --color-status-overdue: #e11616;
 
   --shadow-card: 0 1px 2px rgb(28 27 25 / 0.04), 0 1px 3px rgb(28 27 25 / 0.06);
   --shadow-pop: 0 10px 30px -8px rgb(28 27 25 / 0.25), 0 2px 6px rgb(28 27 25 / 0.08);
@@ -41,16 +41,35 @@
   --animate-pop-in: pop-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
   @keyframes sheet-up {
-    from { transform: translateY(100%); }
-    to { transform: translateY(0); }
+    from {
+      transform: translateY(100%);
+    }
+
+    to {
+      transform: translateY(0);
+    }
   }
+
   @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
   }
+
   @keyframes pop-in {
-    from { opacity: 0; transform: translateY(4px) scale(0.98); }
-    to { opacity: 1; transform: none; }
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 }
 
@@ -76,9 +95,9 @@
     --color-ok: #4ade80;
     --color-ok-soft: #13301d;
 
-    --color-status-later: #2dd4bf;
+    --color-status-later: #157e38;
     --color-status-soon: #facc15;
-    --color-status-overdue: #fb923c;
+    --color-status-overdue: #e11616;
 
     --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.02);
     --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6);
@@ -122,6 +141,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -134,6 +154,7 @@
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
 }
