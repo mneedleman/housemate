@@ -115,15 +115,27 @@ const Sidebar = () => {
   )
 }
 
-// Phones only: pages that don't fit in the bottom tab bar
-const MobileMenu = () => {
+const TAB_CLASS =
+  "flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors [&>svg]:h-5 [&>svg]:w-5"
+
+// First tab in the bottom bar: pages that don't get a tab of their own
+const MenuTab = () => {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const active = MENU_ITEMS.some((item) => navItemFor(pathname) === item)
   return (
     <DropMenu
       label="Menu"
+      side="top"
       align="left"
-      className="-ml-2 md:hidden"
-      trigger={<HamburgerMenuIcon className="h-5 w-5" />}
+      plainTrigger
+      triggerClass={cn(TAB_CLASS, active ? "text-accent" : "text-muted")}
+      trigger={
+        <>
+          <HamburgerMenuIcon />
+          Menu
+        </>
+      }
       options={MENU_ITEMS.map((item) => ({ label: item.label, icon: item.icon, onSelect: () => navigate(item.to) }))}
     />
   )
@@ -135,16 +147,12 @@ const BottomNav = () => (
     className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/90 backdrop-blur-lg md:hidden"
   >
     <div className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col">
+      {MENU_ITEMS.length > 0 && <MenuTab />}
       {TAB_ITEMS.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
-          className={({ isActive }) =>
-            cn(
-              "flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors [&>svg]:h-5 [&>svg]:w-5",
-              isActive ? "text-accent" : "text-muted"
-            )
-          }
+          className={({ isActive }) => cn(TAB_CLASS, isActive ? "text-accent" : "text-muted")}
         >
           {item.icon}
           {item.label}
@@ -175,7 +183,6 @@ const AppShell = ({ children }: PropsWithChildren) => {
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="pt-safe sticky top-0 z-20 border-b border-line/70 bg-canvas/85 backdrop-blur-lg">
             <div className="mx-auto flex h-16 w-full max-w-5xl items-center gap-3 px-4 sm:px-6 md:h-20 lg:px-10">
-              <MobileMenu />
               <span className="md:hidden">
                 <Logo compact />
               </span>

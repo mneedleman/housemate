@@ -22,6 +22,10 @@ type Props = {
   /** Optional content above the options, e.g. the signed-in user */
   header?: ReactNode
   align?: "left" | "right"
+  /** Which side of the trigger the menu opens on */
+  side?: "top" | "bottom"
+  /** Drop the default round icon-button styling, so triggerClass styles the trigger alone */
+  plainTrigger?: boolean
 }
 
 const DropMenu = ({
@@ -32,6 +36,8 @@ const DropMenu = ({
   triggerClass,
   header,
   align = "right",
+  side = "bottom",
+  plainTrigger = false,
 }: Props) => {
   const [open, toggleOpen, setOpen] = useToggle(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -62,8 +68,9 @@ const DropMenu = ({
           toggleOpen()
         }}
         className={cn(
-          "inline-flex h-10 w-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-raised hover:text-ink",
-          open && "bg-raised text-ink",
+          !plainTrigger &&
+            "inline-flex h-10 w-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-raised hover:text-ink",
+          !plainTrigger && open && "bg-raised text-ink",
           triggerClass
         )}
       >
@@ -73,8 +80,9 @@ const DropMenu = ({
         <div
           role="menu"
           className={cn(
-            "absolute top-full z-40 mt-1.5 min-w-48 origin-top animate-pop-in overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-pop",
-            align === "right" ? "right-0" : "left-0"
+            "absolute z-40 min-w-48 animate-pop-in overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-pop",
+            align === "right" ? "right-0" : "left-0",
+            side === "bottom" ? "top-full mt-1.5 origin-top" : "bottom-full mb-1.5 origin-bottom"
           )}
         >
           {header && <div className="border-b border-line px-3 py-2.5 mb-1">{header}</div>}
