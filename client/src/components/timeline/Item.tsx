@@ -27,9 +27,9 @@ const statusTone: Record<TimelineStatus, Tone> = {
 }
 
 const statusBar: Record<TimelineStatus, string> = {
-  overdue: "bg-danger",
-  soon: "bg-warn",
-  later: "bg-accent",
+  overdue: "bg-status-overdue",
+  soon: "bg-status-soon",
+  later: "bg-status-later",
   unscheduled: "bg-line",
 }
 

@@ -27,6 +27,12 @@
   --color-ok: #15803d;
   --color-ok-soft: #e3f4e8;
 
+  /* Timeline status bars. Brighter than the colors above, which double as text colors
+     and stay dark enough to read on white. */
+  --color-status-later: #14b8a6;
+  --color-status-soon: #eab308;
+  --color-status-overdue: #f97316;
+
   --shadow-card: 0 1px 2px rgb(28 27 25 / 0.04), 0 1px 3px rgb(28 27 25 / 0.06);
   --shadow-pop: 0 10px 30px -8px rgb(28 27 25 / 0.25), 0 2px 6px rgb(28 27 25 / 0.08);
 
@@ -69,6 +75,10 @@
     --color-warn-soft: #34290f;
     --color-ok: #4ade80;
     --color-ok-soft: #13301d;
+
+    --color-status-later: #2dd4bf;
+    --color-status-soon: #facc15;
+    --color-status-overdue: #fb923c;
 
     --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.02);
     --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6);

@@ -76,13 +76,14 @@ export const statusIntensity = (item: Pick<TimelineItemFragment, "nextDueAt" | "
   return laterSpan > 0 ? clamp01(1 - (days - SOON_DAYS - 1) / laterSpan) : 1
 }
 
-const STATUS_COLOR: Partial<Record<TimelineStatus, string>> = {
-  overdue: "danger",
-  soon: "warn",
+// The bar color and its pale end (see index.css)
+const STATUS_COLOR: Partial<Record<TimelineStatus, [string, string]>> = {
+  overdue: ["status-overdue", "danger-soft"],
+  soon: ["status-soon", "warn-soft"],
 }
 
 // How far "later" items lean toward amber at their soonest. Mixed in OKLCH, the hue turns from the
-// teal accent through green; past about 45% it starts to read as yellow, so this stays below that.
+// teal through green; past about 45% it starts to read as yellow, so this stays below that.
 const LATER_MAX_WARN = 80
 
 /**
@@ -93,9 +94,10 @@ const LATER_MAX_WARN = 80
 export const statusShade = (status: TimelineStatus, intensity: number) => {
   const t = clamp01(intensity)
   if (status === "later") {
-    return `color-mix(in oklch, var(--color-warn) ${Math.round(LATER_MAX_WARN * t)}%, var(--color-accent))`
+    return `color-mix(in oklch, var(--color-status-soon) ${Math.round(LATER_MAX_WARN * t)}%, var(--color-status-later))`
   }
-  const color = STATUS_COLOR[status]
-  if (!color) return undefined
-  return `color-mix(in oklab, var(--color-${color}) ${Math.round(30 + 70 * t)}%, var(--color-${color}-soft))`
+  const colors = STATUS_COLOR[status]
+  if (!colors) return undefined
+  const [color, pale] = colors
+  return `color-mix(in oklab, var(--color-${color}) ${Math.round(30 + 70 * t)}%, var(--color-${pale}))`
 }
