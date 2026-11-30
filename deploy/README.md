@@ -106,6 +106,10 @@ Push to `master`. The first deploy builds every image on the server, which takes
 - **Live updates:** when someone changes a task or leftover, the API tells their housemates' open browsers over a
   WebSocket at `/cable` (Action Cable, sent through Postgres, so there's no extra service), and they refetch. If it
   stops working, the timeline and leftovers still refresh whenever a page is opened.
+- **Installable app:** the site is a PWA, so people can add it to their home screen (Safari: Share → Add to Home
+  Screen; Chrome: Install). A service worker caches the app's files, so it opens fast and offline, though data still
+  needs the network. Each deploy reaches installed apps the next time they're opened. The icons in `client/public/`
+  come from `favicon.svg`: after changing it, run `npm run generate-pwa-assets` in `client/` and commit the PNGs.
 - **Rails console:** `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails console`
 - **Backups:** `/opt/housemate/backups/` (weekly on Sundays, last 4 kept). Restore instructions are at the top of `backup.sh`.
   These live on the same disk as the database, so the Lightsail snapshots are what protect you if the instance itself is lost.
