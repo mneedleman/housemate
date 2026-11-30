@@ -20,7 +20,7 @@ module Queries
     end
 
     def timeline_item(id:)
-      current_user.editable_timeline_items.find(id)
+      current_user.household_timeline_items.find(id)
     end
   end
 end

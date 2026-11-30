@@ -95,6 +95,7 @@ class Invitation < ApplicationRecord
       user.update!(household: household)
       update!(accepted_at: Time.current, accepted_by: user)
     end
+    HouseholdChannel.changed(household_id, "households")
   end
 
   def cancel!

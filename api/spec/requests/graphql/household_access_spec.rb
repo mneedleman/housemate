@@ -28,6 +28,15 @@ RSpec.describe "Household access", type: :request do
       expect(item.reload.title).to eq("Water plants")
     end
 
+    it "the members still there can edit and delete those tasks" do
+      edit = gql("mutation($id: ID!) { editTimelineItem(id: $id, title: \"Water the plants\") { title } }", { id: item.id }, as: owner)
+      delete = gql("mutation($id: ID!) { deleteTimelineItem(id: $id) }", { id: item.id }, as: owner)
+
+      expect(edit.dig("data", "editTimelineItem", "title")).to eq("Water the plants")
+      expect(delete["errors"]).to be_nil
+      expect(TimelineItem.exists?(item.id)).to be(false)
+    end
+
     it "they can't see, edit, or delete their leftovers there" do
       list = gql("{ leftovers { id } }", as: member)
       edit = gql("mutation($id: ID!) { editLeftover(id: $id, name: \"Defaced\", trashBy: \"#{1.day.from_now.iso8601}\") { id } }", { id: leftover.id }, as: member)

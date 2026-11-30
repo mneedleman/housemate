@@ -43,6 +43,13 @@ module Mutations
       authed_field :sign_out_other_sessions, GraphQL::Types::JSON, null: true,
         description: "Revokes every session, then returns a new token for this one."
 
+      authed_field :delete_account, GraphQL::Types::Boolean, null: false,
+        description: "Permanently deletes the signed-in account. Each household it owns with other members needs a " \
+          "new owner in new_owners; households where it's the only member are deleted with their tasks and leftovers." do
+        argument :password, String, required: true
+        argument :new_owners, [ Types::NewOwnerInput ], required: false, default_value: []
+      end
+
       authed_field :update_settings, Types::UserType, null: true,
         description: "Updates the signed-in user's preferences. Omitted arguments are left unchanged." do
         argument :dynamic_item_colors, GraphQL::Types::Boolean, required: false
@@ -66,6 +73,21 @@ module Mutations
 
       current_user.update!(password: new_password)
       create_auth_token(current_user)
+    end
+
+    # The password is checked like change_password's, so a stolen session can't delete the account
+    def delete_account(password:, new_owners:)
+      AuthThrottle.check!(context[:ip])
+      unless current_user.authenticate(password)
+        AuthThrottle.record!(context[:ip])
+        raise GraphQL::ExecutionError, "Your password is incorrect"
+      end
+
+      remaining = current_user.destroy_account!(new_owners: new_owners.to_h { |o| [ o.household_id, o.user_id ] })
+      remaining.each { |household_id| HouseholdChannel.changed(household_id, "households") }
+      true
+    rescue User::OwnerNeeded => e
+      raise GraphQL::ExecutionError, e.message
     end
 
     def sign_out_other_sessions

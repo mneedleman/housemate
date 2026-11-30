@@ -1,5 +1,6 @@
 import { useMutation } from "@apollo/client/react"
-import { CheckIcon, ChevronDownIcon, TrashIcon } from "@radix-ui/react-icons"
+import { CheckIcon, ChevronDownIcon, Cross2Icon, ExitIcon, TrashIcon } from "@radix-ui/react-icons"
+import { useState } from "react"
 import { toast } from "react-toastify"
 import { SetHouseholdDocument } from "src/__generated__/types"
 import { cn } from "src/utils/cn"
@@ -8,12 +9,14 @@ import { useAuth } from "../auth/AuthProvider"
 import Modal from "../modal/Modal"
 import Avatar, { AvatarStack } from "../ui/Avatar"
 import Badge from "../ui/Badge"
-import Button from "../ui/Button"
+import Button, { IconButton } from "../ui/Button"
 import Card from "../ui/Card"
 import DeleteHouseholdForm from "./DeleteHouseholdForm"
 import HouseholdInvites, { type PendingInvitation } from "./HouseholdInvites"
+import LeaveHouseholdForm from "./LeaveHouseholdForm"
+import RemoveMemberForm from "./RemoveMemberForm"
 
-type Member = { name?: string | null, email: string }
+type Member = { id: string, name?: string | null, email: string }
 
 type Props = {
   name: string
@@ -29,6 +32,8 @@ type Props = {
 const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitations }: Props) => {
   const [showMembers, toggleShowMembers] = useToggle()
   const [deleteOpen, toggleDelete, setDeleteOpen] = useToggle()
+  const [leaveOpen, toggleLeave, setLeaveOpen] = useToggle()
+  const [removing, setRemoving] = useState<Member | null>(null)
   const { currentUser } = useAuth()
   const isCurrent = id === currentUser?.householdId
   const [setHousehold, { loading }] = useMutation(SetHouseholdDocument, {
@@ -72,19 +77,31 @@ const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitation
       {showMembers && (
         <div className="animate-fade-in border-t border-line">
           <ul className="divide-y divide-line">
-            {members.map(({ name: memberName, email }) => (
-              <li key={email} className="flex items-center gap-3 px-4 py-3">
+            {members.map((member) => {
+              const { id: memberId, name: memberName, email } = member
+              const isMemberOwner = email === ownerEmail
+              return (
+              <li key={memberId} className="flex items-center gap-3 px-4 py-3">
                 <Avatar name={memberName} email={email} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{memberName || email}</p>
                   {memberName && <p className="truncate text-xs text-muted">{email}</p>}
                 </div>
-                {email === ownerEmail && <Badge>Owner</Badge>}
+                {isMemberOwner && <Badge>Owner</Badge>}
+                {isOwner && !isMemberOwner && (
+                  <IconButton
+                    label={`Remove ${memberName || email}`}
+                    onClick={() => setRemoving(member)}
+                    className="-my-2 -mr-2 hover:text-danger"
+                  >
+                    <Cross2Icon className="h-4 w-4" />
+                  </IconButton>
+                )}
               </li>
-            ))}
+              )
+            })}
           </ul>
           {isOwner && <HouseholdInvites householdId={id} pending={pendingInvitations ?? []} />}
-          {(!isCurrent || isOwner) && (
           <div className="flex flex-col gap-2 border-t border-line p-4 sm:flex-row">
             {!isCurrent && (
               <Button variant="secondary" size="sm" block loading={loading} onClick={switchHere}>
@@ -102,13 +119,26 @@ const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitation
               Delete household
             </Button>
             )}
+            <Button variant="danger-ghost" size="sm" block icon={<ExitIcon />} onClick={toggleLeave}>
+              Leave household
+            </Button>
           </div>
-          )}
         </div>
       )}
 
       <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete household?">
         <DeleteHouseholdForm id={id} name={name} memberCount={members.length} />
+      </Modal>
+      <Modal open={!!removing} onClose={() => setRemoving(null)} title={`Remove ${removing?.name || removing?.email}?`}>
+        {removing && <RemoveMemberForm householdId={id} householdName={name} member={removing} />}
+      </Modal>
+      <Modal open={leaveOpen} onClose={() => setLeaveOpen(false)} title={`Leave ${name}?`}>
+        <LeaveHouseholdForm
+          id={id}
+          name={name}
+          isOwner={isOwner}
+          otherMembers={members.filter((member) => member.id !== currentUser?.id)}
+        />
       </Modal>
     </Card>
   )

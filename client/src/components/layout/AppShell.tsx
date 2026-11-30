@@ -1,6 +1,6 @@
 import { CombinedGraphQLErrors } from "@apollo/client"
 import { useMutation, useQuery } from "@apollo/client/react"
-import { ExitIcon, HamburgerMenuIcon, LockClosedIcon, MixerHorizontalIcon, MobileIcon, PlusIcon } from "@radix-ui/react-icons"
+import { ExitIcon, HamburgerMenuIcon, LockClosedIcon, TrashIcon, MixerHorizontalIcon, MobileIcon, PlusIcon } from "@radix-ui/react-icons"
 import { type PropsWithChildren, useMemo, useState } from "react"
 import { NavLink, useLocation, useNavigate } from "react-router"
 import { toast } from "react-toastify"
@@ -9,6 +9,7 @@ import useLiveUpdates from "src/hooks/useLiveUpdates"
 import { cn } from "src/utils/cn"
 import { useAuth } from "../auth/AuthProvider"
 import ChangePasswordForm from "../auth/ChangePasswordForm"
+import DeleteAccountForm from "../auth/DeleteAccountForm"
 import DropMenu from "../dropdown/DropMenu"
 import Modal from "../modal/Modal"
 import Avatar from "../ui/Avatar"
@@ -20,6 +21,7 @@ import { MENU_ITEMS, NAV_ITEMS, TAB_ITEMS, navItemFor } from "./nav"
 const UserMenu = () => {
   const { currentUser, logout, startSession } = useAuth()
   const [changingPassword, setChangingPassword] = useState(false)
+  const [deletingAccount, setDeletingAccount] = useState(false)
   const [signOutOthers] = useMutation(SignOutOtherSessionsDocument)
   const [updateSettings] = useMutation(UpdateSettingsDocument)
 
@@ -61,6 +63,7 @@ const UserMenu = () => {
           { label: "Change password", icon: <LockClosedIcon />, onSelect: () => setChangingPassword(true) },
           { label: "Sign out other devices", icon: <MobileIcon />, onSelect: signOutOtherDevices },
           { label: "Log out", icon: <ExitIcon />, onSelect: () => logout(), tone: "danger" },
+          { label: "Delete account", icon: <TrashIcon />, onSelect: () => setDeletingAccount(true), tone: "danger" },
         ]}
       />
       <Modal
@@ -70,6 +73,9 @@ const UserMenu = () => {
         description="You'll stay signed in here; other devices will be signed out."
       >
         <ChangePasswordForm />
+      </Modal>
+      <Modal open={deletingAccount} onClose={() => setDeletingAccount(false)} title="Delete your account?">
+        <DeleteAccountForm />
       </Modal>
     </>
   )

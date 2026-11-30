@@ -47,15 +47,23 @@ class User < ApplicationRecord
 
   has_and_belongs_to_many :households
   belongs_to :household, optional: true
-  has_many :timeline_items
-  has_many :leftovers
+  # What someone added stays with the household after their account is deleted
+  has_many :timeline_items, dependent: :nullify
+  has_many :leftovers, dependent: :nullify
   has_many :owned_households, class_name: "Household", foreign_key: :owner_id, inverse_of: :owner
+  # Invitations they sent stop working; ones they accepted keep their record without them
+  has_many :sent_invitations, class_name: "Invitation", foreign_key: :inviter_id, inverse_of: :inviter, dependent: :destroy
+  has_many :accepted_invitations, class_name: "Invitation", foreign_key: :accepted_by_id, inverse_of: :accepted_by,
+    dependent: :nullify
+
+  class OwnerNeeded < StandardError; end
 
   alias current_household household
 
   # A password change also drops live-update connections, which would otherwise outlive the
   # revoked tokens. Devices still signed in reconnect on their own with their new token.
   after_update_commit :disconnect_live_updates, if: :saved_change_to_password_digest?
+  after_destroy_commit :disconnect_live_updates
 
   def email_verified?
     email_verified_at.present?
@@ -71,14 +79,41 @@ class User < ApplicationRecord
     disconnect_live_updates
   end
 
-  # Creators can edit and delete their own items, but only while they're still in its household
-  def editable_timeline_items
-    timeline_items.where(household_id: households.select(:id))
+  # Tasks and leftovers are shared: anyone in a household can see, edit, complete or delete them
+  def household_timeline_items
+    TimelineItem.where(household_id: households.select(:id))
   end
 
-  # Leftovers are shared: anyone in a household can edit or delete its leftovers
   def household_leftovers
     Leftover.where(household_id: households.select(:id))
+  end
+
+  # Deletes the account. Households they own with other members go to the member chosen in
+  # new_owners ({ household_id => user_id }); households where they're the only member are
+  # deleted with their tasks and leftovers. Returns the ids of the households they stay in,
+  # less themselves, so those can be told their members changed.
+  def destroy_account!(new_owners: {})
+    new_owners = new_owners.to_h { |household_id, user_id| [ household_id.to_s, user_id.to_s ] }
+
+    transaction do
+      remaining = households.includes(:users).filter_map do |household|
+        others = household.users.reject { |member| member.id == id }
+        if others.empty?
+          household.destroy!
+          next
+        end
+
+        if household.owned_by?(self)
+          new_owner = others.find { |member| member.id.to_s == new_owners[household.id.to_s] } or
+            raise OwnerNeeded, "Choose a new owner for #{household.name}"
+          household.update!(owner: new_owner)
+        end
+        household.id
+      end
+
+      destroy!
+      remaining
+    end
   end
 
   private

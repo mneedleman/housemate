@@ -21,6 +21,13 @@ module Mutations
         argument :id, GraphQL::Types::ID, required: true
       end
 
+      authed_field :leave_household, GraphQL::Types::Boolean,
+        description: "Leaves a household. The owner must hand it to another member first, with new_owner_id. " \
+          "The last member leaving deletes it, with its tasks and leftovers." do
+        argument :id, GraphQL::Types::ID, required: true
+        argument :new_owner_id, GraphQL::Types::ID, required: false,
+          description: "Required when the owner leaves and other members remain; ignored otherwise"
+      end
 
       authed_field :remove_user_from_household, GraphQL::Types::Boolean do
         argument :id, GraphQL::Types::ID, required: true
@@ -53,17 +60,36 @@ module Mutations
       end
     end
 
-    # Deletes the household with its tasks and leftovers. Anyone who had it as their current
-    # household is moved to another household they belong to (or none).
+    # Owner only. See destroy_household!
     def delete_household(id:)
       household = current_user.households.find(id)
       raise GraphQL::ExecutionError, "Only the household's owner can delete it" unless household.owned_by?(current_user)
 
-      Household.transaction do
-        affected = household.current_users.to_a
-        household.destroy!
-        affected.each { |user| user.update!(household: user.households.order(:id).first) }
+      destroy_household!(household)
+      true
+    end
+
+    def leave_household(id:, new_owner_id: nil)
+      household = current_user.households.find(id)
+      others = household.users.where.not(id: current_user.id)
+
+      # The last one out: nobody is left to use it, so it goes, like deleting it
+      if others.none?
+        destroy_household!(household)
+        return true
       end
+
+      Household.transaction do
+        if household.owned_by?(current_user)
+          new_owner = new_owner_id && others.find_by(id: new_owner_id) or
+            raise GraphQL::ExecutionError, "Choose a new owner from the other members before leaving"
+          household.update!(owner: new_owner)
+        end
+
+        household.users.delete(current_user)
+        current_user.update!(household: current_user.households.order(:id).first) if current_user.household_id == household.id
+      end
+      HouseholdChannel.changed(household.id, "households")
       true
     end
 
@@ -75,9 +101,25 @@ module Mutations
       user = household.users.find(user_id)
       raise GraphQL::ExecutionError, "The owner can't be removed" if household.owned_by?(user)
 
-      household.users.delete(user)
-      user.update!(household: user.households.order(:id).first) if user.household_id == household.id
+      Household.transaction do
+        household.users.delete(user)
+        user.update!(household: user.households.order(:id).first) if user.household_id == household.id
+      end
+      UserChannel.removed_from(user, household)
+      HouseholdChannel.changed(household.id, "households")
       true
+    end
+
+    private
+
+    # Deletes the household with its tasks and leftovers. Anyone who had it as their current
+    # household is moved to another household they belong to (or none).
+    def destroy_household!(household)
+      Household.transaction do
+        affected = household.current_users.to_a
+        household.destroy!
+        affected.each { |user| user.update!(household: user.households.order(:id).first) }
+      end
     end
   end
 end

@@ -43,19 +43,18 @@ module Mutations
     end
 
     def edit_timeline_item(id:, **item_args)
-      item = current_user.editable_timeline_items.find(id)
+      item = current_user.household_timeline_items.find(id)
 
       item.update!(**item_args)
       item
     end
 
     def delete_timeline_item(id:)
-      current_user.editable_timeline_items.find(id)&.destroy!
+      current_user.household_timeline_items.find(id)&.destroy!
     end
 
-    # Unlike editing/deleting (creator only, while still a member), completing is open to the whole household
     def complete_timeline_item(id:)
-      item = TimelineItem.where(household: current_user.households).find(id)
+      item = current_user.household_timeline_items.find(id)
       item.complete!
       item
     end

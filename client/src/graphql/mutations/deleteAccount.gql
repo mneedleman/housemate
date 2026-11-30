@@ -1,0 +1,3 @@
+mutation deleteAccount($password: String!, $newOwners: [NewOwnerInput!]) {
+  deleteAccount(password: $password, newOwners: $newOwners)
+}

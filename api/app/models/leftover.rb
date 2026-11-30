@@ -10,7 +10,7 @@
 #  created_at   :datetime         not null
 #  updated_at   :datetime         not null
 #  household_id :bigint           not null
-#  user_id      :bigint           not null
+#  user_id      :bigint
 #
 # Indexes
 #
@@ -23,7 +23,9 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class Leftover < ApplicationRecord
-  belongs_to :user
+  # Blank once the account that added it is deleted
+  belongs_to :user, optional: true
+  validates :user, presence: true, on: :create
 
   include BroadcastsHouseholdChanges
   broadcasts_household_changes as: "leftovers"
