@@ -9,6 +9,8 @@ export type NavItem = {
   label: string
   description: string
   icon: ReactNode
+  /** On phones, listed in the header's menu instead of the bottom tab bar */
+  inMenu?: boolean
   create?: {
     label: string
     title: string
@@ -53,6 +55,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Households",
     description: "The homes you share and who's in them",
     icon: <HomeIcon />,
+    inMenu: true,
     create: {
       label: "New household",
       title: "New household",
@@ -61,6 +64,9 @@ export const NAV_ITEMS: NavItem[] = [
     },
   },
 ]
+
+export const TAB_ITEMS = NAV_ITEMS.filter((item) => !item.inMenu)
+export const MENU_ITEMS = NAV_ITEMS.filter((item) => item.inMenu)
 
 export const navItemFor = (pathname: string) =>
   NAV_ITEMS.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`)) ??

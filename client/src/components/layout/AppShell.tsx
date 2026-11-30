@@ -1,8 +1,8 @@
 import { CombinedGraphQLErrors } from "@apollo/client"
 import { useMutation, useQuery } from "@apollo/client/react"
-import { ExitIcon, LockClosedIcon, MixerHorizontalIcon, MobileIcon, PlusIcon } from "@radix-ui/react-icons"
+import { ExitIcon, HamburgerMenuIcon, LockClosedIcon, MixerHorizontalIcon, MobileIcon, PlusIcon } from "@radix-ui/react-icons"
 import { type PropsWithChildren, useMemo, useState } from "react"
-import { NavLink, useLocation } from "react-router"
+import { NavLink, useLocation, useNavigate } from "react-router"
 import { toast } from "react-toastify"
 import { HouseholdsDocument, SignOutOtherSessionsDocument, UpdateSettingsDocument } from "src/__generated__/types"
 import useLiveUpdates from "src/hooks/useLiveUpdates"
@@ -15,7 +15,7 @@ import Avatar from "../ui/Avatar"
 import Button from "../ui/Button"
 import { CreateContext } from "./CreateContext"
 import Logo from "./Logo"
-import { NAV_ITEMS, navItemFor } from "./nav"
+import { MENU_ITEMS, NAV_ITEMS, TAB_ITEMS, navItemFor } from "./nav"
 
 const UserMenu = () => {
   const { currentUser, logout, startSession } = useAuth()
@@ -115,13 +115,27 @@ const Sidebar = () => {
   )
 }
 
+// Phones only: pages that don't fit in the bottom tab bar
+const MobileMenu = () => {
+  const navigate = useNavigate()
+  return (
+    <DropMenu
+      label="Menu"
+      align="left"
+      className="-ml-2 md:hidden"
+      trigger={<HamburgerMenuIcon className="h-5 w-5" />}
+      options={MENU_ITEMS.map((item) => ({ label: item.label, icon: item.icon, onSelect: () => navigate(item.to) }))}
+    />
+  )
+}
+
 const BottomNav = () => (
   <nav
     aria-label="Primary"
     className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/90 backdrop-blur-lg md:hidden"
   >
-    <div className="mx-auto grid max-w-lg grid-cols-4">
-      {NAV_ITEMS.map((item) => (
+    <div className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col">
+      {TAB_ITEMS.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
@@ -161,6 +175,7 @@ const AppShell = ({ children }: PropsWithChildren) => {
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="pt-safe sticky top-0 z-20 border-b border-line/70 bg-canvas/85 backdrop-blur-lg">
             <div className="mx-auto flex h-16 w-full max-w-5xl items-center gap-3 px-4 sm:px-6 md:h-20 lg:px-10">
+              <MobileMenu />
               <span className="md:hidden">
                 <Logo compact />
               </span>
