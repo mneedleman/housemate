@@ -1,4 +1,4 @@
-import { Navigate, type To } from "react-router"
+import { Navigate, type To, useSearchParams } from "react-router"
 import useToggle from "../../hooks/useToggle";
 import AuthLayout from "./AuthLayout";
 import { cn } from "src/utils/cn";
@@ -12,7 +12,9 @@ type Props = {
 
 
 const AuthPage = ({ to }: Props) => {
-  const [signup, toggleSignup, setSignup] = useToggle(false)
+  // /login?signup opens on the sign-up tab (the landing page links there)
+  const [searchParams] = useSearchParams()
+  const [signup, toggleSignup, setSignup] = useToggle(searchParams.has("signup"))
   const { token } = useAuth()
 
   if (token) {

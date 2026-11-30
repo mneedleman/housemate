@@ -62,6 +62,7 @@ services:
       context: ./client
       dockerfile: Dockerfile
       args:
+        VITE_APP_URL: https://${APP_DOMAIN:?set APP_DOMAIN}
         # Baked into the JS bundle at build time (housemate-frontend project)
         VITE_SENTRY_DSN: ${VITE_SENTRY_DSN-https://038fc0182b85a5b69a760316efe0d154@o4512510913019904.ingest.us.sentry.io/4512510924750848}
         VITE_SENTRY_RELEASE: ${SENTRY_RELEASE:-}

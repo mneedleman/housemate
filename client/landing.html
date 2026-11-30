@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Housemate · Shared chores and leftovers for your household</title>
+  <meta name="description"
+    content="Housemate keeps your household's recurring chores and fridge leftovers in one shared place. See what's due, mark it done, and know what to eat first, updated live on everyone's phone." />
+  <link rel="canonical" href="%VITE_APP_URL%/" />
+  <meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+
+  <!-- Link previews (iMessage, WhatsApp, Slack, social) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Housemate" />
+  <meta property="og:title" content="Housemate · Shared chores and leftovers for your household" />
+  <meta property="og:description"
+    content="Recurring chores that schedule themselves, a shared leftovers list, and live updates for everyone you live with." />
+  <meta property="og:url" content="%VITE_APP_URL%/" />
+  <meta property="og:image" content="%VITE_APP_URL%/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Housemate's timeline of household chores on a phone" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- For search engines; a data block, so the CSP's script rules don't apply -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Housemate",
+    "url": "%VITE_APP_URL%/",
+    "description": "A shared household app: recurring chores with due dates, a leftovers tracker with use-by dates, and live updates for everyone in the household.",
+    "applicationCategory": "LifestyleApplication",
+    "operatingSystem": "Any (web browser; installable on iPhone and Android)",
+    "browserRequirements": "Requires JavaScript",
+    "image": "%VITE_APP_URL%/og-image.png",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+
+  <script src="/landing-redirect.js"></script>
+  <link rel="stylesheet" href="/src/index.css" />
+</head>
+
+<body class="bg-canvas text-ink">
+  <header class="pt-safe mx-auto flex max-w-6xl items-center gap-3 px-5 py-5 sm:px-8">
+    <a href="/" class="inline-flex items-center gap-2.5" aria-label="Housemate home">
+      <svg viewBox="0 0 32 32" class="h-8 w-8 shrink-0" aria-hidden="true">
+        <rect width="32" height="32" rx="9" class="fill-accent" />
+        <path d="M8 15.5 16 9l8 6.5V23a1 1 0 0 1-1 1h-4.5v-5h-5v5H9a1 1 0 0 1-1-1z" class="fill-accent-ink" />
+      </svg>
+      <span class="text-lg font-semibold tracking-tight">Housemate</span>
+    </a>
+    <nav class="ml-auto flex items-center gap-2 text-sm font-medium">
+      <a href="/login" class="rounded-xl px-3.5 py-2 text-muted transition-colors hover:bg-raised hover:text-ink">Log in</a>
+      <a href="/login?signup" class="rounded-xl bg-accent px-3.5 py-2 text-accent-ink transition-colors hover:bg-accent-hover">Get started</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-8 pb-20 sm:px-8 md:grid-cols-[1.1fr_1fr] md:pt-16">
+      <div>
+        <p class="mb-4 inline-block rounded-full bg-accent-soft px-3 py-1 text-sm font-medium text-accent-soft-ink">For roommates, couples and families</p>
+        <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+          The chores and the fridge, shared with everyone you live with.
+        </h1>
+        <p class="mt-5 max-w-xl text-lg text-muted text-pretty">
+          Housemate keeps your household's recurring chores and leftovers in one place. See what's due, mark it done,
+          and know what to eat before it goes off, updated live on everyone's phone.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="/login?signup" class="rounded-xl bg-accent px-5 py-3 font-medium text-accent-ink shadow-card transition-colors hover:bg-accent-hover">Create your household</a>
+          <a href="#how-it-works" class="rounded-xl border border-line bg-surface px-5 py-3 font-medium transition-colors hover:bg-raised">How it works</a>
+        </div>
+      </div>
+      <div class="flex justify-center md:justify-end">
+        <img src="/screenshots/timeline.webp" width="390" height="844" alt="Housemate's timeline: chores like taking out the bins and cleaning the bathroom, with when each is next due"
+          class="w-64 rounded-[2.25rem] border-8 border-ink/90 shadow-pop sm:w-72" fetchpriority="high" />
+      </div>
+    </section>
+
+    <section class="border-y border-line bg-surface">
+      <div class="mx-auto grid max-w-6xl gap-8 px-5 py-16 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
+        <div>
+          <h2 class="text-lg font-semibold">Chores that schedule themselves</h2>
+          <p class="mt-2 text-muted">Set how often something repeats, every few days, weeks or months. Mark it done and the next due date is worked out for you.</p>
+        </div>
+        <div>
+          <h2 class="text-lg font-semibold">See what's due at a glance</h2>
+          <p class="mt-2 text-muted">Tasks are colored by whether they're coming up, due soon or overdue, so nothing quietly slips.</p>
+        </div>
+        <div>
+          <h2 class="text-lg font-semibold">A leftovers list for the fridge</h2>
+          <p class="mt-2 text-muted">Log leftovers with a use-by date and allergens. Everyone can see what to eat first, and remove it once it's eaten or tossed.</p>
+        </div>
+        <div>
+          <h2 class="text-lg font-semibold">Shared, live, on every phone</h2>
+          <p class="mt-2 text-muted">Invite housemates by email. Anyone can add, edit or tick things off, and everyone sees it straight away.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 sm:px-8 md:grid-cols-2">
+      <div class="order-2 flex justify-center md:order-1 md:justify-start">
+        <img src="/screenshots/leftovers.webp" width="390" height="844" loading="lazy" alt="Housemate's leftovers list, showing what's in the fridge and when to use each by"
+          class="w-64 rounded-[2.25rem] border-8 border-ink/90 shadow-pop sm:w-72" />
+      </div>
+      <div class="order-1 md:order-2">
+        <h2 class="text-3xl font-semibold tracking-tight text-balance">Stop finding last week's curry at the back of the fridge</h2>
+        <p class="mt-4 text-lg text-muted text-pretty">
+          Add a leftover in a few taps when you put it away. Housemate shows what needs eating soonest, so food gets
+          eaten instead of thrown out, and nobody has to ask whose it is.
+        </p>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="border-t border-line bg-surface">
+      <div class="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+        <h2 class="text-3xl font-semibold tracking-tight">How it works</h2>
+        <ol class="mt-10 grid gap-8 sm:grid-cols-3">
+          <li>
+            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent-soft-ink">1</span>
+            <h3 class="mt-4 text-lg font-semibold">Create your household</h3>
+            <p class="mt-2 text-muted">Sign up with your email and name your home. It takes under a minute.</p>
+          </li>
+          <li>
+            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent-soft-ink">2</span>
+            <h3 class="mt-4 text-lg font-semibold">Invite the people you live with</h3>
+            <p class="mt-2 text-muted">Send an invitation by email. They join with one tap and see everything you've added.</p>
+          </li>
+          <li>
+            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent-soft-ink">3</span>
+            <h3 class="mt-4 text-lg font-semibold">Add chores and leftovers</h3>
+            <p class="mt-2 text-muted">Bins, laundry, watering the plants, last night's pasta. Housemate keeps track of when each is due.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-3xl px-5 py-20 sm:px-8">
+      <h2 class="text-3xl font-semibold tracking-tight">Questions</h2>
+      <dl class="mt-8 divide-y divide-line">
+        <div class="py-5">
+          <dt class="font-semibold">Does it work on iPhone and Android?</dt>
+          <dd class="mt-2 text-muted">Yes. Housemate runs in your phone's browser, and you can add it to your home screen so it opens like an app. It works on computers too.</dd>
+        </div>
+        <div class="py-5">
+          <dt class="font-semibold">Can I use it for more than one home?</dt>
+          <dd class="mt-2 text-muted">Yes. You can belong to several households, say your flat and your family's place, and switch between them or see them all at once.</dd>
+        </div>
+        <div class="py-5">
+          <dt class="font-semibold">Who can see our chores and leftovers?</dt>
+          <dd class="mt-2 text-muted">Only the members of your household. You choose who to invite, and the household's owner can remove people.</dd>
+        </div>
+        <div class="py-5">
+          <dt class="font-semibold">What if someone moves out?</dt>
+          <dd class="mt-2 text-muted">They can leave the household, and everything they added stays for everyone else. If they owned it, they hand it over to someone who's staying.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
+      <div class="rounded-3xl bg-accent px-6 py-14 text-center text-accent-ink sm:px-12">
+        <h2 class="text-3xl font-semibold tracking-tight text-balance">Get your household on the same page</h2>
+        <p class="mx-auto mt-3 max-w-xl opacity-90">Set it up in a minute, then invite the people you live with.</p>
+        <a href="/login?signup" class="mt-8 inline-block rounded-xl bg-surface px-6 py-3 font-medium text-ink shadow-card transition-colors hover:bg-raised">Create your household</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pb-safe border-t border-line">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-8 text-sm text-muted sm:px-8">
+      <span>© Housemate</span>
+      <a href="/login" class="hover:text-ink">Log in</a>
+      <a href="/login?signup" class="hover:text-ink">Sign up</a>
+    </div>
+  </footer>
+</body>
+
+</html>

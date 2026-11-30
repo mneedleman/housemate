@@ -29,9 +29,11 @@
 		reverse_proxy api:3000
 	}
 
-	# React app: serve the file if it exists, otherwise index.html so client-side routes work
+	# React app: serve the file if it exists, otherwise index.html so client-side routes work.
+	# "/" itself is the public landing page, which sends signed-in visitors on to /dashboard.
 	handle {
 		root * /srv
+		rewrite / /landing.html
 		try_files {path} /index.html
 		file_server
 	}
@@ -42,6 +44,6 @@
 
 	# The installable app's entry points: always check for a new version, so a deploy reaches
 	# installed apps on their next launch
-	@app_shell path / /index.html /sw.js /registerSW.js /manifest.webmanifest /workbox-*.js
+	@app_shell path / /index.html /landing.html /landing-redirect.js /robots.txt /sitemap.xml /sw.js /registerSW.js /manifest.webmanifest /workbox-*.js
 	header @app_shell Cache-Control "no-cache"
 }

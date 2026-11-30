@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -9,11 +9,54 @@ import { sentryVitePlugin } from '@sentry/bundler-plugins/vite'
 // so they're never served. Builds without the token (local, CI) skip both.
 const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN
 
+// The site's public address, for absolute links in the landing page, link previews, robots.txt
+// and the sitemap. The production image build passes https://<APP_DOMAIN>; elsewhere (dev, CI)
+// it falls back to the dev server. Set here so %VITE_APP_URL% in the HTML always resolves.
+process.env.VITE_APP_URL = (process.env.VITE_APP_URL || "http://localhost:8080").replace(/\/+$/, "")
+const appUrl = process.env.VITE_APP_URL
+
+// robots.txt and sitemap.xml need the absolute address, so they're written at build time
+const seoFiles = (): Plugin => ({
+  name: "housemate-seo-files",
+  apply: "build",
+  generateBundle() {
+    this.emitFile({
+      type: "asset",
+      fileName: "robots.txt",
+      source: [
+        "User-agent: *",
+        // Emailed links carry private tokens, and opening some acts on them (verifying an email),
+        // so crawlers must never fetch them. The app's other pages are marked noindex instead.
+        "Disallow: /invite/",
+        "Disallow: /verify-email/",
+        "Disallow: /reset-password/",
+        "Disallow: /graphql",
+        "Disallow: /cable",
+        "",
+        `Sitemap: ${appUrl}/sitemap.xml`,
+        "",
+      ].join("\n"),
+    })
+    this.emitFile({
+      type: "asset",
+      fileName: "sitemap.xml",
+      source: [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        `  <url><loc>${appUrl}/</loc></url>`,
+        "</urlset>",
+        "",
+      ].join("\n"),
+    })
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    seoFiles(),
     // Installable app: a web manifest plus a service worker that caches the app's files, so it
     // opens instantly (and offline, though data still needs the network). Off in dev.
     VitePWA({
@@ -25,7 +68,8 @@ export default defineConfig({
         name: "Housemate",
         short_name: "Housemate",
         description: "Shared chores and leftovers for your household",
-        start_url: "/",
+        // Straight into the app; "/" is the public landing page
+        start_url: "/dashboard",
         scope: "/",
         display: "standalone",
         theme_color: "#f6f5f2",
@@ -40,8 +84,11 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
-        // Client-side routes get the cached index.html; the API and live updates always go to the network
-        navigateFallbackDenylist: [/^\/graphql/, /^\/cable/, /^\/up$/],
+        // The landing page and its images are for visitors, not the installed app
+        globIgnores: ["landing.html", "landing-redirect.js", "og-image.png", "screenshots/**"],
+        // Client-side routes get the cached index.html. The landing page ("/"), the API and
+        // live updates always go to the network.
+        navigateFallbackDenylist: [/^\/$/, /^\/graphql/, /^\/cable/, /^\/up$/],
         cleanupOutdatedCaches: true,
       },
     }),
@@ -58,6 +105,10 @@ export default defineConfig({
   ],
   build: {
     sourcemap: sentryAuthToken ? "hidden" : false,
+    rollupOptions: {
+      // The app, and the public landing page that Caddy serves at "/"
+      input: { app: "index.html", landing: "landing.html" },
+    },
   },
   server: {
     port: 8080,

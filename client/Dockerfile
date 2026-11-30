@@ -13,6 +13,10 @@ COPY . .
 # Empty = same origin: the client calls /graphql on whatever domain served it
 ARG VITE_API_URL=""
 ENV VITE_API_URL=$VITE_API_URL
+# The public address (https://<APP_DOMAIN>), for the landing page's links, link previews,
+# robots.txt and the sitemap
+ARG VITE_APP_URL=""
+ENV VITE_APP_URL=$VITE_APP_URL
 # Sentry error reporting; empty = disabled. The release ties errors to a deploy.
 ARG VITE_SENTRY_DSN=""
 ARG VITE_SENTRY_RELEASE=""

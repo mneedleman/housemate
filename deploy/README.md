@@ -110,6 +110,11 @@ Push to `master`. The first deploy builds every image on the server, which takes
   Screen; Chrome: Install). A service worker caches the app's files, so it opens fast and offline, though data still
   needs the network. Each deploy reaches installed apps the next time they're opened. The icons in `client/public/`
   come from `favicon.svg`: after changing it, run `npm run generate-pwa-assets` in `client/` and commit the PNGs.
+- **Landing page and search:** `/` is a static landing page (`client/landing.html`) for visitors who aren't signed in;
+  signed-in visitors are sent to `/dashboard`. The app's own pages are marked `noindex`, and `robots.txt` keeps crawlers
+  off emailed links. `robots.txt` and `sitemap.xml` are generated at build time from `APP_DOMAIN`. To get indexed, add
+  the domain in Google Search Console (verify with a DNS TXT record in Cloudflare), submit `https://<domain>/sitemap.xml`,
+  and request indexing for `/`. Link previews use `client/public/og-image.png`.
 - **Rails console:** `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails console`
 - **Backups:** `/opt/housemate/backups/` (weekly on Sundays, last 4 kept). Restore instructions are at the top of `backup.sh`.
   These live on the same disk as the database, so the Lightsail snapshots are what protect you if the instance itself is lost.
