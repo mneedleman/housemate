@@ -12,7 +12,7 @@ import Badge, { type Tone } from '../ui/Badge'
 import Card from '../ui/Card'
 import DeleteItemForm from './forms/DeleteItemForm'
 import EditItemForm from './forms/EditItemForm'
-import { cycleColor, cycleFraction, dueLabel, frequencyLabel, statusOf, type TimelineStatus } from './timelineUtils'
+import { dueLabel, frequencyLabel, statusIntensity, statusOf, statusShade, type TimelineStatus } from './timelineUtils'
 
 export type ItemProps = TimelineItemFragment & {
   /** Label the card with its household (when the timeline shows several) */
@@ -44,10 +44,11 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const lastDone = toDate(lastCompletedAt)
   const hasDetails = !!body || !!lastDone
 
-  // With dynamic colors on, repeating items are colored by their place in the cycle
+  // With dynamic colors on, the bar keeps its status color but shifts shade as the item
+  // moves through that status (see statusShade)
   const { currentUser } = useAuth()
-  const fraction = currentUser?.dynamicItemColors ? cycleFraction(item) : null
-  const barColor = fraction === null ? undefined : cycleColor(fraction)
+  const intensity = currentUser?.dynamicItemColors ? statusIntensity(item) : null
+  const barColor = intensity === null ? undefined : statusShade(status, intensity)
 
   // Any household member can do this; the server records the time
   const [complete] = useMutation(CompleteTimelineItemDocument)

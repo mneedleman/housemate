@@ -3,6 +3,9 @@ import { DAY_MS, daysFromToday, relativeDay, startOfDay, toDate, type Urgency, u
 
 export type TimelineStatus = Urgency | "unscheduled"
 
+/** A task is "due soon" (amber) from this many days before its due date through the due date itself. */
+export const SOON_DAYS = 0.1
+
 export const frequencyLabel = ({ frequencyValue, frequencyUnit }: Pick<TimelineItemFragment, "frequencyValue" | "frequencyUnit">) => {
   if (!frequencyValue || !frequencyUnit) return null
   return frequencyValue === 1 ? `Every ${frequencyUnit}` : `Every ${frequencyValue} ${frequencyUnit}`
@@ -10,7 +13,7 @@ export const frequencyLabel = ({ frequencyValue, frequencyUnit }: Pick<TimelineI
 
 export const statusOf = (item: Pick<TimelineItemFragment, "nextDueAt">): TimelineStatus => {
   const due = toDate(item.nextDueAt)
-  return due ? urgencyOf(due) : "unscheduled"
+  return due ? urgencyOf(due, SOON_DAYS) : "unscheduled"
 }
 
 export const dueLabel = (item: Pick<TimelineItemFragment, "nextDueAt" | "lastCompletedAt">) => {
@@ -41,30 +44,58 @@ const intervalBefore = (date: Date, { frequencyValue, frequencyUnit }: Pick<Time
   return before
 }
 
-/**
- * Dynamic item colors: where an item sits in its repeat cycle, from 0 (calm) to 1 (urgent).
- * `delta % frequency + (overdue ? 1 : 0)`, divided by the frequency, where delta is the days
- * until due (or the days overdue) and frequency is the repeat interval in days. A weekly item
- * 9 days overdue is 9 % 7 + 1 = 3, so 3/7. Null when the item has no due date or frequency.
- */
-export const cycleFraction = (item: Pick<TimelineItemFragment, "nextDueAt" | "frequencyValue" | "frequencyUnit">) => {
-  const due = toDate(item.nextDueAt)
-  const start = due && intervalBefore(due, item)
-  if (!due || !start) return null
-
-  // In calendar days, so a monthly item uses the length of the month it's in
-  const frequency = Math.round((startOfDay(due).getTime() - startOfDay(start).getTime()) / DAY_MS)
-  if (frequency <= 0) return null
-
-  const days = daysFromToday(due)
-  const overdue = days < 0
-  return ((Math.abs(days) % frequency) + (overdue ? 1 : 0)) / frequency
+/** The repeat interval in calendar days (so a monthly item uses its month's length), or null. */
+const frequencyDays = (due: Date, item: Pick<TimelineItemFragment, "frequencyValue" | "frequencyUnit">) => {
+  const start = intervalBefore(due, item)
+  if (!start) return null
+  const days = Math.round((startOfDay(due).getTime() - startOfDay(start).getTime()) / DAY_MS)
+  return days > 0 ? days : null
 }
 
-/** Status bar color for a cycleFraction: accent → warn → danger. */
-export const cycleColor = (fraction: number) => {
-  const t = Math.min(Math.max(fraction, 0), 1)
-  return t <= 0.5
-    ? `color-mix(in oklab, var(--color-warn) ${t * 200}%, var(--color-accent))`
-    : `color-mix(in oklab, var(--color-danger) ${(t - 0.5) * 200}%, var(--color-warn))`
+const clamp01 = (t: number) => Math.min(Math.max(t, 0), 1)
+
+/**
+ * Dynamic item colors: how far an item is through its status, from 0 to 1 (see statusShade).
+ * The status (and so the color) is the same as without dynamic colors; this only sets the shade.
+ * - later: from just done (0) to about to become due soon (1)
+ * - soon: from SOON_DAYS out (0) to due today (1)
+ * - overdue: from 1 day overdue (0) to a whole repeat overdue (1)
+ * Null when the status has no range to shade: unscheduled, or no repeat for later/overdue.
+ */
+export const statusIntensity = (item: Pick<TimelineItemFragment, "nextDueAt" | "frequencyValue" | "frequencyUnit">) => {
+  const due = toDate(item.nextDueAt)
+  if (!due) return null
+  const days = daysFromToday(due)
+  if (days >= 0 && days <= SOON_DAYS) return clamp01((SOON_DAYS - days) / SOON_DAYS)
+
+  const frequency = frequencyDays(due, item)
+  if (!frequency) return null
+  if (days < 0) return clamp01((-days - 1) / Math.max(frequency - 1, 1))
+  // Days left out of the stretch before it turns "soon"
+  const laterSpan = frequency - SOON_DAYS - 1
+  return laterSpan > 0 ? clamp01(1 - (days - SOON_DAYS - 1) / laterSpan) : 1
+}
+
+const STATUS_COLOR: Partial<Record<TimelineStatus, string>> = {
+  overdue: "danger",
+  soon: "warn",
+}
+
+// How far "later" items lean toward amber at their soonest. Mixed in OKLCH, the hue turns from the
+// teal accent through green; past about 45% it starts to read as yellow, so this stays below that.
+const LATER_MAX_WARN = 80
+
+/**
+ * The bar color for a status at an intensity from 0 to 1.
+ * - later: green when furthest away, turning a more yellowish green as it gets closer
+ * - soon and overdue: the status's pale "soft" variant (0) up to the full color (1)
+ */
+export const statusShade = (status: TimelineStatus, intensity: number) => {
+  const t = clamp01(intensity)
+  if (status === "later") {
+    return `color-mix(in oklch, var(--color-warn) ${Math.round(LATER_MAX_WARN * t)}%, var(--color-accent))`
+  }
+  const color = STATUS_COLOR[status]
+  if (!color) return undefined
+  return `color-mix(in oklab, var(--color-${color}) ${Math.round(30 + 70 * t)}%, var(--color-${color}-soft))`
 }
