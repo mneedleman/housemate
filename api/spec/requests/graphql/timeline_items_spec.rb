@@ -52,6 +52,17 @@ RSpec.describe "GraphQL timelineItems", type: :request do
     expect(response.parsed_body.dig("data", "createTimelineItem", "nextDueAt")).to eq("2026-02-01T00:00:00Z")
   end
 
+  # frequencyUnit reads back as "week" when the value is 1, and clients send it back as is
+  it "accepts a singular frequency unit" do
+    post "/graphql",
+      params: { query: "mutation { createTimelineItem(title: \"Water plants\", frequencyValue: 1, frequencyUnit: week) { frequencyUnit } }" },
+      headers: { "Authorization" => "Bearer #{token}" },
+      as: :json
+
+    expect(response.parsed_body["errors"]).to be_nil
+    expect(TimelineItem.last).to be_weeks
+  end
+
   describe "editing the next due date" do
     let(:user) { create(:user, household: household, households: [ household ]) }
     let!(:item) do
