@@ -1,7 +1,6 @@
-import { useMutation } from "@apollo/client/react"
 import { toast } from "react-toastify"
-import { DeleteLeftoverDocument } from "src/__generated__/types"
 import FormActions from "../forms/FormActions"
+import useDeleteLeftover from "./useDeleteLeftover"
 
 type Props = {
   id: string
@@ -9,14 +8,7 @@ type Props = {
 }
 
 const DeleteLeftoverForm = ({ id, name }: Props) => {
-  const [deleteLeftover, { loading }] = useMutation(DeleteLeftoverDocument, {
-    variables: { id },
-    // Drop it from the cache, so it leaves every list (leftovers page and dashboard) at once
-    update: (cache) => {
-      cache.evict({ id: cache.identify({ __typename: "Leftover", id }) })
-      cache.gc()
-    },
-  })
+  const [deleteLeftover, { loading }] = useDeleteLeftover(id)
 
   const onDelete = () =>
     deleteLeftover()
@@ -26,8 +18,7 @@ const DeleteLeftoverForm = ({ id, name }: Props) => {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[15px] text-muted">
-        Eaten or tossed? <span className="font-medium text-ink">“{name}”</span> will be deleted for everyone in
-        your household.
+        <span className="font-medium text-ink">“{name}”</span> will be deleted for everyone in your household.
       </p>
       <FormActions submitLabel="Delete" variant="danger" submitting={loading} onSubmit={onDelete} />
     </div>
