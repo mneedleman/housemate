@@ -9,6 +9,7 @@ import DropMenu, { type Option } from "../dropdown/DropMenu"
 import Modal from "../modal/Modal"
 import Badge, { urgencyTone } from "../ui/Badge"
 import Card from "../ui/Card"
+import CheckButton from "../ui/CheckButton"
 import DeleteLeftoverForm from "./DeleteLeftoverForm"
 import EditLeftoverForm from "./EditLeftoverForm"
 import useDeleteLeftover from "./useDeleteLeftover"
@@ -87,25 +88,7 @@ export const LeftoverCard = (leftover: LeftoverFragment) => {
         </div>
       </div>
       <div className="flex shrink-0 items-center">
-        <button
-          type="button"
-          onClick={markEaten}
-          disabled={eaten}
-          aria-label={`Mark ${name} eaten`}
-          title="Eaten"
-          className="group flex h-10 w-10 items-center justify-center rounded-full"
-        >
-          <span
-            className={cn(
-              "flex h-7 w-7 items-center justify-center rounded-full border-2 transition-all duration-200",
-              eaten
-                ? "scale-110 border-ok bg-ok text-white"
-                : "border-line text-transparent group-hover:border-ok group-hover:text-ok group-active:scale-90"
-            )}
-          >
-            <CheckIcon className="h-4 w-4" />
-          </span>
-        </button>
+        <CheckButton checked={eaten} onClick={markEaten} label={`Mark ${name} eaten`} title="Eaten" />
         <DropMenu options={options} label={`Options for ${name}`} />
       </div>
 

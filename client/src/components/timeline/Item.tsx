@@ -1,4 +1,5 @@
 import { useMutation } from "@apollo/client/react"
+import { useState } from "react"
 import { CheckIcon, ChevronDownIcon, ClockIcon, HomeIcon, LoopIcon, Pencil1Icon, TrashIcon } from '@radix-ui/react-icons'
 import { toast } from 'react-toastify'
 import { CompleteTimelineItemDocument, type TimelineItemFragment } from 'src/__generated__/types'
@@ -10,6 +11,7 @@ import DropMenu, { type Option } from '../dropdown/DropMenu'
 import Modal from '../modal/Modal'
 import Badge, { type Tone } from '../ui/Badge'
 import Card from '../ui/Card'
+import CheckButton from '../ui/CheckButton'
 import DeleteItemForm from './forms/DeleteItemForm'
 import EditItemForm from './forms/EditItemForm'
 import { dueLabel, frequencyLabel, statusIntensity, statusOf, statusShade, type TimelineStatus } from './timelineUtils'
@@ -33,6 +35,9 @@ const statusBar: Record<TimelineStatus, string> = {
   unscheduled: "bg-line",
 }
 
+// Long enough to see the tick land
+const DONE_DELAY_MS = 600
+
 const Item = ({ showHousehold, ...item }: ItemProps) => {
   const { id, title, body, lastCompletedAt } = item
   const [showDetails, toggleShowDetails] = useToggle()
@@ -51,11 +56,18 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const barColor = intensity === null ? undefined : statusShade(status, intensity)
 
   // Any household member can do this; the server records the time
+  // The tick stays filled while the request runs, plus a beat so it registers; the item
+  // itself stays listed (with its next due date), so the tick then clears for next time
   const [complete] = useMutation(CompleteTimelineItemDocument)
-  const markDone = () =>
-    complete({ variables: { id } })
+  const [completing, setCompleting] = useState(false)
+  const markDone = () => {
+    if (completing) return
+    setCompleting(true)
+    Promise.all([complete({ variables: { id } }), new Promise((resolve) => setTimeout(resolve, DONE_DELAY_MS))])
       .then(() => toast.success(`Marked “${title}” done`))
       .catch(() => toast.error("Couldn't update that task"))
+      .finally(() => setCompleting(false))
+  }
 
   const options: Option[] = [
     { label: "Mark done", icon: <CheckIcon />, onSelect: markDone },
@@ -70,7 +82,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
         style={barColor ? { backgroundColor: barColor } : undefined}
         aria-hidden
       />
-      <div className="flex items-start gap-2 py-3.5 pr-2 pl-5">
+      <div className="flex items-center gap-2 py-3.5 pr-2 pl-5">
         <button
           type="button"
           className="min-w-0 flex-1 text-left"
@@ -92,7 +104,10 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
             {showHousehold && <Badge icon={<HomeIcon className="h-3 w-3" />}>{item.household.name}</Badge>}
           </span>
         </button>
-        <DropMenu options={options} label={`Options for ${title}`} />
+        <div className="flex shrink-0 items-center self-center">
+          <CheckButton checked={completing} onClick={markDone} label={`Mark ${title} done`} title="Done" />
+          <DropMenu options={options} label={`Options for ${title}`} />
+        </div>
       </div>
 
       {showDetails && (
