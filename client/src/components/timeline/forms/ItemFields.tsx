@@ -1,4 +1,7 @@
+import { useQuery } from "@apollo/client/react";
 import { FieldValues } from "react-hook-form";
+import { HouseholdsDocument } from "src/__generated__/types";
+import { useAuth } from "src/components/auth/AuthProvider";
 import FormInput from "src/components/forms/FormInput";
 import FormSelect, { FormSelectOption } from "src/components/forms/FormSelect";
 import TextAreaInput from "src/components/forms/TextAreaInput";
@@ -10,9 +13,21 @@ export const UNIT_OPTIONS: FormSelectOption<FieldValues>[] = [
   { value: "months", label: "Month(s)" }
 ]
 
+type Props = {
+  /** The household the task is in, whose members it can be assigned to */
+  householdId?: string | null
+}
+
 /** Fields shared by the create and edit task forms. */
-const ItemFields = () => {
+const ItemFields = ({ householdId }: Props) => {
   const today = useMinDate()
+  const { currentUser } = useAuth()
+  const { data } = useQuery(HouseholdsDocument)
+  const members = data?.households?.find((h) => h.id === householdId)?.users ?? []
+  const memberOptions: FormSelectOption<FieldValues>[] = members.map((member) => ({
+    value: member.id,
+    label: `${member.name || member.email}${member.id === currentUser?.id ? " (you)" : ""}`,
+  }))
 
   return (
     <>
@@ -44,6 +59,16 @@ const ItemFields = () => {
           />
         </div>
       </fieldset>
+      {/* Living alone there's nobody else it could be for */}
+      {members.length > 1 && (
+        <FormSelect
+          label="Assigned to"
+          description="Optional. Who's responsible for it."
+          placeholder="Anyone"
+          fieldName="assigneeId"
+          options={memberOptions}
+        />
+      )}
       <FormInput
         label="Last done"
         description="Optional. The date you last did this; leave blank if you never have."

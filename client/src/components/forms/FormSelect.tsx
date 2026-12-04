@@ -52,7 +52,8 @@ const FormSelect = <T extends FieldValues,>({
           className={cn(fieldClass, !multiple && "appearance-none pr-10", "invalid:text-muted/80", inputClass)}
           multiple={multiple}
         >
-          <option value="" hidden>{placeholder ?? "Select…"}</option>
+          {/* Required: a prompt that can't be chosen. Optional: a real choice, to clear it again */}
+          <option value="" hidden={required}>{placeholder ?? "Select…"}</option>
           {options.map(({ value, label: optionLabel }) => (
             <option key={value} value={value}>
               {optionLabel || value}

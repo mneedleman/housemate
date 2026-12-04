@@ -12,6 +12,8 @@ module Mutations
           argument :last_completed_at, GraphQL::Types::ISO8601DateTime
           argument :next_due_at, GraphQL::Types::ISO8601DateTime,
             description: "When it's first due. Defaults to one interval after lastCompletedAt."
+          argument :assignee_id, GraphQL::Types::ID,
+            description: "A member of your current household to make responsible for it"
         end
       end
 
@@ -25,6 +27,8 @@ module Mutations
           argument :last_completed_at, GraphQL::Types::ISO8601DateTime
           argument :next_due_at, GraphQL::Types::ISO8601DateTime,
             description: "Overrides the schedule; null clears it. Omitted, it's kept, unless the frequency changes (then it's rescheduled from lastCompletedAt)."
+          argument :assignee_id, GraphQL::Types::ID,
+            description: "A member of the item's household; null unassigns it. Omitted, it's kept."
         end
       end
 

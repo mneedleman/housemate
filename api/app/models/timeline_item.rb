@@ -11,16 +11,19 @@
 #  title             :string           not null
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
+#  assignee_id       :bigint
 #  household_id      :bigint           not null
 #  user_id           :bigint
 #
 # Indexes
 #
+#  index_timeline_items_on_assignee_id   (assignee_id)
 #  index_timeline_items_on_household_id  (household_id)
 #  index_timeline_items_on_user_id       (user_id)
 #
 # Foreign Keys
 #
+#  fk_rails_...  (assignee_id => users.id)
 #  fk_rails_...  (household_id => households.id)
 #  fk_rails_...  (user_id => users.id)
 #
@@ -29,6 +32,9 @@ class TimelineItem < ApplicationRecord
   # Blank once the account that added it is deleted
   belongs_to :user, optional: true
   validates :user, presence: true, on: :create
+  # Optional: who's responsible for it. Cleared when they leave the household or delete their account.
+  belongs_to :assignee, class_name: "User", optional: true
+  validate :assignee_in_household
 
   include BroadcastsHouseholdChanges
   broadcasts_household_changes as: "timelineItems"
@@ -71,6 +77,12 @@ class TimelineItem < ApplicationRecord
   end
 
   private
+
+  def assignee_in_household
+    return if assignee.nil? || !(will_save_change_to_assignee_id? || will_save_change_to_household_id?)
+
+    errors.add(:assignee, "must be a member of the household") unless household&.users&.include?(assignee)
+  end
 
   def schedule_next_due
     return unless new_record? || frequency_value_changed? || frequency_unit_changed?

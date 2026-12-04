@@ -11,16 +11,19 @@
 #  title             :string           not null
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
+#  assignee_id       :bigint
 #  household_id      :bigint           not null
 #  user_id           :bigint
 #
 # Indexes
 #
+#  index_timeline_items_on_assignee_id   (assignee_id)
 #  index_timeline_items_on_household_id  (household_id)
 #  index_timeline_items_on_user_id       (user_id)
 #
 # Foreign Keys
 #
+#  fk_rails_...  (assignee_id => users.id)
 #  fk_rails_...  (household_id => households.id)
 #  fk_rails_...  (user_id => users.id)
 #

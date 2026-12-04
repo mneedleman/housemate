@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -81,6 +81,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
     t.bigint "household_id", null: false
     t.integer "frequency_unit", default: 0
     t.datetime "next_due_at"
+    t.bigint "assignee_id"
+    t.index ["assignee_id"], name: "index_timeline_items_on_assignee_id"
     t.index ["household_id"], name: "index_timeline_items_on_household_id"
     t.index ["user_id"], name: "index_timeline_items_on_user_id"
   end
@@ -109,5 +111,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
   add_foreign_key "timeline_item_instances", "timeline_items"
   add_foreign_key "timeline_items", "households"
   add_foreign_key "timeline_items", "users"
+  add_foreign_key "timeline_items", "users", column: "assignee_id"
   add_foreign_key "users", "households"
 end

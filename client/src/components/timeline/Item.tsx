@@ -1,6 +1,6 @@
 import { useMutation } from "@apollo/client/react"
 import { useState } from "react"
-import { CheckIcon, ChevronDownIcon, ClockIcon, HomeIcon, LoopIcon, Pencil1Icon, TrashIcon } from '@radix-ui/react-icons'
+import { CheckIcon, ChevronDownIcon, ClockIcon, HomeIcon, LoopIcon, Pencil1Icon, PersonIcon, TrashIcon } from '@radix-ui/react-icons'
 import { toast } from 'react-toastify'
 import { CompleteTimelineItemDocument, type TimelineItemFragment } from 'src/__generated__/types'
 import { cn } from 'src/utils/cn'
@@ -55,6 +55,11 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const intensity = currentUser?.dynamicItemColors ? statusIntensity(item) : null
   const barColor = intensity === null ? undefined : statusShade(status, intensity)
 
+  // First names keep the badge short
+  const { assignee } = item
+  const assignedToMe = !!assignee && assignee.id === currentUser?.id
+  const assigneeLabel = assignee && (assignedToMe ? "You" : assignee.name?.split(" ")[0] || assignee.email)
+
   // Any household member can do this; the server records the time
   // The tick stays filled while the request runs, plus a beat so it registers; the item
   // itself stays listed (with its next due date), so the tick then clears for next time
@@ -101,6 +106,11 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
           <span className="mt-2 flex flex-wrap gap-1.5">
             <Badge tone={statusTone[status]} icon={<ClockIcon className="h-3 w-3" />}>{dueLabel(item)}</Badge>
             {frequency && <Badge icon={<LoopIcon className="h-3 w-3" />}>{frequency}</Badge>}
+            {assigneeLabel && (
+              <Badge tone={assignedToMe ? "accent" : "neutral"} icon={<PersonIcon className="h-3 w-3" />}>
+                {assigneeLabel}
+              </Badge>
+            )}
             {showHousehold && <Badge icon={<HomeIcon className="h-3 w-3" />}>{item.household.name}</Badge>}
           </span>
         </button>

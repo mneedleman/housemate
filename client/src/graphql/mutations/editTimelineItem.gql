@@ -6,7 +6,8 @@ mutation editTimelineItem(
   $frequencyUnit: FrequencyEnum,
   $frequencyValue: Int,
   $lastCompletedAt: ISO8601DateTime,
-  $nextDueAt: ISO8601DateTime
+  $nextDueAt: ISO8601DateTime,
+  $assigneeId: ID
 ) {
   editTimelineItem(
     id: $id
@@ -15,7 +16,8 @@ mutation editTimelineItem(
     frequencyUnit: $frequencyUnit,
     frequencyValue: $frequencyValue,
     lastCompletedAt: $lastCompletedAt,
-    nextDueAt: $nextDueAt
+    nextDueAt: $nextDueAt,
+    assigneeId: $assigneeId
   ) { 
     ...TimelineItem
   }

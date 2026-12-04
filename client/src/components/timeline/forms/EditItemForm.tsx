@@ -29,6 +29,7 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
       frequencyUnit: toUnitEnum(item.frequencyUnit),
       lastCompletedAt: toDateInput(item.lastCompletedAt),
       nextDueAt: toDateInput(item.nextDueAt),
+      assigneeId: item.assignee?.id ?? "",
     }
   })
   const { handleSubmit, formState: { isSubmitting, dirtyFields } } = formMethods
@@ -43,6 +44,8 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
         // as null. Left alone, next due only changes on the server if the frequency changed.
         lastCompletedAt: dirtyFields.lastCompletedAt ? (fromDateInput(data.lastCompletedAt) ?? null) : undefined,
         nextDueAt: dirtyFields.nextDueAt ? (fromDateInput(data.nextDueAt) ?? null) : undefined,
+        // "Anyone" is the empty choice, which unassigns it
+        assigneeId: data.assigneeId || null,
       },
     }).then(() => {
       toast.success("Task updated")
@@ -52,7 +55,7 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
   return (
     <FormProvider {...formMethods}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-        <ItemFields />
+        <ItemFields householdId={item.household.id} />
         <FormActions submitLabel="Save changes" submitting={isSubmitting} />
       </form>
     </FormProvider>

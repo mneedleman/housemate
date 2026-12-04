@@ -50,6 +50,8 @@ class User < ApplicationRecord
   # What someone added stays with the household after their account is deleted
   has_many :timeline_items, dependent: :nullify
   has_many :leftovers, dependent: :nullify
+  has_many :assigned_timeline_items, class_name: "TimelineItem", foreign_key: :assignee_id,
+    inverse_of: :assignee, dependent: :nullify
   has_many :owned_households, class_name: "Household", foreign_key: :owner_id, inverse_of: :owner
   # Invitations they sent stop working; ones they accepted keep their record without them
   has_many :sent_invitations, class_name: "Invitation", foreign_key: :inviter_id, inverse_of: :inviter, dependent: :destroy

@@ -9,5 +9,6 @@ module Types
     field :frequency_unit, String, method: :frequency_unit_formatted
     field :frequency_value, Integer
     field :household, Types::HouseholdType, null: false
+    field :assignee, Types::UserType, description: "The household member responsible for it, if anyone"
   end
 end

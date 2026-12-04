@@ -17,7 +17,8 @@
 #  fk_rails_...  (owner_id => users.id)
 #
 class Household < ApplicationRecord
-  has_and_belongs_to_many :users
+  # Someone leaving or being removed is no longer responsible for its tasks
+  has_and_belongs_to_many :users, after_remove: :unassign_tasks
   # Optional only for households that predate owners and had no members to inherit it
   belongs_to :owner, class_name: "User", optional: true
   validates :name, presence: true, length: { maximum: 100 }
@@ -31,5 +32,12 @@ class Household < ApplicationRecord
 
   def owned_by?(user)
     user.present? && owner_id == user.id
+  end
+
+  private
+
+  # One at a time (households have few tasks) so each change is broadcast to members
+  def unassign_tasks(user)
+    timeline_items.where(assignee: user).find_each { |item| item.update!(assignee: nil) }
   end
 end

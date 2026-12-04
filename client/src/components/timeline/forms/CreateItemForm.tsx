@@ -3,6 +3,7 @@ import { FormProvider, SubmitHandler, useForm } from "react-hook-form";
 import { toast } from "react-toastify";
 import { CreateTimelineItemDocument, CreateTimelineItemMutationVariables } from "src/__generated__/types";
 import FormActions from "src/components/forms/FormActions";
+import { useAuth } from "src/components/auth/AuthProvider";
 import { useModal } from "src/components/modal/Modal";
 import { fromDateInput } from "src/utils/dateUtils";
 import ItemFields from "./ItemFields";
@@ -14,6 +15,8 @@ const CreateItemForm = () => {
   const formMethods = useForm<CreateTimelineItemMutationVariables>()
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const { close } = useModal()
+  // New tasks go into the current household
+  const { currentUser } = useAuth()
 
   const onSubmit: SubmitHandler<CreateTimelineItemMutationVariables> = (data) =>
     createItem({
@@ -21,6 +24,7 @@ const CreateItemForm = () => {
         ...data,
         lastCompletedAt: fromDateInput(data.lastCompletedAt),
         nextDueAt: fromDateInput(data.nextDueAt),
+        assigneeId: data.assigneeId || null,
       },
       refetchQueries: ["timelineItems"],
     }).then(() => {
@@ -31,7 +35,7 @@ const CreateItemForm = () => {
   return (
     <FormProvider {...formMethods}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-        <ItemFields />
+        <ItemFields householdId={currentUser?.householdId} />
         <FormActions submitLabel="Add task" submitting={isSubmitting} />
       </form>
     </FormProvider>

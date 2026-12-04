@@ -5,7 +5,8 @@ mutation createTimelineItem(
   $frequencyUnit: FrequencyEnum,
   $frequencyValue: Int,
   $lastCompletedAt: ISO8601DateTime,
-  $nextDueAt: ISO8601DateTime
+  $nextDueAt: ISO8601DateTime,
+  $assigneeId: ID
 ) {
   createTimelineItem(
     title: $title,
@@ -13,7 +14,8 @@ mutation createTimelineItem(
     frequencyUnit: $frequencyUnit,
     frequencyValue: $frequencyValue,
     lastCompletedAt: $lastCompletedAt,
-    nextDueAt: $nextDueAt
+    nextDueAt: $nextDueAt,
+    assigneeId: $assigneeId
   ) { 
     ...TimelineItem
   }
