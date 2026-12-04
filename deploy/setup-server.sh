@@ -53,6 +53,11 @@ cat > /etc/cron.d/housemate-backup <<EOF
 0 3 * * 0 $APP_USER bash $BASE/app/deploy/backup.sh >> $BASE/backups/backup.log 2>&1
 EOF
 
+echo "==> Installing daily recovery bin cleanup (04:00, deletes items binned over 30 days ago)"
+cat > /etc/cron.d/housemate-recovery-bin <<EOF
+0 4 * * * $APP_USER bash $BASE/app/deploy/purge-recovery-bin.sh >> $BASE/recovery-bin.log 2>&1
+EOF
+
 echo
 echo "Done. Next: set up email (MAIL_FROM, SMTP_USERNAME, SMTP_PASSWORD in $BASE/.env) and add the"
 echo "GitHub Actions deploy key to /home/$APP_USER/.ssh/authorized_keys"

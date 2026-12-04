@@ -77,3 +77,56 @@ RSpec.describe "GraphQL completeTimelineItem", type: :request do
     expect(item.reload.title).not_to eq("Renamed")
   end
 end
+
+RSpec.describe "GraphQL undoCompleteTimelineItem", type: :request do
+  let(:household) { create(:household) }
+  let(:member) { create(:user, household: household, households: [ household ]) }
+  let(:outsider) { create(:user, households: [ create(:household) ]) }
+  let(:before_last) { Time.utc(2026, 2, 1, 12) }
+  let(:before_due) { Time.utc(2026, 2, 8, 12) }
+  let!(:item) do
+    create(:timeline_item, household:, frequency_value: 1, frequency_unit: :weeks,
+      last_completed_at: before_last, next_due_at: before_due)
+  end
+
+  def gql(query, as: member, **variables)
+    post "/graphql", params: { query:, variables: { id: item.id, **variables } },
+      headers: { "Authorization" => "Bearer #{AuthToken.encode(as)}" }, as: :json
+    response.parsed_body
+  end
+
+  def complete = gql("mutation($id: ID!) { completeTimelineItem(id: $id) { lastCompletedAt } }").dig("data", "completeTimelineItem", "lastCompletedAt")
+
+  def undo(completed_at, as: member, last: before_last.iso8601, due: before_due.iso8601)
+    gql("mutation($id: ID!, $c: ISO8601DateTime!, $l: ISO8601DateTime, $n: ISO8601DateTime) " \
+      "{ undoCompleteTimelineItem(id: $id, completedAt: $c, lastCompletedAt: $l, nextDueAt: $n) { lastCompletedAt nextDueAt } }",
+      as:, c: completed_at, l: last, n: due)
+  end
+
+  it "puts the dates back as they were" do
+    expect(undo(complete).dig("data", "undoCompleteTimelineItem"))
+      .to eq("lastCompletedAt" => before_last.iso8601, "nextDueAt" => before_due.iso8601)
+    expect(item.reload).to have_attributes(last_completed_at: before_last, next_due_at: before_due)
+  end
+
+  it "takes back the first completion of a never-done task" do
+    item.update!(last_completed_at: nil, next_due_at: nil)
+
+    undo(complete, last: nil, due: nil)
+
+    expect(item.reload).to have_attributes(last_completed_at: nil, next_due_at: nil)
+  end
+
+  it "refuses once it's been completed again since" do
+    completed_at = complete
+    travel_to(1.minute.from_now) { complete }
+
+    expect(undo(completed_at).dig("errors", 0, "message")).to eq("It's been marked done again since")
+    expect(item.reload.last_completed_at).to be > before_last
+  end
+
+  it "refuses someone outside the household" do
+    expect(undo(complete, as: outsider).dig("errors", 0, "message")).to eq("Not found")
+    expect(item.reload.last_completed_at).to be > before_last
+  end
+end

@@ -40,6 +40,17 @@ module Mutations
         description: "Mark an item done now and schedule its next due date. Any member of the item's household can do this." do
         argument :id, GraphQL::Types::ID
       end
+
+      authed_field :undo_complete_timeline_item, Types::TimelineItemType, null: false,
+        description: "Take back a completion, putting its dates back as they were. Refused if it's been completed again since." do
+        argument :id, GraphQL::Types::ID
+        argument :completed_at, GraphQL::Types::ISO8601DateTime,
+          description: "The completion to take back: the lastCompletedAt completeTimelineItem returned"
+        argument :last_completed_at, GraphQL::Types::ISO8601DateTime, required: :nullable,
+          description: "Its lastCompletedAt before that completion"
+        argument :next_due_at, GraphQL::Types::ISO8601DateTime, required: :nullable,
+          description: "Its nextDueAt before that completion"
+      end
     end
 
     def create_timeline_item(**item_args)
@@ -61,6 +72,14 @@ module Mutations
       item = current_user.household_timeline_items.find(id)
       item.complete!
       item
+    end
+
+    def undo_complete_timeline_item(id:, **dates)
+      item = current_user.household_timeline_items.find(id)
+      item.undo_complete!(**dates)
+      item
+    rescue TimelineItem::CompletedSince => e
+      raise GraphQL::ExecutionError, e.message
     end
   end
 end

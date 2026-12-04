@@ -4,6 +4,7 @@
 #
 #  id                :bigint           not null, primary key
 #  body              :text
+#  deleted_at        :datetime
 #  frequency_unit    :integer          default("days")
 #  frequency_value   :integer
 #  last_completed_at :datetime
@@ -18,6 +19,7 @@
 # Indexes
 #
 #  index_timeline_items_on_assignee_id   (assignee_id)
+#  index_timeline_items_on_deleted_at    (deleted_at)
 #  index_timeline_items_on_household_id  (household_id)
 #  index_timeline_items_on_user_id       (user_id)
 #
@@ -28,6 +30,10 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class TimelineItem < ApplicationRecord
+  # Deleting moves it to the household's recovery bin (see RecoveryBinQueryType); default
+  # queries leave it out. after_restore_commit lets restoring broadcast like any other change.
+  acts_as_paranoid after_restore_commit: true
+
   belongs_to :household
   # Blank once the account that added it is deleted
   belongs_to :user, optional: true
@@ -42,7 +48,10 @@ class TimelineItem < ApplicationRecord
   validates :title, presence: true, length: { maximum: 200 }
   validates :body, length: { maximum: 5000 }
 
-  has_many :timeline_item_instances, dependent: :destroy
+  # Kept while it's in the recovery bin (a soft delete runs dependent: :destroy, so that's not
+  # used here); deleted only with the item itself, for good
+  has_many :timeline_item_instances
+  before_real_destroy { timeline_item_instances.delete_all(:delete_all) }
 
   enum :frequency_unit, [
     :days,
@@ -68,6 +77,29 @@ class TimelineItem < ApplicationRecord
 
   def complete!(at: Time.current)
     update!(last_completed_at: at, next_due_at: interval && at + interval)
+  end
+
+  class CompletedSince < StandardError; end
+
+  # Takes back the completion made at completed_at, putting the dates back as they were before
+  # it. Refused once it's been completed again since, so nobody else's completion is lost.
+  # (Timestamps reach the client to the second, hence the leeway.)
+  def undo_complete!(completed_at:, last_completed_at:, next_due_at:)
+    unless self.last_completed_at && (self.last_completed_at - completed_at).abs < 1
+      raise CompletedSince, "It's been marked done again since"
+    end
+
+    update!(last_completed_at:, next_due_at:)
+  end
+
+  # Takes it out of the recovery bin. Whoever it was assigned to may have left the household
+  # meanwhile (leaving only unassigns live tasks), so they're no longer responsible for it.
+  def restore_from_bin!
+    transaction do
+      restore!
+      update!(assignee: nil) if assignee && !household.users.include?(assignee)
+    end
+    self
   end
 
   def interval

@@ -13,8 +13,15 @@ const LIVE_QUERIES = ["timelineItems", "leftovers", "households"] as const
 type LiveQuery = (typeof LIVE_QUERIES)[number]
 const isLiveQuery = (value: unknown): value is LiveQuery => LIVE_QUERIES.includes(value as LiveQuery)
 
+// Deleting, restoring or purging a task or leftover also changes the recovery bin
+const ALSO_REFETCH: Partial<Record<LiveQuery, string[]>> = {
+  timelineItems: ["recoveryBin"],
+  leftovers: ["recoveryBin"],
+}
+const queriesFor = (changed: LiveQuery) => [changed, ...(ALSO_REFETCH[changed] ?? [])]
+
 // Everything that depends on which households you're in
-const MEMBERSHIP_QUERIES = ["households", "currentUser", "timelineItems", "leftovers"]
+const MEMBERSHIP_QUERIES = ["households", "currentUser", "timelineItems", "leftovers", "recoveryBin"]
 
 type UserMessage = { removedFrom?: { id: string, name: string }, changed?: "notifications" }
 
@@ -61,11 +68,11 @@ const useLiveUpdates = () => {
       let connectedBefore = false
       consumer.subscriptions.create({ channel: "HouseholdChannel", household_id: householdId }, {
         received: ({ changed }: { changed?: unknown }) => {
-          if (isLiveQuery(changed)) apollo.refetchQueries({ include: [changed] })
+          if (isLiveQuery(changed)) apollo.refetchQueries({ include: queriesFor(changed) })
         },
         // After a dropped connection (sleep, network change), catch up on anything missed
         connected: () => {
-          if (connectedBefore) apollo.refetchQueries({ include: [...LIVE_QUERIES] })
+          if (connectedBefore) apollo.refetchQueries({ include: LIVE_QUERIES.flatMap(queriesFor) })
           connectedBefore = true
         },
       })

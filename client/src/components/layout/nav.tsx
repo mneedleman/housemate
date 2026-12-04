@@ -1,4 +1,4 @@
-import { CookieIcon, DashboardIcon, HomeIcon, LoopIcon } from "@radix-ui/react-icons"
+import { CookieIcon, CounterClockwiseClockIcon, DashboardIcon, HomeIcon, LoopIcon } from "@radix-ui/react-icons"
 import type { ComponentType, ReactNode } from "react"
 import CreateHouseholdForm from "../households/CreateHouseholdForm"
 import CreateLeftoverForm from "../leftovers/CreateLeftoverForm"
@@ -62,6 +62,13 @@ export const NAV_ITEMS: NavItem[] = [
       description: "You'll be its first member.",
       Form: CreateHouseholdForm,
     },
+  },
+  {
+    to: "/recovery-bin",
+    label: "Recovery bin",
+    description: "Deleted tasks and leftovers, ready to restore",
+    icon: <CounterClockwiseClockIcon />,
+    inMenu: true,
   },
 ]
 

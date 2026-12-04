@@ -8,6 +8,7 @@ module Types
     include Queries::HouseholdQueryType
     include Queries::InvitationQueryType
     include Queries::NotificationQueryType
+    include Queries::RecoveryBinQueryType
 
     field :test_field, String, null: false, description: "An example field added by the generator"
 

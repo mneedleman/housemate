@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -56,6 +56,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
     t.datetime "trash_by"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "deleted_at"
+    t.index ["deleted_at"], name: "index_leftovers_on_deleted_at"
     t.index ["household_id"], name: "index_leftovers_on_household_id"
     t.index ["user_id"], name: "index_leftovers_on_user_id"
   end
@@ -97,7 +99,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
     t.integer "frequency_unit", default: 0
     t.datetime "next_due_at"
     t.bigint "assignee_id"
+    t.datetime "deleted_at"
     t.index ["assignee_id"], name: "index_timeline_items_on_assignee_id"
+    t.index ["deleted_at"], name: "index_timeline_items_on_deleted_at"
     t.index ["household_id"], name: "index_timeline_items_on_household_id"
     t.index ["user_id"], name: "index_timeline_items_on_user_id"
   end

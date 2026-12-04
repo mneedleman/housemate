@@ -48,9 +48,10 @@ class User < ApplicationRecord
   has_and_belongs_to_many :households
   belongs_to :household, optional: true
   # What someone added stays with the household after their account is deleted
-  has_many :timeline_items, dependent: :nullify
-  has_many :leftovers, dependent: :nullify
-  has_many :assigned_timeline_items, class_name: "TimelineItem", foreign_key: :assignee_id,
+  # (Recovery bins included, so nothing deleted is left pointing at them)
+  has_many :timeline_items, -> { with_deleted }, dependent: :nullify
+  has_many :leftovers, -> { with_deleted }, dependent: :nullify
+  has_many :assigned_timeline_items, -> { with_deleted }, class_name: "TimelineItem", foreign_key: :assignee_id,
     inverse_of: :assignee, dependent: :nullify
   # Their own go with them; ones about them stay with whoever received them
   has_many :notifications, dependent: :delete_all

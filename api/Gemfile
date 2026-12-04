@@ -12,6 +12,8 @@ gem "graphql", "~> 2.6"
 gem "rack-cors", "~> 3.0"
 gem "bcrypt", "~> 3.1"
 gem "jwt", "~> 3.3"
+# Soft deletes for the recovery bin (acts_as_paranoid)
+gem "paranoia", "~> 3.0"
 
 # Error, trace, and log reporting; config/initializers/sentry.rb
 gem "sentry-ruby", "~> 7.3"

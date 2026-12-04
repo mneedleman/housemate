@@ -30,7 +30,7 @@ scp -i ~/Downloads/LightsailDefaultKey.pem deploy/setup-server.sh ubuntu@STATIC_
 ssh -i ~/Downloads/LightsailDefaultKey.pem ubuntu@STATIC_IP 'sudo bash setup-server.sh housemate.example.com'
 ```
 This installs Docker, adds swap, turns on security updates, creates `/opt/housemate/.env` with generated
-secrets, and schedules a weekly database backup. **Back up `/opt/housemate/.env` somewhere safe.**
+secrets, and schedules a weekly database backup and a daily recovery bin cleanup. **Back up `/opt/housemate/.env` somewhere safe.**
 If you lose `SECRET_KEY_BASE`, everyone gets logged out. If you lose `POSTGRES_PASSWORD`, you can't reach the database.
 
 ### 4. Create a deploy key for GitHub Actions
@@ -118,6 +118,10 @@ Push to `master`. The first deploy builds every image on the server, which takes
 - **Rails console:** `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails console`
 - **Backups:** `/opt/housemate/backups/` (weekly on Sundays, last 4 kept). Restore instructions are at the top of `backup.sh`.
   These live on the same disk as the database, so the Lightsail snapshots are what protect you if the instance itself is lost.
+- **Recovery bin cleanup:** a cron job deletes tasks and leftovers that have been in the recovery bin over 30 days,
+  daily at 04:00 (`purge-recovery-bin.sh`, logged to `/opt/housemate/recovery-bin.log`). On a server set up before this
+  existed, rerun `sudo bash setup-server.sh YOUR_DOMAIN` to install it (the script is safe to rerun). Run it by hand with
+  `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails recovery_bin:purge`.
 - **Failed deploy:** the workflow fails and GitHub emails you. If the new API container won't start,
   fix the problem and push again, or revert the bad commit and push.
 - **Email problems:** emails send in the background, so a failure shows up in the API logs rather than in the app:

@@ -10,6 +10,8 @@ import Modal from "../modal/Modal"
 import Badge, { urgencyTone } from "../ui/Badge"
 import Card from "../ui/Card"
 import CheckButton from "../ui/CheckButton"
+import { toastWithUndo } from "src/utils/toastWithUndo"
+import useRestore from "../recoveryBin/useRestore"
 import DeleteLeftoverForm from "./DeleteLeftoverForm"
 import EditLeftoverForm from "./EditLeftoverForm"
 import useDeleteLeftover from "./useDeleteLeftover"
@@ -43,6 +45,7 @@ export const LeftoverCard = (leftover: LeftoverFragment) => {
   const [deleteOpen, toggleDelete, setDeleteOpen] = useToggle()
   const [eaten, setEaten] = useState(false)
   const [deleteLeftover] = useDeleteLeftover(id)
+  const { restoreLeftover } = useRestore()
 
   // Same removal as Delete, but no confirmation: eating it is the happy path
   const markEaten = () => {
@@ -50,7 +53,10 @@ export const LeftoverCard = (leftover: LeftoverFragment) => {
     setEaten(true)
     setTimeout(() => {
       deleteLeftover()
-        .then(() => toast.success(`Enjoy the ${name}!`))
+        .then(() => toastWithUndo(`Enjoy the ${name}!`, () => restoreLeftover(id), {
+          undone: `“${name}” is back in the fridge`,
+          failed: "Couldn't put that leftover back",
+        }))
         .catch(() => {
           setEaten(false)
           toast.error("Couldn't mark that leftover eaten")

@@ -4,6 +4,7 @@
 #
 #  id                :bigint           not null, primary key
 #  body              :text
+#  deleted_at        :datetime
 #  frequency_unit    :integer          default("days")
 #  frequency_value   :integer
 #  last_completed_at :datetime
@@ -18,6 +19,7 @@
 # Indexes
 #
 #  index_timeline_items_on_assignee_id   (assignee_id)
+#  index_timeline_items_on_deleted_at    (deleted_at)
 #  index_timeline_items_on_household_id  (household_id)
 #  index_timeline_items_on_user_id       (user_id)
 #

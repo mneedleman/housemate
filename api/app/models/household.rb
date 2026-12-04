@@ -23,8 +23,11 @@ class Household < ApplicationRecord
   belongs_to :owner, class_name: "User", optional: true
   validates :name, presence: true, length: { maximum: 100 }
   validates :owner, presence: true, on: :create
-  has_many :timeline_items, dependent: :destroy
-  has_many :leftovers, dependent: :destroy
+  # Deleted for good with it, recovery bin included: a soft delete would leave them pointing
+  # at a household that no longer exists
+  has_many :timeline_items
+  has_many :leftovers
+  before_destroy :destroy_items_for_good
   has_many :invitations, dependent: :destroy
   # Kept after it's deleted; they carry its name
   has_many :notifications, dependent: :nullify
@@ -37,6 +40,11 @@ class Household < ApplicationRecord
   end
 
   private
+
+  def destroy_items_for_good
+    timeline_items.with_deleted.find_each(&:really_destroy!)
+    leftovers.with_deleted.find_each(&:really_destroy!)
+  end
 
   # One at a time (households have few tasks) so each change is broadcast to members
   def unassign_tasks(user)

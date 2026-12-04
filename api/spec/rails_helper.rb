@@ -1,5 +1,8 @@
 require 'spec_helper'
-ENV['RAILS_ENV'] ||= 'test'
+# Always test, even where RAILS_ENV is already set: the dev container sets it to development,
+# and specs run there (docker compose exec api bundle exec rspec) would otherwise use, and
+# fail against, the development environment and database
+ENV['RAILS_ENV'] = 'test'
 require_relative '../config/environment'
 # Prevent database truncation if the environment is production
 abort("The Rails environment is running in production mode!") if Rails.env.production?

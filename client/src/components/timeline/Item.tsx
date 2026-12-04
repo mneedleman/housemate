@@ -1,8 +1,8 @@
-import { useMutation } from "@apollo/client/react"
+import { useApolloClient, useMutation } from "@apollo/client/react"
 import { useState } from "react"
 import { CheckIcon, ChevronDownIcon, ClockIcon, HomeIcon, LoopIcon, Pencil1Icon, PersonIcon, TrashIcon } from '@radix-ui/react-icons'
 import { toast } from 'react-toastify'
-import { CompleteTimelineItemDocument, type TimelineItemFragment } from 'src/__generated__/types'
+import { CompleteTimelineItemDocument, type TimelineItemFragment, UndoCompleteTimelineItemDocument } from 'src/__generated__/types'
 import { cn } from 'src/utils/cn'
 import { relativeDay, shortDate, toDate } from 'src/utils/dateUtils'
 import useToggle from '../../hooks/useToggle'
@@ -12,6 +12,7 @@ import Modal from '../modal/Modal'
 import Badge, { type Tone } from '../ui/Badge'
 import Card from '../ui/Card'
 import CheckButton from '../ui/CheckButton'
+import { toastWithUndo } from 'src/utils/toastWithUndo'
 import DeleteItemForm from './forms/DeleteItemForm'
 import EditItemForm from './forms/EditItemForm'
 import { dueLabel, frequencyLabel, statusIntensity, statusOf, statusShade, type TimelineStatus } from './timelineUtils'
@@ -64,12 +65,27 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   // The tick stays filled while the request runs, plus a beat so it registers; the item
   // itself stays listed (with its next due date), so the tick then clears for next time
   const [complete] = useMutation(CompleteTimelineItemDocument)
+  const apollo = useApolloClient()
   const [completing, setCompleting] = useState(false)
   const markDone = () => {
     if (completing) return
     setCompleting(true)
+    // Undo puts these back; the server keeps no history of its own
+    const before = { lastCompletedAt: item.lastCompletedAt ?? null, nextDueAt: item.nextDueAt ?? null }
     Promise.all([complete({ variables: { id } }), new Promise((resolve) => setTimeout(resolve, DONE_DELAY_MS))])
-      .then(() => toast.success(`Marked “${title}” done`))
+      .then(([result]) => {
+        const completedAt = result.data?.completeTimelineItem?.lastCompletedAt
+        if (!completedAt) return toast.success(`Marked “${title}” done`)
+        // The response updates the item in the cache, wherever it's listed
+        const undo = () => apollo.mutate({
+          mutation: UndoCompleteTimelineItemDocument,
+          variables: { id, completedAt, ...before },
+        })
+        toastWithUndo(`Marked “${title}” done`, undo, {
+          undone: `“${title}” isn't marked done anymore`,
+          failed: "Couldn't undo that",
+        })
+      })
       .catch(() => toast.error("Couldn't update that task"))
       .finally(() => setCompleting(false))
   }

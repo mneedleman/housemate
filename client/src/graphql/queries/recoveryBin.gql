@@ -1,0 +1,16 @@
+# householdId omitted = the current household
+query recoveryBin($householdId: ID) {
+  deletedTimelineItems(householdId: $householdId) {
+    id
+    title
+    frequencyValue
+    frequencyUnit
+    deletedAt
+  }
+  deletedLeftovers(householdId: $householdId) {
+    id
+    name
+    trashBy
+    deletedAt
+  }
+}

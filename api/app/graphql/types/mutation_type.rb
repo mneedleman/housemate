@@ -8,6 +8,7 @@ module Types
     include Mutations::HouseholdMutationType
     include Mutations::InvitationMutationType
     include Mutations::NotificationMutationType
+    include Mutations::RecoveryBinMutationType
 
     field :test_field, String, null: false, description: "An example field added by the generator"
 

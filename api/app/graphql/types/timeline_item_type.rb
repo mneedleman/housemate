@@ -10,5 +10,6 @@ module Types
     field :frequency_value, Integer
     field :household, Types::HouseholdType, null: false
     field :assignee, Types::UserType, description: "The household member responsible for it, if anyone"
+    field :deleted_at, GraphQL::Types::ISO8601DateTime, description: "When it went to the recovery bin; null unless it's there"
   end
 end

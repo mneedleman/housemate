@@ -11,6 +11,7 @@ import DashboardPage from './components/dashboard/DashboardPage';
 import HouseholdsPage from './components/households/HouseholdsPage';
 import InvitePage from './components/invitations/InvitePage';
 import LeftoversPage from './components/leftovers/LeftoversPage';
+import RecoveryBinPage from './components/recoveryBin/RecoveryBinPage';
 import TestApi from './components/TestApi';
 import TimelinePage from './components/timeline/TimelinePage';
 
@@ -36,6 +37,7 @@ const App = () => {
         <Route path={'/testApi'} element={<AuthedRoute><TestApi /></AuthedRoute>} />
         <Route path={'/leftovers'} element={<AuthedRoute><LeftoversPage /></AuthedRoute>} />
         <Route path={'/households'} element={<AuthedRoute><HouseholdsPage /></AuthedRoute>} />
+        <Route path={'/recovery-bin'} element={<AuthedRoute><RecoveryBinPage /></AuthedRoute>} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </SentryRoutes>
       <ToastContainer
