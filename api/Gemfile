@@ -11,7 +11,7 @@ gem "bootsnap", require: false
 gem "graphql", "~> 2.6"
 gem "rack-cors", "~> 3.0"
 gem "bcrypt", "~> 3.1"
-gem "jwt", "~> 3.1"
+gem "jwt", "~> 3.3"
 
 # Error, trace, and log reporting; config/initializers/sentry.rb
 gem "sentry-ruby", "~> 7.3"
