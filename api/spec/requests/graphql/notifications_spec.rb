@@ -66,12 +66,22 @@ RSpec.describe "GraphQL notifications", type: :request do
       expect(Notification.count).to eq(0)
     end
 
-    it "still reads right after the household and the member are deleted" do
+    it "still reads right after the member deletes their account and the household is renamed" do
       leave(as: bert)
       bert.reload.destroy_account!
       home.update!(name: "Renamed")
 
       expect(notifications["notifications"].first["message"]).to eq("Bert Jones left Home.")
+      expect(Notification.sole.actor).to be_nil
+    end
+
+    it "is kept, without its household, when the household is deleted" do
+      leave(as: bert)
+      gql("mutation($id: ID!) { deleteHousehold(id: $id) }", { id: home.id })
+
+      expect(notifications["notifications"]).to match([
+        a_hash_including("message" => "Bert Jones left Home.", "householdId" => nil)
+      ])
     end
   end
 
