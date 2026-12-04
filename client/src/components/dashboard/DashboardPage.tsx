@@ -6,7 +6,7 @@ import { HouseholdsDocument, LeftoversDocument, TimelineItemsDocument } from "sr
 import { cn } from "src/utils/cn"
 import { daysFromToday, toDate } from "src/utils/dateUtils"
 import { firstName } from "src/utils/stringUtils"
-import { useAuth } from "../auth/AuthProvider"
+import { useAuth } from "../auth/authContext"
 import { LeftoverCard } from "../leftovers/LeftoversList"
 import Item from "../timeline/Item"
 import { byDueDate, statusOf } from "../timeline/timelineUtils"

@@ -7,7 +7,7 @@ import { DeleteAccountDocument, HouseholdsDocument } from "src/__generated__/typ
 import FormActions from "../forms/FormActions"
 import FormInput from "../forms/FormInput"
 import FormSelect from "../forms/FormSelect"
-import { useAuth } from "./AuthProvider"
+import { useAuth } from "./authContext"
 
 // One "owner_<householdId>" select per household that needs a new owner, kept flat so each
 // field's error shows under it

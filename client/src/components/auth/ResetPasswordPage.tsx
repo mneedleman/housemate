@@ -8,7 +8,7 @@ import { ResetPasswordDocument } from "src/__generated__/types"
 import FormInput from "../forms/FormInput"
 import Button from "../ui/Button"
 import AuthLayout from "./AuthLayout"
-import { useAuth } from "./AuthProvider"
+import { useAuth } from "./authContext"
 
 type FormValues = { newPassword: string, confirmPassword: string }
 

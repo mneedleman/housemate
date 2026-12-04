@@ -1,32 +1,13 @@
 import { useApolloClient, useMutation, useQuery } from "@apollo/client/react"
 import { CombinedGraphQLErrors } from "@apollo/client"
 import * as Sentry from "@sentry/react"
-import { useContext, createContext, type PropsWithChildren, useEffect, useState, useMemo } from "react";
+import { type PropsWithChildren, useEffect, useState, useMemo } from "react";
 import { type To, useNavigate } from "react-router";
 import { toast } from "react-toastify";
-import { CurrentUserDocument, LoginDocument, SignupDocument, type CurrentUserQuery, type LoginMutationVariables, type SignupMutationVariables } from "src/__generated__/types";
-
-export type CurrentUser = NonNullable<CurrentUserQuery["currentUser"]>
-
-type Login = (data: LoginMutationVariables, to: To) => Promise<void>
-/** Resolves true once a confirmation email is on its way (the account needs verifying before login) */
-type Signup = (data: SignupMutationVariables) => Promise<boolean>
-
-type AuthType = {
-  token: string | null
-  login: Login
-  signup: Signup
-  /** Sign out, then go to `to` (default /login) */
-  logout: (to?: To) => void
-  /** Store a token from a mutation handled elsewhere (e.g. signing up from an invitation) */
-  startSession: (token: string) => void
-  signedIn: boolean
-  currentUser?: CurrentUser | null
-}
+import { CurrentUserDocument, LoginDocument, SignupDocument } from "src/__generated__/types";
+import { AuthContext, type Login, type Signup } from "./authContext";
 
 const TOKEN_KEY = "housemate-bearer"
-
-const AuthContext = createContext<AuthType | null>(null);
 
 const AuthProvider = ({ children }: PropsWithChildren) => {
   const [apiLogin] = useMutation(LoginDocument)
@@ -106,7 +87,3 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
 }
 
 export default AuthProvider
-
-export const useAuth = () => {
-  return useContext(AuthContext)!
-}

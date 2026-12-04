@@ -4,7 +4,7 @@ import { FormProvider, type SubmitHandler, useForm } from "react-hook-form"
 import type { SignupMutationVariables } from "src/__generated__/types"
 import FormInput from "../forms/FormInput"
 import Button from "../ui/Button"
-import { useAuth } from "./AuthProvider"
+import { useAuth } from "./authContext"
 
 type Props = {
   toggleSignup: () => void

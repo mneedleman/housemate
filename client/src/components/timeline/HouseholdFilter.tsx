@@ -1,5 +1,5 @@
 import { cn } from "src/utils/cn"
-import { useAuth } from "../auth/AuthProvider"
+import { useAuth } from "../auth/authContext"
 import { fieldClass } from "../forms/fieldStyles"
 import { ALL_HOUSEHOLDS, type HouseholdSelection } from "./useHouseholdSelection"
 

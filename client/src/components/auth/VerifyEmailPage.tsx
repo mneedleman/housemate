@@ -7,7 +7,7 @@ import { toast } from "react-toastify"
 import { VerifyEmailDocument } from "src/__generated__/types"
 import Button from "../ui/Button"
 import AuthLayout from "./AuthLayout"
-import { useAuth } from "./AuthProvider"
+import { useAuth } from "./authContext"
 
 /** Where the emailed confirmation link lands: confirms the address, then signs in. */
 const VerifyEmailPage = () => {

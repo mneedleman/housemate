@@ -12,7 +12,7 @@ import {
   type InvitationQuery,
 } from "src/__generated__/types"
 import AuthLayout from "../auth/AuthLayout"
-import { useAuth } from "../auth/AuthProvider"
+import { useAuth } from "../auth/authContext"
 import FormInput from "../forms/FormInput"
 import Button from "../ui/Button"
 

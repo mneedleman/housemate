@@ -3,7 +3,7 @@ import { createConsumer } from "@rails/actioncable"
 import { useEffect } from "react"
 import { toast } from "react-toastify"
 import { HouseholdsDocument } from "src/__generated__/types"
-import { useAuth } from "src/components/auth/AuthProvider"
+import { useAuth } from "src/components/auth/authContext"
 
 // Same origin as /graphql (Caddy proxies /cable in production)
 const CABLE_URL = `${import.meta.env.VITE_API_URL ?? ""}/cable`

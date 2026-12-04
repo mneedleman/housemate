@@ -1,7 +1,7 @@
 import { useQuery } from "@apollo/client/react";
 import { FieldValues } from "react-hook-form";
 import { HouseholdsDocument } from "src/__generated__/types";
-import { useAuth } from "src/components/auth/AuthProvider";
+import { useAuth } from "src/components/auth/authContext";
 import FormInput from "src/components/forms/FormInput";
 import FormSelect, { FormSelectOption } from "src/components/forms/FormSelect";
 import TextAreaInput from "src/components/forms/TextAreaInput";

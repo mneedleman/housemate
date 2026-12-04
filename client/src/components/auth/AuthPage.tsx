@@ -2,7 +2,7 @@ import { Navigate, type To, useSearchParams } from "react-router"
 import useToggle from "../../hooks/useToggle";
 import AuthLayout from "./AuthLayout";
 import { cn } from "src/utils/cn";
-import { useAuth } from "./AuthProvider";
+import { useAuth } from "./authContext";
 import LoginForm from "./LoginForm";
 import SignupForm from "./SignupForm";
 

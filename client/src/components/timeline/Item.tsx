@@ -6,7 +6,7 @@ import { CompleteTimelineItemDocument, type TimelineItemFragment } from 'src/__g
 import { cn } from 'src/utils/cn'
 import { relativeDay, shortDate, toDate } from 'src/utils/dateUtils'
 import useToggle from '../../hooks/useToggle'
-import { useAuth } from '../auth/AuthProvider'
+import { useAuth } from '../auth/authContext'
 import DropMenu, { type Option } from '../dropdown/DropMenu'
 import Modal from '../modal/Modal'
 import Badge, { type Tone } from '../ui/Badge'

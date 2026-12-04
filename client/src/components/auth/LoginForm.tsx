@@ -4,7 +4,7 @@ import { Link, To } from "react-router";
 import { LoginMutationVariables } from "src/__generated__/types";
 import FormInput from "../forms/FormInput";
 import Button from "../ui/Button";
-import { useAuth } from "./AuthProvider";
+import { useAuth } from "./authContext";
 
 // Prefilled seed credentials are a dev-only convenience
 const defaultValues = import.meta.env.DEV

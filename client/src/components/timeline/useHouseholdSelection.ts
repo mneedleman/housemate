@@ -1,7 +1,7 @@
 import { useQuery } from "@apollo/client/react"
 import { useSearchParams } from "react-router"
 import { HouseholdsDocument } from "src/__generated__/types"
-import { useAuth } from "../auth/AuthProvider"
+import { useAuth } from "../auth/authContext"
 
 export const ALL_HOUSEHOLDS = "all"
 

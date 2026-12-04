@@ -3,7 +3,7 @@ import { FormProvider, SubmitHandler, useForm } from "react-hook-form";
 import { toast } from "react-toastify";
 import { CreateTimelineItemDocument, CreateTimelineItemMutationVariables } from "src/__generated__/types";
 import FormActions from "src/components/forms/FormActions";
-import { useAuth } from "src/components/auth/AuthProvider";
+import { useAuth } from "src/components/auth/authContext";
 import { useModal } from "src/components/modal/Modal";
 import { fromDateInput } from "src/utils/dateUtils";
 import ItemFields from "./ItemFields";

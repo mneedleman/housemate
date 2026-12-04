@@ -7,7 +7,7 @@ import { ChangePasswordDocument, type ChangePasswordMutationVariables } from "sr
 import FormActions from "../forms/FormActions"
 import FormInput from "../forms/FormInput"
 import { useModal } from "../modal/Modal"
-import { useAuth } from "./AuthProvider"
+import { useAuth } from "./authContext"
 
 type FormValues = ChangePasswordMutationVariables & { confirmPassword: string }
 
