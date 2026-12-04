@@ -12,6 +12,7 @@ import ChangePasswordForm from "../auth/ChangePasswordForm"
 import DeleteAccountForm from "../auth/DeleteAccountForm"
 import DropMenu from "../dropdown/DropMenu"
 import Modal from "../modal/Modal"
+import NotificationBell from "../notifications/NotificationBell"
 import Avatar from "../ui/Avatar"
 import Button from "../ui/Button"
 import { CreateContext } from "./CreateContext"
@@ -208,7 +209,10 @@ const AppShell = ({ children }: PropsWithChildren) => {
                   </Button>
                 </span>
               )}
-              <UserMenu />
+              <div className="flex items-center gap-1">
+                <NotificationBell />
+                <UserMenu />
+              </div>
             </div>
           </header>
 

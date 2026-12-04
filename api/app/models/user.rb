@@ -52,6 +52,10 @@ class User < ApplicationRecord
   has_many :leftovers, dependent: :nullify
   has_many :assigned_timeline_items, class_name: "TimelineItem", foreign_key: :assignee_id,
     inverse_of: :assignee, dependent: :nullify
+  # Their own go with them; ones about them stay with whoever received them
+  has_many :notifications, dependent: :delete_all
+  has_many :caused_notifications, class_name: "Notification", foreign_key: :actor_id,
+    inverse_of: :actor, dependent: :nullify
   has_many :owned_households, class_name: "Household", foreign_key: :owner_id, inverse_of: :owner
   # Invitations they sent stop working; ones they accepted keep their record without them
   has_many :sent_invitations, class_name: "Invitation", foreign_key: :inviter_id, inverse_of: :inviter, dependent: :destroy

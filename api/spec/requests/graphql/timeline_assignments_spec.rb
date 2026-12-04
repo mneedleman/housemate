@@ -104,6 +104,15 @@ RSpec.describe "GraphQL task assignments", type: :request do
       expect(item.reload.assignee).to be_nil
     end
 
+    it "gives their tasks to the owner when the owner chooses that" do
+      body = gql("mutation($id: ID!, $u: ID!) { removeUserFromHousehold(id: $id, userId: $u, assignedTasks: assign_to_owner) }",
+        { id: household.id, u: housemate.id })
+
+      expect(body["errors"]).to be_nil
+      expect(item.reload.assignee).to eq(owner)
+      expect(elsewhere.reload.assignee).to eq(housemate)
+    end
+
     it "keeps their tasks, unassigned, when they delete their account" do
       housemate.destroy_account!
 

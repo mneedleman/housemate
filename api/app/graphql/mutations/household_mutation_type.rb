@@ -32,6 +32,8 @@ module Mutations
       authed_field :remove_user_from_household, GraphQL::Types::Boolean do
         argument :id, GraphQL::Types::ID, required: true
         argument :user_id, GraphQL::Types::ID, required: true
+        argument :assigned_tasks, Types::AssignedTasksEnum, required: false, default_value: "unassign",
+          description: "What to do with the tasks they're assigned in this household"
       end
     end
 
@@ -80,12 +82,16 @@ module Mutations
       end
 
       Household.transaction do
-        if household.owned_by?(current_user)
+        made_owner = household.owned_by?(current_user)
+        if made_owner
           new_owner = new_owner_id && others.find_by(id: new_owner_id) or
             raise GraphQL::ExecutionError, "Choose a new owner from the other members before leaving"
           household.update!(owner: new_owner)
         end
 
+        # Counted first: leaving unassigns them (see Household)
+        unassigned_tasks = household.timeline_items.where(assignee: current_user).count
+        Notification.member_left!(household:, member: current_user, unassigned_tasks:, made_owner:)
         household.users.delete(current_user)
         current_user.update!(household: current_user.households.order(:id).first) if current_user.household_id == household.id
       end
@@ -94,7 +100,7 @@ module Mutations
     end
 
 
-    def remove_user_from_household(id:, user_id:)
+    def remove_user_from_household(id:, user_id:, assigned_tasks:)
       return unless (household = current_user.households.find(id))
       raise GraphQL::ExecutionError, "Only the household's owner can remove members" unless household.owned_by?(current_user)
 
@@ -102,6 +108,10 @@ module Mutations
       raise GraphQL::ExecutionError, "The owner can't be removed" if household.owned_by?(user)
 
       Household.transaction do
+        # Otherwise removing them unassigns their tasks (see Household)
+        if assigned_tasks == "assign_to_owner"
+          household.timeline_items.where(assignee: user).find_each { |item| item.update!(assignee: household.owner) }
+        end
         household.users.delete(user)
         user.update!(household: user.households.order(:id).first) if user.household_id == household.id
       end

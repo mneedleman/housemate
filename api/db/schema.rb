@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -58,6 +58,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
     t.datetime "updated_at", null: false
     t.index ["household_id"], name: "index_leftovers_on_household_id"
     t.index ["user_id"], name: "index_leftovers_on_user_id"
+  end
+
+  create_table "notifications", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "household_id"
+    t.bigint "actor_id"
+    t.string "kind", null: false
+    t.jsonb "params", default: {}, null: false
+    t.datetime "read_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_notifications_on_actor_id"
+    t.index ["household_id"], name: "index_notifications_on_household_id"
+    t.index ["user_id", "created_at"], name: "index_notifications_on_user_id_and_created_at"
+    t.index ["user_id"], name: "index_notifications_on_user_id"
   end
 
   create_table "timeline_item_instances", force: :cascade do |t|
@@ -108,6 +123,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   add_foreign_key "invitations", "users", column: "inviter_id"
   add_foreign_key "leftovers", "households"
   add_foreign_key "leftovers", "users"
+  add_foreign_key "notifications", "households"
+  add_foreign_key "notifications", "users"
+  add_foreign_key "notifications", "users", column: "actor_id"
   add_foreign_key "timeline_item_instances", "timeline_items"
   add_foreign_key "timeline_items", "households"
   add_foreign_key "timeline_items", "users"

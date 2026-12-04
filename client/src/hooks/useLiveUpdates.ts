@@ -16,13 +16,14 @@ const isLiveQuery = (value: unknown): value is LiveQuery => LIVE_QUERIES.include
 // Everything that depends on which households you're in
 const MEMBERSHIP_QUERIES = ["households", "currentUser", "timelineItems", "leftovers"]
 
-type UserMessage = { removedFrom?: { id: string, name: string } }
+type UserMessage = { removedFrom?: { id: string, name: string }, changed?: "notifications" }
 
 /**
  * Keeps tasks, leftovers and members current while housemates change them: subscribes to each
  * of the user's households and refetches the matching queries (those on screen) when told
  * something changed. Pages that aren't open refetch when they next mount (cache-and-network).
- * Also listens for messages to this user, such as being removed from a household.
+ * Also listens for messages to this user: being removed from a household, and changes to
+ * their notifications (new ones, or reads and deletions on another device).
  */
 const useLiveUpdates = () => {
   const { token } = useAuth()
@@ -32,7 +33,8 @@ const useLiveUpdates = () => {
   const householdIds = (data?.households ?? []).map((h) => h.id).sort().join(",")
 
   useEffect(() => {
-    if (!token || !householdIds) return
+    // Someone in no household still has their own messages to hear
+    if (!token) return
 
     // Sent as a subprotocol: browsers can't set headers on a WebSocket, and URLs end up in logs
     const consumer = createConsumer(CABLE_URL)
@@ -41,15 +43,21 @@ const useLiveUpdates = () => {
     // Being removed: say so, and refetch so the household drops out of every list. The server
     // has already moved their current household if it was this one. With the household gone
     // from the list, this effect reruns and stops listening to it.
+    let userConnectedBefore = false
     consumer.subscriptions.create({ channel: "UserChannel" }, {
-      received: ({ removedFrom }: UserMessage) => {
+      received: ({ removedFrom, changed }: UserMessage) => {
+        if (changed === "notifications") apollo.refetchQueries({ include: ["notifications"] })
         if (!removedFrom) return
         toast.info(`You were removed from ${removedFrom.name}`, { autoClose: 8000 })
         apollo.refetchQueries({ include: MEMBERSHIP_QUERIES })
       },
+      connected: () => {
+        if (userConnectedBefore) apollo.refetchQueries({ include: ["notifications"] })
+        userConnectedBefore = true
+      },
     })
 
-    for (const householdId of householdIds.split(",")) {
+    for (const householdId of householdIds ? householdIds.split(",") : []) {
       let connectedBefore = false
       consumer.subscriptions.create({ channel: "HouseholdChannel", household_id: householdId }, {
         received: ({ changed }: { changed?: unknown }) => {

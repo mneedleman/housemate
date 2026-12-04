@@ -26,6 +26,8 @@ class Household < ApplicationRecord
   has_many :timeline_items, dependent: :destroy
   has_many :leftovers, dependent: :destroy
   has_many :invitations, dependent: :destroy
+  # Kept after it's deleted; they carry its name
+  has_many :notifications, dependent: :nullify
   # Members who have this as their current household; cleared before it's deleted
   has_many :current_users, class_name: "User", foreign_key: :household_id,
     inverse_of: :household, dependent: :nullify

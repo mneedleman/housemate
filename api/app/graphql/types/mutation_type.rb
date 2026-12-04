@@ -7,6 +7,7 @@ module Types
     include Mutations::LeftoverMutationType
     include Mutations::HouseholdMutationType
     include Mutations::InvitationMutationType
+    include Mutations::NotificationMutationType
 
     field :test_field, String, null: false, description: "An example field added by the generator"
 

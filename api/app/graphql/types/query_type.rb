@@ -7,6 +7,7 @@ module Types
     include Queries::LeftoverQueryType
     include Queries::HouseholdQueryType
     include Queries::InvitationQueryType
+    include Queries::NotificationQueryType
 
     field :test_field, String, null: false, description: "An example field added by the generator"
 
