@@ -90,4 +90,61 @@ RSpec.describe TimelineItem, type: :model do
 
     expect(item.next_due_at).to be_nil
   end
+
+  describe "#snooze!" do
+    let(:now) { Time.utc(2026, 1, 14, 9) }
+    let(:item) { create(:timeline_item, **weekly, last_completed_at: Time.utc(2026, 1, 5), next_due_at: Time.utc(2026, 1, 12)) }
+
+    it "moves only the due date" do
+      item.snooze!(to: Time.utc(2026, 1, 16), now:)
+
+      expect(item.reload).to have_attributes(next_due_at: Time.utc(2026, 1, 16), last_completed_at: Time.utc(2026, 1, 5), frequency_value: 1)
+    end
+
+    it "still schedules the next due date from when it's done" do
+      item.snooze!(to: Time.utc(2026, 1, 16), now:)
+      travel_to(Time.utc(2026, 1, 15, 9)) { item.complete! }
+
+      expect(item.reload.next_due_at).to eq(Time.utc(2026, 1, 22, 9))
+    end
+
+    it "refuses a date that isn't in the future" do
+      expect { item.snooze!(to: now - 1.hour, now:) }.to raise_error(TimelineItem::CannotSnooze)
+    end
+
+    it "refuses to bring a task forward" do
+      item.update!(next_due_at: Time.utc(2026, 1, 20))
+
+      expect { item.snooze!(to: Time.utc(2026, 1, 18), now:) }.to raise_error(TimelineItem::CannotSnooze)
+      expect(item.reload.next_due_at).to eq(Time.utc(2026, 1, 20))
+    end
+
+    it "refuses more than a year ahead" do
+      expect { item.snooze!(to: now + 1.year + 1.day, now:) }.to raise_error(TimelineItem::CannotSnooze)
+    end
+
+    it "refuses a task with no due date" do
+      item.update!(next_due_at: nil)
+
+      expect { item.snooze!(to: now + 1.day, now:) }.to raise_error(TimelineItem::CannotSnooze)
+    end
+  end
+
+  describe "#undo_snooze!" do
+    let(:item) { create(:timeline_item, **weekly, next_due_at: Time.utc(2026, 1, 16)) }
+
+    it "puts back the due date it had" do
+      item.undo_snooze!(snoozed_until: Time.utc(2026, 1, 16), next_due_at: Time.utc(2026, 1, 12))
+
+      expect(item.reload.next_due_at).to eq(Time.utc(2026, 1, 12))
+    end
+
+    it "is refused once the due date has changed since" do
+      item.complete!(at: Time.utc(2026, 1, 15))
+
+      expect { item.undo_snooze!(snoozed_until: Time.utc(2026, 1, 16), next_due_at: Time.utc(2026, 1, 12)) }
+        .to raise_error(TimelineItem::ChangedSince)
+      expect(item.reload.next_due_at).to eq(Time.utc(2026, 1, 22))
+    end
+  end
 end

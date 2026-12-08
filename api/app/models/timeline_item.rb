@@ -113,6 +113,34 @@ class TimelineItem < ApplicationRecord
     update!(last_completed_at:, next_due_at:)
   end
 
+  class CannotSnooze < StandardError; end
+  class ChangedSince < StandardError; end
+
+  # How far ahead a task can be snoozed
+  MAX_SNOOZE = 1.year
+
+  # Puts it off until `to` without marking it done: only the due date moves, so the next completion
+  # still schedules from when it's actually done. Reminders follow the new date, since they're
+  # recorded per due date (TaskReminder). Never brings a task forward.
+  def snooze!(to:, now: Time.current)
+    raise CannotSnooze, "It has no due date to put off" if next_due_at.nil?
+    raise CannotSnooze, "Pick a date after it's due" if to <= [ now, next_due_at ].max
+    raise CannotSnooze, "It can be put off a year at most" if to > now + MAX_SNOOZE
+
+    update!(next_due_at: to)
+  end
+
+  # Takes back the snooze to snoozed_until, putting back the due date it had before. Refused once
+  # the due date has changed since (completed, edited or snoozed again), so nobody's change is lost.
+  # (Timestamps reach the client to the second, hence the leeway.)
+  def undo_snooze!(snoozed_until:, next_due_at:)
+    unless self.next_due_at && (self.next_due_at - snoozed_until).abs < 1
+      raise ChangedSince, "Its due date has changed since"
+    end
+
+    update!(next_due_at:)
+  end
+
   # Takes it out of the recovery bin. Whoever it was assigned to may have left the household
   # meanwhile (leaving only unassigns live tasks), so they're no longer responsible for it.
   def restore_from_bin!
