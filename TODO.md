@@ -16,7 +16,7 @@ Features that have been planned but not built yet. Remove an entry once it ships
   dismissed, never show it again. Most people won't go looking in settings.
 - **"Don't remind me about this" per task.** Only if users ask for it. Put it in the task's existing
   menu, not the create/edit form, which is already a full screen tall on mobile.
-- **Email reminders.** Email as a second channel for reminders, for people who can't or won't use
+<!-- - **Email reminders.** Email as a second channel for reminders, for people who can't or won't use
   push (e.g. iPhone users who haven't added the app to their home screen). Email reputation matters
   more than reach, so it doesn't ship until all of these are in place:
   - Opt-in only, and only for verified addresses (`email_verified_at`).
@@ -31,7 +31,7 @@ Features that have been planned but not built yet. Remove an entry once it ships
   - At most one email a day per person, combining that day's reminders, and never a push and an
     email for the same reminder.
   - Before launch, update the SES use-case description (it currently says invitations only). Watch
-    the complaint rate and keep it below 0.1%.
+    the complaint rate and keep it below 0.1%. -->
 - **Completion history and stats.** Nothing records who completed a task or when; completing it
   only overwrites `last_completed_at`. Write a `timeline_item_instances` row on each completion
   (the table and model exist but are unused) with who did it, and delete that row when a completion
