@@ -1,4 +1,6 @@
 import './instrument'
+// Catches the browser's install offer as soon as the page loads (see InstallHelp)
+import './utils/install'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

@@ -1,6 +1,6 @@
 import { CombinedGraphQLErrors } from "@apollo/client"
 import { useMutation, useQuery } from "@apollo/client/react"
-import { BellIcon, ExitIcon, HamburgerMenuIcon, LockClosedIcon, TrashIcon, MixerHorizontalIcon, MobileIcon, PlusIcon } from "@radix-ui/react-icons"
+import { BellIcon, ExitIcon, HamburgerMenuIcon, DownloadIcon, LockClosedIcon, TrashIcon, MixerHorizontalIcon, MobileIcon, PlusIcon } from "@radix-ui/react-icons"
 import { type PropsWithChildren, useMemo, useState } from "react"
 import { NavLink, useLocation, useNavigate } from "react-router"
 import { toast } from "react-toastify"
@@ -18,6 +18,8 @@ import NotificationSettingsForm from "../notifications/NotificationSettingsForm"
 import Avatar from "../ui/Avatar"
 import Button from "../ui/Button"
 import { CreateContext } from "./CreateContext"
+import InstallHelp, { InstallHelpSheet } from "./InstallHelp"
+import { canAddToHomeScreen, useInstallHelpHidden } from "src/utils/install"
 import Logo from "./Logo"
 import { MENU_ITEMS, NAV_ITEMS, TAB_ITEMS, navItemFor } from "./nav"
 
@@ -26,6 +28,9 @@ const UserMenu = () => {
   const [changingPassword, setChangingPassword] = useState(false)
   const [deletingAccount, setDeletingAccount] = useState(false)
   const [notificationSettings, setNotificationSettings] = useState(false)
+  const [installHelp, setInstallHelp] = useState(false)
+  // With the header's help button hidden, the steps are still here
+  const showInstallItem = useInstallHelpHidden() && canAddToHomeScreen()
   const [signOutOthers] = useMutation(SignOutOtherSessionsDocument)
   const [updateSettings] = useMutation(UpdateSettingsDocument)
 
@@ -65,6 +70,9 @@ const UserMenu = () => {
             checked: dynamicItemColors,
           },
           { label: "Notifications", icon: <BellIcon />, onSelect: () => setNotificationSettings(true) },
+          ...(showInstallItem
+            ? [{ label: "Add to Home Screen", icon: <DownloadIcon />, onSelect: () => setInstallHelp(true) }]
+            : []),
           { label: "Change password", icon: <LockClosedIcon />, onSelect: () => setChangingPassword(true) },
           { label: "Sign out other devices", icon: <MobileIcon />, onSelect: signOutOtherDevices },
           { label: "Log out", icon: <ExitIcon />, onSelect: () => logout(), tone: "danger" },
@@ -87,6 +95,7 @@ const UserMenu = () => {
       >
         <NotificationSettingsForm />
       </Modal>
+      <InstallHelpSheet open={installHelp} onClose={() => setInstallHelp(false)} />
       <Modal open={deletingAccount} onClose={() => setDeletingAccount(false)} title="Delete your account?">
         <DeleteAccountForm />
       </Modal>
@@ -223,6 +232,7 @@ const AppShell = ({ children }: PropsWithChildren) => {
                 </span>
               )}
               <div className="flex items-center gap-1">
+                <InstallHelp />
                 <NotificationBell />
                 <UserMenu />
               </div>

@@ -1,3 +1,5 @@
+import { isStandalone, platform } from "./install"
+
 // Web Push on this device. The service worker that receives it (public/push-sw.js) is only
 // registered in production builds, so in dev there's no registration and push stays unavailable.
 
@@ -5,8 +7,7 @@ export const pushSupported = () =>
   typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window
 
 /** iPhones and iPads only allow push for the app once it's been added to the Home Screen */
-export const needsHomeScreenInstall = () =>
-  /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.matchMedia("(display-mode: standalone)").matches
+export const needsHomeScreenInstall = () => platform() === "ios" && !isStandalone()
 
 const registration = async () => (pushSupported() ? await navigator.serviceWorker.getRegistration() : undefined)
 
