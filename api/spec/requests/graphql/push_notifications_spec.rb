@@ -127,6 +127,18 @@ RSpec.describe "GraphQL push notifications and reminder settings", type: :reques
       expect(PushSubscription.count).to eq(0)
     end
 
+    it "sends a test notification to the bell and to push" do
+      mutation = "mutation { sendTestNotification }"
+
+      expect { gql(mutation) }.to have_enqueued_job(PushNotificationJob)
+      expect(user.notifications.sole).to have_attributes(kind: "test", read?: false)
+      expect(user.notifications.sole.push_payload).to include(title: "Test notification", url: "/dashboard")
+
+      expect(gql(mutation)["errors"].first["message"]).to match(/just sent one/)
+      travel 11.seconds
+      expect(gql(mutation).dig("data", "sendTestNotification")).to be(true)
+    end
+
     it "is enqueued for every new notification" do
       expect { notification }.to have_enqueued_job(PushNotificationJob)
     end

@@ -4,6 +4,7 @@ import { ChevronDownIcon } from "@radix-ui/react-icons"
 import { useEffect, useState } from "react"
 import { toast } from "react-toastify"
 import {
+  SendTestNotificationDocument,
   type UpdateSettingsMutationVariables,
   SubscribeToPushDocument,
   UnsubscribeFromPushDocument,
@@ -110,6 +111,21 @@ const PushToggle = () => {
   )
 }
 
+/** Sends a notification now, to check it shows in the bell and arrives on devices with push on */
+const TestNotification = () => {
+  const [send, { loading }] = useMutation(SendTestNotificationDocument)
+  const onClick = () =>
+    send()
+      .then(() => toast.success("Sent. It should show up in a few seconds."))
+      .catch((error) => toast.error(errorMessage(error, "Couldn't send a test notification")))
+
+  return (
+    <div className="border-t border-line pt-5">
+      <Button variant="secondary" onClick={onClick} loading={loading}>Send test notification</Button>
+    </div>
+  )
+}
+
 /** When reminders arrive, and push notifications on this device */
 const NotificationSettingsForm = () => {
   const { currentUser } = useAuth()
@@ -174,6 +190,8 @@ const NotificationSettingsForm = () => {
       </div>
 
       <PushToggle />
+
+      <TestNotification />
     </div>
   )
 }

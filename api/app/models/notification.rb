@@ -28,7 +28,7 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class Notification < ApplicationRecord
-  KINDS = %w[member_left task_due_soon task_overdue].freeze
+  KINDS = %w[member_left task_due_soon task_overdue test].freeze
 
   belongs_to :user
   # Cleared when they're deleted (params keeps their names)
@@ -74,6 +74,7 @@ class Notification < ApplicationRecord
     title, url = case kind
     when "task_due_soon" then [ "Coming up", "/timeline" ]
     when "task_overdue" then [ "Overdue", "/timeline" ]
+    when "test" then [ "Test notification", "/dashboard" ]
     else [ "Housemate", "/households" ]
     end
     { title:, body: message, url:, tag: "notification-#{id}" }
@@ -87,6 +88,8 @@ class Notification < ApplicationRecord
       count = params["unassigned_tasks"].to_i
       parts << "Their #{count == 1 ? 'task there was' : "#{count} tasks there were"} unassigned." if count.positive?
       parts.join(" ")
+    when "test"
+      "This is a test. If it reached your phone or computer, push notifications are working."
     when "task_due_soon"
       days = params["days"].to_i
       "#{task_name} is due #{days == 1 ? 'tomorrow' : "in #{days} days"}."

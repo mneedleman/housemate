@@ -22,6 +22,9 @@ module Mutations
         argument :user_agent, String, required: false
       end
 
+      authed_field :send_test_notification, GraphQL::Types::Boolean, null: false,
+        description: "Sends you a notification, in the app and to every device with push on, to check they arrive"
+
       authed_field :unsubscribe_from_push, GraphQL::Types::Boolean, null: false,
         description: "Stops push notifications to this device" do
         argument :endpoint, String
@@ -57,6 +60,18 @@ module Mutations
       raise GraphQL::ExecutionError, e.record.errors.full_messages.to_sentence
     rescue ActiveRecord::RecordNotUnique
       retry
+    end
+
+    TEST_NOTIFICATION_INTERVAL = 10.seconds
+
+    # Spaced out, so a stuck button can't flood their devices
+    def send_test_notification
+      if current_user.notifications.where(kind: "test", created_at: TEST_NOTIFICATION_INTERVAL.ago..).exists?
+        raise GraphQL::ExecutionError, "You just sent one. Wait a few seconds and try again."
+      end
+
+      current_user.notifications.create!(kind: "test")
+      true
     end
 
     def unsubscribe_from_push(endpoint:)
