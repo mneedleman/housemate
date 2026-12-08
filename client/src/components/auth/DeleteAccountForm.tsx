@@ -52,8 +52,8 @@ const DeleteAccountForm = () => {
     <FormProvider {...formMethods}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         <p className="text-[15px] text-muted">
-          This permanently deletes your account and signs you out everywhere. It can't be undone. Tasks and
-          leftovers you added to shared households stay for the other members.
+          This permanently deletes your account and signs you out everywhere. It can't be undone. Shared tasks
+          and leftovers you added to households stay for the other members; your private tasks are deleted.
         </p>
 
         {toDelete.length > 0 && (

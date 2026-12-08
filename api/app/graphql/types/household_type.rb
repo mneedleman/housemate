@@ -6,10 +6,16 @@ module Types
     field :owner, Types::UserType
     field :is_owner, Boolean, null: false, description: "Whether the current user owns this household"
 
+    field :my_private_task_count, Integer, null: false,
+      description: "How many private tasks you have here; they're deleted if you leave"
     field :pending_invitations, [ Types::InvitationType ], description: "Owner only; null for other members"
 
     def is_owner
       object.owned_by?(current_user)
+    end
+
+    def my_private_task_count
+      object.timeline_items.where(user: current_user, private: true).count
     end
 
     def pending_invitations

@@ -9,6 +9,7 @@
 #  frequency_value   :integer
 #  last_completed_at :datetime
 #  next_due_at       :datetime
+#  private           :boolean          default(FALSE), not null
 #  title             :string           not null
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
@@ -41,6 +42,15 @@ class TimelineItem < ApplicationRecord
   # Optional: who's responsible for it. Cleared when they leave the household or delete their account.
   belongs_to :assignee, class_name: "User", optional: true
   validate :assignee_in_household
+
+  # Private: only whoever added it can see it, the household's owner included. It's theirs alone,
+  # so it's never assigned to anyone, and it's deleted when they leave the household (Household)
+  # or delete their account (User).
+  before_validation { self.assignee = nil if private? }
+  validate :private_needs_creator
+
+  # What someone can see in their households: everything shared, plus their own private tasks
+  scope :visible_to, ->(user) { where(private: false).or(where(user_id: user.id)) }
 
   include BroadcastsHouseholdChanges
   broadcasts_household_changes as: "timelineItems"
@@ -120,6 +130,10 @@ class TimelineItem < ApplicationRecord
   end
 
   private
+
+  def private_needs_creator
+    errors.add(:base, "Only tasks you added can be private") if private? && user.nil?
+  end
 
   def assignee_in_household
     return if assignee.nil? || !(will_save_change_to_assignee_id? || will_save_change_to_household_id?)

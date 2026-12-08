@@ -98,9 +98,11 @@ class User < ApplicationRecord
     disconnect_live_updates
   end
 
-  # Tasks and leftovers are shared: anyone in a household can see, edit, complete or delete them
+  # Tasks and leftovers are shared: anyone in a household can see, edit, complete or delete them.
+  # The exception is private tasks, which only whoever added them sees.
+  # Shared ones, and their own private ones
   def household_timeline_items
-    TimelineItem.where(household_id: households.select(:id))
+    TimelineItem.where(household_id: households.select(:id)).visible_to(self)
   end
 
   # Tasks they're to hear about: their own, and ones nobody's been given
@@ -140,6 +142,8 @@ class User < ApplicationRecord
         household.id
       end
 
+      # Nobody else can see them, so they don't outlive the account
+      timeline_items.where(private: true).find_each(&:really_destroy!)
       destroy!
       remaining
     end

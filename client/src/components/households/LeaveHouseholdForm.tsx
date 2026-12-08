@@ -14,6 +14,8 @@ type Props = {
   id: string
   name: string
   isOwner: boolean
+  /** Your private tasks here, which leaving deletes */
+  privateTaskCount: number
   /** Everyone in the household except the current user */
   otherMembers: Member[]
 }
@@ -24,7 +26,7 @@ type FormValues = { newOwnerId: string, confirmation: string }
  * Three cases: a member just leaves; the owner picks who takes over first; and the last member
  * leaving deletes the household, so (like deleting it) they type its name to confirm.
  */
-const LeaveHouseholdForm = ({ id, name, isOwner, otherMembers }: Props) => {
+const LeaveHouseholdForm = ({ id, name, isOwner, privateTaskCount, otherMembers }: Props) => {
   const [leaveHousehold] = useMutation(LeaveHouseholdDocument, {
     // Leaving can change the current household, which scopes everything else
     refetchQueries: ["households", "currentUser", "timelineItems", "leftovers"],
@@ -65,10 +67,19 @@ const LeaveHouseholdForm = ({ id, name, isOwner, otherMembers }: Props) => {
             />
           </>
         ) : (
-          <p className="text-[15px] text-muted">
-            You'll stop seeing <span className="font-medium text-ink">{name}</span>'s tasks and leftovers. Anything you
-            added stays for the other members. To come back, someone will need to invite you again.
-          </p>
+          <>
+            <p className="text-[15px] text-muted">
+              You'll stop seeing <span className="font-medium text-ink">{name}</span>'s tasks and leftovers. Shared
+              tasks and leftovers you added stay for the other members. To come back, someone will need to invite
+              you again.
+            </p>
+            {privateTaskCount > 0 && (
+              <p className="rounded-xl bg-danger-soft p-3.5 text-sm text-danger">
+                Your {privateTaskCount === 1 ? "private task" : `${privateTaskCount} private tasks`} here will
+                be <span className="font-semibold">deleted</span>. This can't be undone.
+              </p>
+            )}
+          </>
         )}
         {choosingOwner && (
           <FormSelect<FormValues>

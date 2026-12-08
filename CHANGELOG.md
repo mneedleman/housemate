@@ -3,6 +3,12 @@
 Features added to Housemate, newest first, by the date they were committed. Dependency updates and
 internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
+## 2026-12-08
+
+- **Private tasks.** When adding or editing a task, choose "Only me" under "Who can see it" so only you
+  can see it, not even the household's owner. New tasks are shared by default, and private tasks can't
+  be assigned. Leaving a household (or deleting your account) deletes your private tasks there.
+
 ## 2026-12-07
 
 - **Push notifications.** Turn them on per device in the new Notifications settings (account menu). Every

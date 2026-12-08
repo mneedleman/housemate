@@ -30,6 +30,7 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
       lastCompletedAt: toDateInput(item.lastCompletedAt),
       nextDueAt: toDateInput(item.nextDueAt),
       assigneeId: item.assignee?.id ?? "",
+      private: item.private,
     }
   })
   const { handleSubmit, formState: { isSubmitting, dirtyFields } } = formMethods
@@ -46,6 +47,8 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
         nextDueAt: dirtyFields.nextDueAt ? (fromDateInput(data.nextDueAt) ?? null) : undefined,
         // "Anyone" is the empty choice, which unassigns it
         assigneeId: data.assigneeId || null,
+        // Only whoever added it can change who sees it
+        private: item.addedByMe ? !!data.private : undefined,
       },
     }).then(() => {
       toast.success("Task updated")
@@ -55,7 +58,12 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
   return (
     <FormProvider {...formMethods}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-        <ItemFields householdId={item.household.id} />
+        <ItemFields
+          householdId={item.household.id}
+          canChangeVisibility={item.addedByMe}
+          wasPrivate={item.private}
+          assignee={item.assignee ?? null}
+        />
         <FormActions submitLabel="Save changes" submitting={isSubmitting} />
       </form>
     </FormProvider>

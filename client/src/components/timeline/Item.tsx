@@ -1,6 +1,6 @@
 import { useApolloClient, useMutation } from "@apollo/client/react"
 import { useState } from "react"
-import { CheckIcon, ChevronDownIcon, ClockIcon, HomeIcon, LoopIcon, Pencil1Icon, PersonIcon, TrashIcon } from '@radix-ui/react-icons'
+import { CheckIcon, ChevronDownIcon, ClockIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TrashIcon } from '@radix-ui/react-icons'
 import { toast } from 'react-toastify'
 import { CompleteTimelineItemDocument, type TimelineItemFragment, UndoCompleteTimelineItemDocument } from 'src/__generated__/types'
 import { cn } from 'src/utils/cn'
@@ -122,6 +122,8 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
           <span className="mt-2 flex flex-wrap gap-1.5">
             <Badge tone={statusTone[status]} icon={<ClockIcon className="h-3 w-3" />}>{dueLabel(item)}</Badge>
             {frequency && <Badge icon={<LoopIcon className="h-3 w-3" />}>{frequency}</Badge>}
+            {/* Only ever yours, so it says that instead of who it's assigned to */}
+            {item.private && <Badge icon={<LockClosedIcon className="h-3 w-3" />}>Private</Badge>}
             {assigneeLabel && (
               <Badge tone={assignedToMe ? "accent" : "neutral"} icon={<PersonIcon className="h-3 w-3" />}>
                 {assigneeLabel}

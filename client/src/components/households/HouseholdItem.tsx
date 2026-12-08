@@ -27,9 +27,11 @@ type Props = {
   ownerEmail?: string | null
   /** Owner only */
   pendingInvitations?: PendingInvitation[] | null
+  /** Yours here; deleted if you leave */
+  myPrivateTaskCount: number
 }
 
-const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitations }: Props) => {
+const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitations, myPrivateTaskCount }: Props) => {
   const [showMembers, toggleShowMembers] = useToggle()
   const [deleteOpen, toggleDelete, setDeleteOpen] = useToggle()
   const [leaveOpen, toggleLeave, setLeaveOpen] = useToggle()
@@ -137,6 +139,7 @@ const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitation
           id={id}
           name={name}
           isOwner={isOwner}
+          privateTaskCount={myPrivateTaskCount}
           otherMembers={members.filter((member) => member.id !== currentUser?.id)}
         />
       </Modal>

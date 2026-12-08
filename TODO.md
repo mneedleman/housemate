@@ -6,8 +6,6 @@ Features that have been planned but not built yet. Remove an entry once it ships
   from their browser only the first time, while it's blank. After that it changes only when they
   click "Use <time zone>" in Notifications settings, so it can go stale if they move or travel.
   Currently all users are in PST. So set those users timezones.
-- **Private timeline items.** Every task is shared with the whole household: anyone in it can see,
-  edit, complete or delete it. Add privde timeline items for a household so that a user can add an item for just themself.
 - **Mute a household's reminders.** Let a user choose which households they get reminders and overdue
   notices for: a list of households in Notifications settings, plus a mute toggle on each household's
   row on the Households page.

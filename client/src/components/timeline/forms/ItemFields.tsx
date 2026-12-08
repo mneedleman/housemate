@@ -1,11 +1,12 @@
 import { useQuery } from "@apollo/client/react";
-import { FieldValues } from "react-hook-form";
+import { FieldValues, useWatch } from "react-hook-form";
 import { HouseholdsDocument } from "src/__generated__/types";
 import { useAuth } from "src/components/auth/authContext";
 import FormInput from "src/components/forms/FormInput";
 import FormSelect, { FormSelectOption } from "src/components/forms/FormSelect";
 import TextAreaInput from "src/components/forms/TextAreaInput";
 import { useMinDate } from "src/utils/dateUtils";
+import VisibilityToggle from "./VisibilityToggle";
 
 export const UNIT_OPTIONS: FormSelectOption<FieldValues>[] = [
   { value: "days", label: "Day(s)" },
@@ -14,13 +15,20 @@ export const UNIT_OPTIONS: FormSelectOption<FieldValues>[] = [
   { value: "years", label: "Year(s)" }
 ]
 
+type Member = { id: string, name?: string | null, email: string }
+
 type Props = {
   /** The household the task is in, whose members it can be assigned to */
   householdId?: string | null
+  /** Only whoever added a task can change who sees it (any new task is yours) */
+  canChangeVisibility?: boolean
+  /** Editing: whether it was private, and who it was assigned to, to say what making it private changes */
+  wasPrivate?: boolean
+  assignee?: Member | null
 }
 
 /** Fields shared by the create and edit task forms. */
-const ItemFields = ({ householdId }: Props) => {
+const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = false, assignee }: Props) => {
   const today = useMinDate()
   const { currentUser } = useAuth()
   const { data } = useQuery(HouseholdsDocument)
@@ -29,6 +37,11 @@ const ItemFields = ({ householdId }: Props) => {
     value: member.id,
     label: `${member.name || member.email}${member.id === currentUser?.id ? " (you)" : ""}`,
   }))
+  const isPrivate = !!useWatch({ name: "private" })
+  // Living alone there's nobody else it could be for, or hidden from
+  const shared = members.length > 1
+  const hiding = !wasPrivate && isPrivate
+  const assignedToOther = assignee && assignee.id !== currentUser?.id
 
   return (
     <>
@@ -60,8 +73,20 @@ const ItemFields = ({ householdId }: Props) => {
           />
         </div>
       </fieldset>
-      {/* Living alone there's nobody else it could be for */}
-      {members.length > 1 && (
+      {shared && canChangeVisibility && (
+        <div className="flex flex-col gap-1.5">
+          <VisibilityToggle />
+          {hiding && householdId && assignee !== undefined && (
+            <p className="text-xs text-muted">
+              {assignedToOther
+                ? `${assignee.name?.split(" ")[0] || assignee.email} will no longer see or be assigned this task.`
+                : "Your housemates will no longer see this task."}
+            </p>
+          )}
+        </div>
+      )}
+      {/* A private task is only ever yours */}
+      {shared && !isPrivate && (
         <FormSelect
           label="Assigned to"
           description="Optional. Who's responsible for it."

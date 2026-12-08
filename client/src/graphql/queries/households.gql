@@ -3,6 +3,8 @@ query households {
     id
     name
     isOwner
+    # Deleted if you leave
+    myPrivateTaskCount
     owner {
       email
     }

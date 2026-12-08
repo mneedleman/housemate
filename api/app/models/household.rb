@@ -17,8 +17,9 @@
 #  fk_rails_...  (owner_id => users.id)
 #
 class Household < ApplicationRecord
-  # Someone leaving or being removed is no longer responsible for its tasks
-  has_and_belongs_to_many :users, after_remove: :unassign_tasks
+  # Someone leaving or being removed is no longer responsible for its tasks, and their private
+  # tasks there are deleted
+  has_and_belongs_to_many :users, after_remove: :release_tasks
   # Optional only for households that predate owners and had no members to inherit it
   belongs_to :owner, class_name: "User", optional: true
   validates :name, presence: true, length: { maximum: 100 }
@@ -46,8 +47,10 @@ class Household < ApplicationRecord
     leftovers.with_deleted.find_each(&:really_destroy!)
   end
 
-  # One at a time (households have few tasks) so each change is broadcast to members
-  def unassign_tasks(user)
+  # One at a time (households have few tasks) so each change is broadcast to members.
+  # Private tasks go for good, recovery bin included: nobody else could ever see or restore them.
+  def release_tasks(user)
     timeline_items.where(assignee: user).find_each { |item| item.update!(assignee: nil) }
+    timeline_items.with_deleted.where(user:, private: true).find_each(&:really_destroy!)
   end
 end

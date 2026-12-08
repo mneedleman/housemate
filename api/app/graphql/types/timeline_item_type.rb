@@ -10,6 +10,13 @@ module Types
     field :frequency_value, Integer
     field :household, Types::HouseholdType, null: false
     field :assignee, Types::UserType, description: "The household member responsible for it, if anyone"
+    field :private, Boolean, null: false, method: :private?,
+      description: "Only the person who added it can see it"
+    field :added_by_me, Boolean, null: false, description: "Whether you added it; only you can change who sees it"
     field :deleted_at, GraphQL::Types::ISO8601DateTime, description: "When it went to the recovery bin; null unless it's there"
+
+    def added_by_me
+      object.user_id.present? && object.user_id == context[:current_user]&.id
+    end
   end
 end

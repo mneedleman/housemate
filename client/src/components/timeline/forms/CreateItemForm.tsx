@@ -25,6 +25,7 @@ const CreateItemForm = () => {
         lastCompletedAt: fromDateInput(data.lastCompletedAt),
         nextDueAt: fromDateInput(data.nextDueAt),
         assigneeId: data.assigneeId || null,
+        private: !!data.private,
       },
       refetchQueries: ["timelineItems"],
     }).then(() => {
