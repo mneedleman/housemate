@@ -1,0 +1,78 @@
+# Changelog
+
+Features added to Housemate, newest first, by the date they were committed. Dependency updates and
+internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
+
+## 2026-12-07
+
+- **Push notifications.** Turn them on per device in the new Notifications settings (account menu). Every
+  notification in the bell is also pushed to those devices; tapping one opens the relevant page.
+- **Task reminders.** Tasks repeating monthly get a reminder the day before they're due; yearly ones a week
+  before.
+- **Overdue notices** when a task is 1 day and 5 days overdue, each of which can be turned off.
+- Reminders and notices go to the task's assignee, or to everyone in the household when it's unassigned,
+  at the hour each person chooses, in their own time zone.
+- **Send test notification** button in Notifications settings.
+- Tasks can now repeat every N **years**.
+- **Add to Home Screen help** on phones: a header button with steps for iPhone and Android, and one-tap
+  install where Chrome offers it. Can be hidden; the steps stay in the account menu.
+- Maintenance: daily dependency security audit in CI, and a pre-push audit hook.
+
+## 2026-12-04
+
+- **Recovery bin.** Deleted tasks and leftovers are kept for 30 days and can be restored, or deleted for good.
+- **Undo** for completing and deleting, from the confirmation toast.
+- **Notifications** bell, starting with telling a household's owner when a member leaves.
+- **Assign tasks** to a member of the household.
+
+## 2026-12-03
+
+- Mark a leftover **eaten** with a single tick, no confirmation needed.
+- Round "done" tick on tasks that shows the completion landing.
+
+## 2026-12-02
+
+- Fix: editing a task that repeats every 1 day/week/month no longer fails.
+
+## 2026-11-30
+
+- Public **landing page**, link previews and search engine basics (robots.txt, sitemap).
+
+## 2026-11-29
+
+- **Installable app (PWA)**: add it to a phone's Home Screen or install it on a computer; opens instantly.
+- **Account management:** delete your account (handing your households to another member), leave a
+  household, and owners can remove members.
+- **Live updates:** changes made by housemates appear without refreshing.
+- **Edit and delete leftovers.**
+- Households moved into the menu on phones; dynamic colors retuned.
+
+## 2026-11-28
+
+- **Change password**, **email verification**, **password reset**, and "sign out other devices".
+- Security hardening: login throttling, revocable sessions, accounts can't be probed by email.
+- **Next due date** can be set and edited on tasks, with a button to clear dates.
+- **Dynamic item colors** option: shade tasks by how far through their repeat cycle they are.
+- Leftovers and the dashboard follow the households you've selected.
+- Error reporting (Sentry).
+
+## 2026-11-27
+
+- **Household owners** and **email invitations** to join a household.
+- Timeline can show tasks from several households at once.
+- New app layout: sidebar on desktop, tab bar on phones.
+- Automated tests, deploy to production on every push, and weekly database backups.
+
+## 2026-11-25
+
+- Rebuilt as one web app (the separate mobile app was retired), with the whole stack running in Docker.
+
+## Earlier development (2024-05 – 2025-07)
+
+- **2025-07:** Experimental Expo mobile app with login and households (later retired).
+- **2025-06:** Web client moved to Vite and Tailwind; first create-task form.
+- **2025-03:** Docker setup and the first API test suite.
+- **2025-02:** Sign up, and switching between households.
+- **2025-01:** Households page; repeat frequency in days, weeks or months; tracking when a task was last done.
+- **2024-12:** Rails GraphQL API with login; recurring tasks on a timeline, households, leftovers and a dashboard.
+- **2024-05 – 2024-10:** First prototypes (Go/Gin API, then Rails) with a React front end.
