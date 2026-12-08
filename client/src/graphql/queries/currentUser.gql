@@ -7,6 +7,7 @@ query currentUser {
     dynamicItemColors
     notificationHour
     timeZone
+    timeZoneManual
     notifyOverdue1Day
     notifyOverdue5Days
   }

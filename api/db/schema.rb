@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_140100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -144,6 +144,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
     t.string "time_zone"
     t.boolean "notify_overdue_1_day", default: true, null: false
     t.boolean "notify_overdue_5_days", default: true, null: false
+    t.boolean "time_zone_manual", default: false, null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["household_id"], name: "index_users_on_household_id"
   end

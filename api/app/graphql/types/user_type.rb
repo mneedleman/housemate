@@ -11,5 +11,7 @@ module Types
     field :notify_overdue_1_day, Boolean, null: false, description: "Get a notice when a task is 1 day overdue"
     field :notify_overdue_5_days, Boolean, null: false, description: "Get a notice when a task is 5 days overdue"
     field :time_zone, String, description: "IANA time zone for reminders, e.g. America/New_York; null until set (UTC)"
+    field :time_zone_manual, Boolean, null: false,
+      description: "Whether they chose the time zone by hand; otherwise it follows the device they last opened the app on"
   end
 end

@@ -1,24 +1,33 @@
 import { useMutation } from "@apollo/client/react"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { SubscribeToPushDocument, UpdateSettingsDocument } from "src/__generated__/types"
 import { useAuth } from "src/components/auth/authContext"
 import { browserTimeZone, currentPushSubscription } from "src/utils/push"
 
 /**
- * Once signed in: gives the account this device's time zone if it has none yet (reminders go
- * out at the chosen hour there), and re-sends this device's push subscription, if it has one,
- * since browsers occasionally replace them.
+ * Once signed in: keeps the account's time zone (when reminders go out) in step with this
+ * device's, unless they've chosen one by hand, checking again whenever the app comes back to
+ * the front (an installed app can stay open across a flight). Also re-sends this device's push
+ * subscription, if it has one, since browsers occasionally replace them.
  */
 const useNotificationSync = () => {
   const { currentUser } = useAuth()
   const [updateSettings] = useMutation(UpdateSettingsDocument)
   const [subscribe] = useMutation(SubscribeToPushDocument)
   const userId = currentUser?.id
-  const needsTimeZone = !!currentUser && !currentUser.timeZone
+  const [deviceZone, setDeviceZone] = useState(browserTimeZone)
 
   useEffect(() => {
-    if (needsTimeZone) updateSettings({ variables: { timeZone: browserTimeZone() } }).catch(() => {})
-  }, [needsTimeZone, updateSettings])
+    const onVisible = () => document.visibilityState === "visible" && setDeviceZone(browserTimeZone())
+    document.addEventListener("visibilitychange", onVisible)
+    return () => document.removeEventListener("visibilitychange", onVisible)
+  }, [])
+
+  // The server applies it only if they haven't chosen one by hand, so another device's choice wins
+  const outOfStep = !!currentUser && !currentUser.timeZoneManual && currentUser.timeZone !== deviceZone
+  useEffect(() => {
+    if (outOfStep) updateSettings({ variables: { deviceTimeZone: deviceZone } }).catch(() => {})
+  }, [outOfStep, deviceZone, updateSettings])
 
   useEffect(() => {
     if (!userId || typeof Notification === "undefined" || Notification.permission !== "granted") return

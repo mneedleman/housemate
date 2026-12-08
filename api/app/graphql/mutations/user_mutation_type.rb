@@ -54,14 +54,23 @@ module Mutations
         description: "Updates the signed-in user's preferences. Omitted arguments are left unchanged." do
         argument :dynamic_item_colors, GraphQL::Types::Boolean, required: false
         argument :notification_hour, Integer, required: false
-        argument :time_zone, String, required: false
+        argument :time_zone, String, required: false,
+          description: "IANA time zone. Set with timeZoneManual: true when chosen by hand, false to follow the device again."
+        argument :time_zone_manual, GraphQL::Types::Boolean, required: false
+        argument :device_time_zone, String, required: false,
+          description: "The time zone of the device the app is open on: applied unless they've chosen one by hand"
         argument :notify_overdue_1_day, GraphQL::Types::Boolean, required: false
         argument :notify_overdue_5_days, GraphQL::Types::Boolean, required: false
       end
     end
 
-    def update_settings(**settings)
-      current_user.update!(settings.compact)
+    def update_settings(device_time_zone: nil, **settings)
+      settings = settings.compact
+      # Checked here, not by the client, so a device can't undo a choice made on another one
+      if device_time_zone && !settings.key?(:time_zone) && !current_user.time_zone_manual?
+        settings[:time_zone] = device_time_zone
+      end
+      current_user.update!(settings)
       current_user
     rescue ActiveRecord::RecordInvalid => e
       raise GraphQL::ExecutionError, e.record.errors.full_messages.to_sentence

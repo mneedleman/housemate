@@ -27,6 +27,40 @@ RSpec.describe "GraphQL push notifications and reminder settings", type: :reques
         .to eq("notificationHour" => 18, "timeZone" => "Europe/Berlin")
     end
 
+    describe "following the device" do
+      let(:sync) { "mutation($d: String) { updateSettings(deviceTimeZone: $d) { timeZone timeZoneManual } }" }
+      let(:choose) do
+        "mutation($z: String, $m: Boolean) { updateSettings(timeZone: $z, timeZoneManual: $m) { timeZone timeZoneManual } }"
+      end
+
+      it "takes the device's time zone until one is chosen by hand" do
+        expect(gql(sync, { d: "America/New_York" }).dig("data", "updateSettings"))
+          .to eq("timeZone" => "America/New_York", "timeZoneManual" => false)
+        gql(sync, { d: "Europe/London" })
+        expect(user.reload.time_zone).to eq("Europe/London")
+      end
+
+      it "keeps a time zone chosen by hand, whatever devices report" do
+        gql(choose, { z: "Asia/Tokyo", m: true })
+        gql(sync, { d: "America/New_York" })
+
+        expect(user.reload).to have_attributes(time_zone: "Asia/Tokyo", time_zone_manual: true)
+      end
+
+      it "follows the device again once switched back to automatic" do
+        gql(choose, { z: "Asia/Tokyo", m: true })
+        gql(choose, { z: "America/Chicago", m: false })
+        gql(sync, { d: "America/Denver" })
+
+        expect(user.reload).to have_attributes(time_zone: "America/Denver", time_zone_manual: false)
+      end
+
+      it "refuses a time zone it doesn't know" do
+        expect(gql(sync, { d: "Mars/Olympus" })["errors"]).to be_present
+        expect(user.reload.time_zone).to be_nil
+      end
+    end
+
     it "refuses hours and time zones that don't exist" do
       expect(gql(mutation, { h: 24 })["errors"].first["message"]).to match(/Notification hour/)
       expect(gql(mutation, { z: "Mars/Olympus" })["errors"].first["message"]).to match(/time zone/)

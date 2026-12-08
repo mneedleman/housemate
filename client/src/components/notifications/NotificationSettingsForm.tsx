@@ -14,6 +14,7 @@ import {
 import { useAuth } from "../auth/authContext"
 import { descriptionClass, fieldClass, labelClass } from "../forms/fieldStyles"
 import Button from "../ui/Button"
+import TimeZonePicker from "./TimeZonePicker"
 import {
   browserTimeZone,
   currentPushSubscription,
@@ -131,7 +132,6 @@ const NotificationSettingsForm = () => {
   const { currentUser } = useAuth()
   const [updateSettings] = useMutation(UpdateSettingsDocument)
   const deviceZone = browserTimeZone()
-  const zone = currentUser?.timeZone
 
   // Saves as soon as it's changed; the response updates currentUser in the cache
   const save = (variables: UpdateSettingsMutationVariables) =>
@@ -176,18 +176,14 @@ const NotificationSettingsForm = () => {
           </select>
           <ChevronDownIcon className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
         </div>
-        <p className="mt-1.5 text-xs text-muted">
-          Time zone: {zone ?? "UTC"}
-          {zone !== deviceZone && (
-            <>
-              {" · "}
-              <button type="button" className="font-medium text-accent hover:underline" onClick={() => save({ timeZone: deviceZone })}>
-                Use {deviceZone}
-              </button>
-            </>
-          )}
-        </p>
       </div>
+
+      <TimeZonePicker
+        value={currentUser?.timeZone}
+        manual={!!currentUser?.timeZoneManual}
+        deviceZone={deviceZone}
+        onChoose={(timeZone, timeZoneManual) => save({ timeZone, timeZoneManual })}
+      />
 
       <PushToggle />
 

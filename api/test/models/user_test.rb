@@ -13,6 +13,7 @@
 #  notify_overdue_5_days :boolean          default(TRUE), not null
 #  password_digest       :string           not null
 #  time_zone             :string
+#  time_zone_manual      :boolean          default(FALSE), not null
 #  tokens                :json
 #  created_at            :datetime         not null
 #  updated_at            :datetime         not null

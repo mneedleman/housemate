@@ -8,6 +8,9 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 - **Private tasks.** When adding or editing a task, choose "Only me" under "Who can see it" so only you
   can see it, not even the household's owner. New tasks are shared by default, and private tasks can't
   be assigned. Leaving a household (or deleting your account) deletes your private tasks there.
+- **Time zones follow your device.** Reminders keep to your local time when you move or travel, unless you
+  pick a time zone by hand from the new searchable list in Notifications settings.
+- Fix: existing accounts without a time zone were treated as UTC, so 9am reminders arrived at 1am Pacific.
 
 ## 2026-12-07
 

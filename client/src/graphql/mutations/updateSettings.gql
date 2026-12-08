@@ -2,6 +2,8 @@ mutation updateSettings(
 	$dynamicItemColors: Boolean
 	$notificationHour: Int
 	$timeZone: String
+	$timeZoneManual: Boolean
+	$deviceTimeZone: String
 	$notifyOverdue1Day: Boolean
 	$notifyOverdue5Days: Boolean
 ) {
@@ -9,6 +11,8 @@ mutation updateSettings(
 		dynamicItemColors: $dynamicItemColors
 		notificationHour: $notificationHour
 		timeZone: $timeZone
+		timeZoneManual: $timeZoneManual
+		deviceTimeZone: $deviceTimeZone
 		notifyOverdue1Day: $notifyOverdue1Day
 		notifyOverdue5Days: $notifyOverdue5Days
 	) {
@@ -16,6 +20,7 @@ mutation updateSettings(
 		dynamicItemColors
 		notificationHour
 		timeZone
+		timeZoneManual
 		notifyOverdue1Day
 		notifyOverdue5Days
 	}
