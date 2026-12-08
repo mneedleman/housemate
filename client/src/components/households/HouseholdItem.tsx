@@ -1,8 +1,8 @@
 import { useMutation } from "@apollo/client/react"
-import { CheckIcon, ChevronDownIcon, Cross2Icon, ExitIcon, TrashIcon } from "@radix-ui/react-icons"
+import { BellIcon, CheckIcon, ChevronDownIcon, Cross2Icon, ExitIcon, TrashIcon } from "@radix-ui/react-icons"
 import { useState } from "react"
 import { toast } from "react-toastify"
-import { SetHouseholdDocument } from "src/__generated__/types"
+import { SetHouseholdDocument, SetHouseholdRemindersMutedDocument } from "src/__generated__/types"
 import { cn } from "src/utils/cn"
 import useToggle from "../../hooks/useToggle"
 import { useAuth } from "../auth/authContext"
@@ -29,9 +29,11 @@ type Props = {
   pendingInvitations?: PendingInvitation[] | null
   /** Yours here; deleted if you leave */
   myPrivateTaskCount: number
+  /** Yours: no reminders or overdue notices for it */
+  remindersMuted: boolean
 }
 
-const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitations, myPrivateTaskCount }: Props) => {
+const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitations, myPrivateTaskCount, remindersMuted }: Props) => {
   const [showMembers, toggleShowMembers] = useToggle()
   const [deleteOpen, toggleDelete, setDeleteOpen] = useToggle()
   const [leaveOpen, toggleLeave, setLeaveOpen] = useToggle()
@@ -44,7 +46,17 @@ const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitation
     refetchQueries: ["currentUser", "timelineItems"],
   })
 
+  // The response carries remindersMuted, so the cache (and Notifications settings) update with it
+  const [setMuted, { loading: muting }] = useMutation(SetHouseholdRemindersMutedDocument)
+
   const members = users ?? []
+
+  const toggleMuted = () =>
+    setMuted({ variables: { id, muted: !remindersMuted } })
+      .then(() =>
+        toast.success(remindersMuted ? `Reminders are back on for ${name}` : `You won't get reminders for ${name}`)
+      )
+      .catch(() => toast.error("Couldn't change reminders for this household"))
 
   const switchHere = () =>
     setHousehold()
@@ -63,6 +75,7 @@ const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitation
           <div className="flex items-center gap-2">
             <h3 className="truncate text-[15px] font-medium">{name}</h3>
             {isCurrent && <Badge tone="accent" icon={<CheckIcon className="h-3 w-3" />}>Current</Badge>}
+            {remindersMuted && <Badge>Muted</Badge>}
           </div>
           <p className="mt-0.5 text-sm text-muted">
             {members.length} {members.length === 1 ? "member" : "members"}
@@ -104,6 +117,20 @@ const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitation
             })}
           </ul>
           {isOwner && <HouseholdInvites householdId={id} pending={pendingInvitations ?? []} />}
+          <div className="flex items-center gap-3 border-t border-line px-4 py-3">
+            <BellIcon className="h-4 w-4 shrink-0 text-muted" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">Your reminders</p>
+              <p className="text-xs text-muted">
+                {remindersMuted
+                  ? "Muted: no reminders or overdue notices for tasks here"
+                  : "Reminders and overdue notices for tasks here"}
+              </p>
+            </div>
+            <Button variant="secondary" size="sm" loading={muting} onClick={toggleMuted}>
+              {remindersMuted ? "Unmute" : "Mute"}
+            </Button>
+          </div>
           <div className="flex flex-col gap-2 border-t border-line p-4 sm:flex-row">
             {!isCurrent && (
               <Button variant="secondary" size="sm" block loading={loading} onClick={switchHere}>

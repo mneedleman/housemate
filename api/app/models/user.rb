@@ -56,6 +56,7 @@ class User < ApplicationRecord
   end
 
   has_and_belongs_to_many :households
+  has_many :household_memberships
   belongs_to :household, optional: true
   # What someone added stays with the household after their account is deleted
   # (Recovery bins included, so nothing deleted is left pointing at them)
@@ -106,9 +107,12 @@ class User < ApplicationRecord
     TimelineItem.where(household_id: households.select(:id)).visible_to(self)
   end
 
-  # Tasks they're to hear about: their own, and ones nobody's been given
+  # Tasks they're to hear about: their own, and ones nobody's been given, in households they
+  # haven't muted
   def remindable_timeline_items
-    household_timeline_items.where(assignee_id: [ nil, id ])
+    household_timeline_items
+      .where(assignee_id: [ nil, id ])
+      .where.not(household_id: household_memberships.where(reminders_muted: true).select(:household_id))
   end
 
   # Their time zone for reminders; UTC until the app has reported one

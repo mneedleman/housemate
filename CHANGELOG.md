@@ -5,6 +5,9 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-08
 
+- **Mute a household's reminders.** Choose which households you get reminders and overdue notices for,
+  in Notifications settings or with Mute on a household's row on the Households page. Muted households
+  show a "Muted" badge. It's per person, so the rest of the household still hears about its tasks.
 - **Private tasks.** When adding or editing a task, choose "Only me" under "Who can see it" so only you
   can see it, not even the household's owner. New tasks are shared by default, and private tasks can't
   be assigned. Leaving a household (or deleting your account) deletes your private tasks there.

@@ -2,9 +2,6 @@
 
 Features that have been planned but not built yet. Remove an entry once it ships.
 
-- **Mute a household's reminders.** Let a user choose which households they get reminders and overdue
-  notices for: a list of households in Notifications settings, plus a mute toggle on each household's
-  row on the Households page.
 - **Reminders opt-in prompt.** Once someone has about three tasks, show a dismissible card on the
   timeline ("Get a heads-up for what's due?") that turns on push notifications in one tap. Once
   dismissed, never show it again. Most people won't go looking in settings.

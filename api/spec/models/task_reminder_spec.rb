@@ -154,6 +154,25 @@ RSpec.describe TaskReminder do
       expect(housemate.notifications.count).to eq(1)
     end
 
+    it "leaves out households they've muted" do
+      due(-1)
+      me.household_memberships.where(household: home).update_all(reminders_muted: true)
+
+      described_class.send_due!
+      expect(me.notifications.count).to eq(0)
+      expect(housemate.notifications.count).to eq(1)
+    end
+
+    it "catches up once a household is unmuted, like other settings" do
+      due(-1)
+      me.household_memberships.where(household: home).update_all(reminders_muted: true)
+      described_class.send_due!
+
+      me.household_memberships.where(household: home).update_all(reminders_muted: false)
+      described_class.send_due!
+      expect(me.notifications.count).to eq(1)
+    end
+
     it "leaves out other households" do
       create(:timeline_item, household: create(:household), next_due_at: 1.day.ago, frequency_value: 1)
 

@@ -11,6 +11,12 @@ module Mutations
         argument :id, GraphQL::Types::ID, required: true
       end
 
+      authed_field :set_household_reminders_muted, Types::HouseholdType,
+        description: "Turns the current user's reminders and overdue notices for one household off (muted) or on" do
+        argument :id, GraphQL::Types::ID, required: true
+        argument :muted, GraphQL::Types::Boolean, required: true
+      end
+
       authed_field :create_household, Types::HouseholdType do
         argument :name, String, required: true
         argument :make_current, GraphQL::Types::Boolean, required: false, default_value: false,
@@ -51,6 +57,12 @@ module Mutations
 
       current_user.update(household: household)
 
+      household
+    end
+
+    def set_household_reminders_muted(id:, muted:)
+      household = current_user.households.find(id)
+      current_user.household_memberships.where(household:).update_all(reminders_muted: muted)
       household
     end
 

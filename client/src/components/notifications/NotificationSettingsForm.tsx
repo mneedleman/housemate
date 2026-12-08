@@ -4,7 +4,9 @@ import { ChevronDownIcon } from "@radix-ui/react-icons"
 import { useEffect, useState } from "react"
 import { toast } from "react-toastify"
 import {
+  HouseholdsDocument,
   SendTestNotificationDocument,
+  SetHouseholdRemindersMutedDocument,
   type UpdateSettingsMutationVariables,
   SubscribeToPushDocument,
   UnsubscribeFromPushDocument,
@@ -36,6 +38,44 @@ const OVERDUE_NOTICES = [
 
 const errorMessage = (error: unknown, fallback: string) =>
   CombinedGraphQLErrors.is(error) || error instanceof PushUnavailable ? error.message : fallback
+
+/**
+ * Which households reminders and overdue notices come from. Hidden with only one household:
+ * there, the overdue checkboxes and push toggle say more clearly what turning it off would do.
+ */
+const HouseholdReminders = () => {
+  const { data } = useQuery(HouseholdsDocument)
+  const [setMuted] = useMutation(SetHouseholdRemindersMutedDocument)
+  const households = data?.households ?? []
+
+  if (households.length < 2) return null
+
+  // The response carries the household's id, so the cache (and the Households page) update with it
+  const save = (id: string, muted: boolean) =>
+    setMuted({ variables: { id, muted } })
+      .then(() => toast.success("Saved"))
+      .catch((error) => toast.error(errorMessage(error, "Couldn't save that setting")))
+
+  return (
+    <fieldset>
+      <legend className={labelClass}>Households</legend>
+      <span className={descriptionClass}>Get reminders and overdue notices for tasks in:</span>
+      <div className="flex flex-col gap-2">
+        {households.map(({ id, name, remindersMuted }) => (
+          <label key={id} className="flex items-center gap-2.5 text-sm">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-accent"
+              checked={!remindersMuted}
+              onChange={(e) => save(id, !e.target.checked)}
+            />
+            <span className="truncate">{name}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
 
 /** Whether this device gets push notifications, and turning them on or off */
 const PushToggle = () => {
@@ -145,6 +185,8 @@ const NotificationSettingsForm = () => {
         You'll be reminded about tasks assigned to you or to nobody: monthly ones the day before they're due,
         and yearly ones a week before.
       </p>
+
+      <HouseholdReminders />
 
       <fieldset>
         <legend className={labelClass}>Overdue notices</legend>

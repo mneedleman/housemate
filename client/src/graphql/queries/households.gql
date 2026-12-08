@@ -5,6 +5,8 @@ query households {
     isOwner
     # Deleted if you leave
     myPrivateTaskCount
+    # Yours: no reminders or overdue notices for it
+    remindersMuted
     owner {
       email
     }
