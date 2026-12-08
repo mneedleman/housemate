@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Runs the same dependency audits as CI before a push, so a newly published advisory is found
+# here instead of failing the deploy. Enable once per clone:  git config core.hooksPath .githooks
+# Skip in an emergency with:  git push --no-verify
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)"
+status=0
+
+echo "pre-push: auditing gems..."
+if command -v bundle-audit >/dev/null; then
+  (cd api && bundle-audit check --update --quiet) || status=1
+else
+  echo "pre-push: bundle-audit not installed (gem install bundler-audit); skipping gems" >&2
+fi
+
+echo "pre-push: auditing npm packages..."
+(cd client && npm audit --audit-level=moderate >/tmp/housemate-npm-audit.log 2>&1) || {
+  cat /tmp/housemate-npm-audit.log >&2
+  status=1
+}
+
+if [ "$status" -ne 0 ]; then
+  echo >&2
+  echo "pre-push: known-vulnerable dependencies found (above). Update them, or push with --no-verify." >&2
+fi
+exit $status
