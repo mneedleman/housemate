@@ -54,7 +54,7 @@
   },
   "overrides": {
     "graphql-config": {
-      "minimatch": "^11.0.9"
+      "minimatch": "^11.0.11"
     },
     "workbox-build": {
       "glob": "^14.0.6"
