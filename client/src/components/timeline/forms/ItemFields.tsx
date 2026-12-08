@@ -10,7 +10,8 @@ import { useMinDate } from "src/utils/dateUtils";
 export const UNIT_OPTIONS: FormSelectOption<FieldValues>[] = [
   { value: "days", label: "Day(s)" },
   { value: "weeks", label: "Week(s)" },
-  { value: "months", label: "Month(s)" }
+  { value: "months", label: "Month(s)" },
+  { value: "years", label: "Year(s)" }
 ]
 
 type Props = {

@@ -53,12 +53,16 @@ module Mutations
       authed_field :update_settings, Types::UserType, null: true,
         description: "Updates the signed-in user's preferences. Omitted arguments are left unchanged." do
         argument :dynamic_item_colors, GraphQL::Types::Boolean, required: false
+        argument :notification_hour, Integer, required: false
+        argument :time_zone, String, required: false
       end
     end
 
     def update_settings(**settings)
       current_user.update!(settings.compact)
       current_user
+    rescue ActiveRecord::RecordInvalid => e
+      raise GraphQL::ExecutionError, e.record.errors.full_messages.to_sentence
     end
 
     # Wrong current passwords count toward the same per-IP limit as failed logins, so a

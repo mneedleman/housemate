@@ -122,6 +122,13 @@ Push to `master`. The first deploy builds every image on the server, which takes
   daily at 04:00 (`purge-recovery-bin.sh`, logged to `/opt/housemate/recovery-bin.log`). On a server set up before this
   existed, rerun `sudo bash setup-server.sh YOUR_DOMAIN` to install it (the script is safe to rerun). Run it by hand with
   `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails recovery_bin:purge`.
+- **Reminders and push notifications:** an hourly cron job (`send-reminders.sh`, logged to
+  `/opt/housemate/reminders.log`) sends task reminders and overdue notices, each at the hour its recipient chose. On a
+  server set up before this existed, rerun `sudo bash setup-server.sh YOUR_DOMAIN` to install it. For them to also arrive
+  as push notifications, generate a key pair once and add both lines to `/opt/housemate/.env`, then redeploy:
+  `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails web_push:generate_keys`.
+  Keep the keys: changing them stops push on every device until each turns it back on. On iPhones, push only works once
+  Housemate is added to the Home Screen.
 - **Failed deploy:** the workflow fails and GitHub emails you. If the new API container won't start,
   fix the problem and push again, or revert the bad commit and push.
 - **Email problems:** emails send in the background, so a failure shows up in the API logs rather than in the app:

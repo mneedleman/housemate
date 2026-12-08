@@ -4,6 +4,7 @@
 #   MAIL_FROM, SMTP_USERNAME, SMTP_PASSWORD (Amazon SES; see deploy/README.md)
 # Optional: SENTRY_AUTH_TOKEN (uploads source maps so browser stack traces in Sentry are readable)
 # Optional: SENTRY_AUTH_TOKEN (readable browser stack traces in Sentry)
+# Optional: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (push notifications; see deploy/README.md)
 
 services:
   db:
@@ -46,6 +47,10 @@ services:
       SENTRY_DSN: ${SENTRY_DSN-https://5356b6c1015407b1dc8809e9c4319390@o4512510913019904.ingest.us.sentry.io/4512510924619776}
       # The deploy sets this to the commit SHA
       SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+      # Push notifications; without these they show in the app only. VAPID_SUBJECT defaults to APP_URL.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
     # The entrypoint runs db:prepare (create + migrate) before starting the server
     depends_on:
       db:

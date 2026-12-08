@@ -8,5 +8,7 @@ module Types
     value "week", value: "weeks"
     value "months"
     value "month", value: "months"
+    value "years"
+    value "year", value: "years"
   end
 end

@@ -1,6 +1,8 @@
-mutation updateSettings($dynamicItemColors: Boolean) {
-	updateSettings(dynamicItemColors: $dynamicItemColors) {
+mutation updateSettings($dynamicItemColors: Boolean, $notificationHour: Int, $timeZone: String) {
+	updateSettings(dynamicItemColors: $dynamicItemColors, notificationHour: $notificationHour, timeZone: $timeZone) {
 		id
 		dynamicItemColors
+		notificationHour
+		timeZone
 	}
 }

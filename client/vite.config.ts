@@ -90,6 +90,8 @@ export default defineConfig({
         // live updates always go to the network.
         navigateFallbackDenylist: [/^\/$/, /^\/graphql/, /^\/cable/, /^\/up$/],
         cleanupOutdatedCaches: true,
+        // Shows push notifications and opens the app when one is tapped
+        importScripts: ["push-sw.js"],
       },
     }),
     // Must stay last

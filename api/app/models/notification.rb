@@ -28,7 +28,7 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class Notification < ApplicationRecord
-  KINDS = %w[member_left].freeze
+  KINDS = %w[member_left task_due_soon task_overdue].freeze
 
   belongs_to :user
   # Cleared when they're deleted (params keeps their names)
@@ -42,6 +42,8 @@ class Notification < ApplicationRecord
 
   # Every device the recipient has open refreshes its bell, including on reads and deletions
   after_commit { UserChannel.notifications_changed(user) }
+  # And phones and browsers with push turned on get it too
+  after_create_commit { PushNotificationJob.perform_later(self) }
 
   # Tells the household's owner that someone left. Their tasks there have already been
   # unassigned by the time it's read, so the count is taken beforehand.
@@ -57,7 +59,25 @@ class Notification < ApplicationRecord
     )
   end
 
+  # A reminder that a task is coming up (days > 0) or overdue (days < 0). See TaskReminder.
+  def self.task_reminder!(user:, item:, days:)
+    create!(
+      user:, household: item.household, kind: days.negative? ? "task_overdue" : "task_due_soon",
+      params: { task_title: item.title, household_name: item.household.name, timeline_item_id: item.id, days: }
+    )
+  end
+
   def read? = read_at.present?
+
+  # What a push notification shows: a title, the message, and the page tapping it opens
+  def push_payload
+    title, url = case kind
+    when "task_due_soon" then [ "Coming up", "/timeline" ]
+    when "task_overdue" then [ "Overdue", "/timeline" ]
+    else [ "Housemate", "/households" ]
+    end
+    { title:, body: message, url:, tag: "notification-#{id}" }
+  end
 
   def message
     case kind
@@ -67,6 +87,18 @@ class Notification < ApplicationRecord
       count = params["unassigned_tasks"].to_i
       parts << "Their #{count == 1 ? 'task there was' : "#{count} tasks there were"} unassigned." if count.positive?
       parts.join(" ")
+    when "task_due_soon"
+      days = params["days"].to_i
+      "#{task_name} is due #{days == 1 ? 'tomorrow' : "in #{days} days"}."
+    when "task_overdue"
+      days = -params["days"].to_i
+      "#{task_name} is #{days} #{'day'.pluralize(days)} overdue."
     end
+  end
+
+  private
+
+  def task_name
+    "\u201C#{params['task_title']}\u201D in #{params['household_name']}"
   end
 end

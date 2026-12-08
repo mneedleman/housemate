@@ -48,6 +48,9 @@ class TimelineItem < ApplicationRecord
   validates :title, presence: true, length: { maximum: 200 }
   validates :body, length: { maximum: 5000 }
 
+  # Which reminders went out; deleted with it (by the database, so also on purge)
+  has_many :task_reminders, dependent: nil
+
   # Kept while it's in the recovery bin (a soft delete runs dependent: :destroy, so that's not
   # used here); deleted only with the item itself, for good
   has_many :timeline_item_instances
@@ -56,8 +59,16 @@ class TimelineItem < ApplicationRecord
   enum :frequency_unit, [
     :days,
     :weeks,
-    :months
+    :months,
+    :years
   ]
+
+  # Repeating this rarely, it's easy to forget: those due soon get a heads-up this many days ahead
+  REMINDER_LEAD_DAYS = { "months" => 1, "years" => 7 }.freeze
+
+  def reminder_lead_days
+    REMINDER_LEAD_DAYS[frequency_unit] if frequency_value.present?
+  end
 
   def frequency_unit_formatted
     return "" if frequency_value.blank?

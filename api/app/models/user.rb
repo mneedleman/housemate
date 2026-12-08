@@ -9,7 +9,9 @@ require "bcrypt"
 #  email               :string           not null
 #  email_verified_at   :datetime
 #  name                :string
+#  notification_hour   :integer          default(9), not null
 #  password_digest     :string           not null
+#  time_zone           :string
 #  tokens              :json
 #  created_at          :datetime         not null
 #  updated_at          :datetime         not null
@@ -33,6 +35,11 @@ class User < ApplicationRecord
   normalizes :email, with: ->(email) { email.strip.downcase }
   validates :email, presence: true, uniqueness: true, length: { maximum: 254 }, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :name, length: { maximum: 100 }
+  # When reminders and overdue notices arrive: this hour of the day, in their own time zone
+  validates :notification_hour, inclusion: { in: 0..23 }
+  # IANA names, as browsers report them (Intl.DateTimeFormat().resolvedOptions().timeZone)
+  validates :time_zone, inclusion: { in: ->(_) { TZInfo::Timezone.all_identifiers }, message: "isn't a time zone we know" },
+    allow_nil: true
 
   # Emailed links. Each stops working once used: verifying sets email_verified_at, and
   # resetting changes the password's salt (which also signs out every session).
@@ -57,6 +64,9 @@ class User < ApplicationRecord
   has_many :notifications, dependent: :delete_all
   has_many :caused_notifications, class_name: "Notification", foreign_key: :actor_id,
     inverse_of: :actor, dependent: :nullify
+  # Devices that get push notifications; reminders already sent, so none goes out twice
+  has_many :push_subscriptions, dependent: :delete_all
+  has_many :task_reminders, dependent: :delete_all
   has_many :owned_households, class_name: "Household", foreign_key: :owner_id, inverse_of: :owner
   # Invitations they sent stop working; ones they accepted keep their record without them
   has_many :sent_invitations, class_name: "Invitation", foreign_key: :inviter_id, inverse_of: :inviter, dependent: :destroy
@@ -89,6 +99,16 @@ class User < ApplicationRecord
   # Tasks and leftovers are shared: anyone in a household can see, edit, complete or delete them
   def household_timeline_items
     TimelineItem.where(household_id: households.select(:id))
+  end
+
+  # Tasks they're to hear about: their own, and ones nobody's been given
+  def remindable_timeline_items
+    household_timeline_items.where(assignee_id: [ nil, id ])
+  end
+
+  # Their time zone for reminders; UTC until the app has reported one
+  def reminder_time_zone
+    (time_zone && ActiveSupport::TimeZone[time_zone]) || ActiveSupport::TimeZone["UTC"]
   end
 
   def household_leftovers

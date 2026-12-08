@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_120200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -77,6 +77,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
     t.index ["user_id"], name: "index_notifications_on_user_id"
   end
 
+  create_table "push_subscriptions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "endpoint", null: false
+    t.string "p256dh", null: false
+    t.string "auth", null: false
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["endpoint"], name: "index_push_subscriptions_on_endpoint", unique: true
+    t.index ["user_id"], name: "index_push_subscriptions_on_user_id"
+  end
+
+  create_table "task_reminders", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "timeline_item_id", null: false
+    t.string "stage", null: false
+    t.datetime "due_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["timeline_item_id"], name: "index_task_reminders_on_timeline_item_id"
+    t.index ["user_id", "timeline_item_id", "stage", "due_at"], name: "index_task_reminders_once_per_due_date", unique: true
+  end
+
   create_table "timeline_item_instances", force: :cascade do |t|
     t.bigint "timeline_item_id", null: false
     t.datetime "completed_at"
@@ -117,6 +139,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
     t.datetime "email_verified_at"
     t.integer "auth_version", default: 0, null: false
     t.boolean "dynamic_item_colors", default: false, null: false
+    t.integer "notification_hour", default: 9, null: false
+    t.string "time_zone"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["household_id"], name: "index_users_on_household_id"
   end
@@ -130,6 +154,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
   add_foreign_key "notifications", "households"
   add_foreign_key "notifications", "users"
   add_foreign_key "notifications", "users", column: "actor_id"
+  add_foreign_key "push_subscriptions", "users", on_delete: :cascade
+  add_foreign_key "task_reminders", "timeline_items", on_delete: :cascade
+  add_foreign_key "task_reminders", "users", on_delete: :cascade
   add_foreign_key "timeline_item_instances", "timeline_items"
   add_foreign_key "timeline_items", "households"
   add_foreign_key "timeline_items", "users"

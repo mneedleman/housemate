@@ -40,6 +40,7 @@ const intervalBefore = (date: Date, { frequencyValue, frequencyUnit }: Pick<Time
   if (frequencyUnit.startsWith("day")) before.setDate(before.getDate() - frequencyValue)
   else if (frequencyUnit.startsWith("week")) before.setDate(before.getDate() - 7 * frequencyValue)
   else if (frequencyUnit.startsWith("month")) before.setMonth(before.getMonth() - frequencyValue)
+  else if (frequencyUnit.startsWith("year")) before.setFullYear(before.getFullYear() - frequencyValue)
   else return null
   return before
 }

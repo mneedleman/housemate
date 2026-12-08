@@ -44,6 +44,6 @@
 
 	# The installable app's entry points: always check for a new version, so a deploy reaches
 	# installed apps on their next launch
-	@app_shell path / /index.html /landing.html /landing-redirect.js /robots.txt /sitemap.xml /sw.js /registerSW.js /manifest.webmanifest /workbox-*.js
+	@app_shell path / /index.html /landing.html /landing-redirect.js /robots.txt /sitemap.xml /sw.js /push-sw.js /registerSW.js /manifest.webmanifest /workbox-*.js
 	header @app_shell Cache-Control "no-cache"
 }

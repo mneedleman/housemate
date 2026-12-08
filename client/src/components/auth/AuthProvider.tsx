@@ -5,6 +5,7 @@ import { type PropsWithChildren, useEffect, useState, useMemo } from "react";
 import { type To, useNavigate } from "react-router";
 import { toast } from "react-toastify";
 import { CurrentUserDocument, LoginDocument, SignupDocument } from "src/__generated__/types";
+import { currentPushSubscription } from "src/utils/push";
 import { AuthContext, type Login, type Signup } from "./authContext";
 
 const TOKEN_KEY = "housemate-bearer"
@@ -70,6 +71,9 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
     })
 
   const logout = (to: To = "/login") => {
+    // This device stops getting their notifications. The server drops it the next time it tries
+    // to send there, and whoever signs in next can turn push back on for themselves.
+    currentPushSubscription().then((subscription) => subscription?.unsubscribe()).catch(() => {})
     localStorage.removeItem(TOKEN_KEY)
     setToken(null)
     // Drop the previous user's cached data so it can't flash for the next one

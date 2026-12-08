@@ -5,5 +5,7 @@ query currentUser {
     name
     householdId
     dynamicItemColors
+    notificationHour
+    timeZone
   }
 }
