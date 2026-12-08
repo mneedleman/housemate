@@ -55,6 +55,22 @@ module Mutations
         argument :next_due_at, GraphQL::Types::ISO8601DateTime, required: :nullable,
           description: "Its nextDueAt before that completion"
       end
+
+      authed_field :snooze_timeline_item, Types::TimelineItemType, null: false,
+        description: "Put off an item until a later date without marking it done. Any member of the item's household can do this." do
+        argument :id, GraphQL::Types::ID
+        argument :snoozed_until, GraphQL::Types::ISO8601DateTime,
+          description: "Its new due date: after it's due now, in the future, and at most a year away"
+      end
+
+      authed_field :undo_snooze_timeline_item, Types::TimelineItemType, null: false,
+        description: "Take back a snooze, putting back the due date it had. Refused if its due date has changed since." do
+        argument :id, GraphQL::Types::ID
+        argument :snoozed_until, GraphQL::Types::ISO8601DateTime,
+          description: "The snooze to take back: the nextDueAt snoozeTimelineItem returned"
+        argument :next_due_at, GraphQL::Types::ISO8601DateTime,
+          description: "Its nextDueAt before that snooze"
+      end
     end
 
     def create_timeline_item(**item_args)
@@ -88,6 +104,22 @@ module Mutations
       item.undo_complete!(**dates)
       item
     rescue TimelineItem::CompletedSince => e
+      raise GraphQL::ExecutionError, e.message
+    end
+
+    def snooze_timeline_item(id:, snoozed_until:)
+      item = current_user.household_timeline_items.find(id)
+      item.snooze!(to: snoozed_until)
+      item
+    rescue TimelineItem::CannotSnooze => e
+      raise GraphQL::ExecutionError, e.message
+    end
+
+    def undo_snooze_timeline_item(id:, snoozed_until:, next_due_at:)
+      item = current_user.household_timeline_items.find(id)
+      item.undo_snooze!(snoozed_until:, next_due_at:)
+      item
+    rescue TimelineItem::ChangedSince => e
       raise GraphQL::ExecutionError, e.message
     end
   end

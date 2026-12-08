@@ -33,12 +33,8 @@ Features that have been planned but not built yet. Remove an entry once it ships
   (an ordered list of members) so completing the task passes it to the next person. When someone
   leaves the household, take them out of the rotation. Put the setting in the task's menu or behind
   the "Assigned to" field rather than as more fields on the create/edit form.
-- **Snooze a task.** Push a task's due date back (e.g. a day, or to the weekend) without marking it
-  done, so the next due date still counts from the last time it was actually done. Snoozing changes
-  `next_due_at`, so reminders follow the new date automatically (`task_reminders` is keyed by due
-  date). Make it a quick action on the task (menu or swipe), not a form field. Consider also "skip
-  this time", which moves the task to the following interval and records it as skipped
-  (`timeline_item_instances.skipped_at` already exists).
+- **Skip a task this time.** Like snoozing, but moves the task to its following interval and
+  records it as skipped (`timeline_item_instances.skipped_at` already exists).
 - **One-off tasks.** Every task has to repeat: the form requires a frequency, although the API
   doesn't. Allow tasks without a frequency that disappear from the timeline once they're done
   (keep them in the history), instead of staying around as "No repeat set". This could be a
@@ -50,3 +46,9 @@ Features that have been planned but not built yet. Remove an entry once it ships
   completion should be dropped, as `undo_complete!` already does when someone else has completed it
   since), and edits to a task someone else has edited or deleted in the meantime. Show which
   changes haven't been sent yet.
+
+# Open questions
+
+- **Should snoozing an overdue task notify anyone?** Snoozing a task someone's late on quietly
+  moves its due date, and its assignee isn't told. Decide whether the assignee (or the household)
+  should get a notification when someone else snoozes an overdue task.

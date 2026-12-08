@@ -84,6 +84,18 @@ RSpec.describe TaskReminder do
       expect(me.notifications.count).to eq(2)
     end
 
+    it "follows a snoozed task to its new due date" do
+      item = due(-1)
+      described_class.send_due!
+
+      item.snooze!(to: 1.day.from_now)
+      expect(described_class.send_due!).to eq(0)
+
+      travel 2.days
+      described_class.send_due!
+      expect(me.notifications.count).to eq(2)
+    end
+
     it "can be turned off for each stage" do
       due(-1, title: "One")
       due(-5, title: "Five")

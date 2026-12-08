@@ -1,6 +1,6 @@
 import { useApolloClient, useMutation } from "@apollo/client/react"
 import { useState } from "react"
-import { CheckIcon, ChevronDownIcon, ClockIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TrashIcon } from '@radix-ui/react-icons'
+import { CheckIcon, ChevronDownIcon, ClockIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TimerIcon, TrashIcon } from '@radix-ui/react-icons'
 import { toast } from 'react-toastify'
 import { CompleteTimelineItemDocument, type TimelineItemFragment, UndoCompleteTimelineItemDocument } from 'src/__generated__/types'
 import { cn } from 'src/utils/cn'
@@ -15,6 +15,7 @@ import CheckButton from '../ui/CheckButton'
 import { toastWithUndo } from 'src/utils/toastWithUndo'
 import DeleteItemForm from './forms/DeleteItemForm'
 import EditItemForm from './forms/EditItemForm'
+import SnoozeItemForm from './forms/SnoozeItemForm'
 import { dueLabel, frequencyLabel, statusIntensity, statusOf, statusShade, type TimelineStatus } from './timelineUtils'
 
 export type ItemProps = TimelineItemFragment & {
@@ -44,6 +45,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const [showDetails, toggleShowDetails] = useToggle()
   const [trashOpen, toggleTrash, setTrashOpen] = useToggle()
   const [editOpen, toggleEdit, setEditOpen] = useToggle()
+  const [snoozeOpen, toggleSnooze, setSnoozeOpen] = useToggle()
 
   const status = statusOf(item)
   const frequency = frequencyLabel(item)
@@ -92,6 +94,8 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
 
   const options: Option[] = [
     { label: "Mark done", icon: <CheckIcon />, onSelect: markDone },
+    // Only a task with a due date has one to put off
+    ...(item.nextDueAt ? [{ label: "Snooze", icon: <TimerIcon />, onSelect: toggleSnooze }] : []),
     { label: "Edit", icon: <Pencil1Icon />, onSelect: toggleEdit },
     { label: "Delete", icon: <TrashIcon />, onSelect: toggleTrash, tone: "danger" }
   ]
@@ -154,6 +158,9 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
       </Modal>
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit task">
         <EditItemForm id={id} />
+      </Modal>
+      <Modal open={snoozeOpen} onClose={() => setSnoozeOpen(false)} title="Snooze task">
+        <SnoozeItemForm id={id} title={title} nextDueAt={item.nextDueAt} assignee={assignee} />
       </Modal>
     </Card>
   )
