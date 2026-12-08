@@ -34,6 +34,24 @@ RSpec.describe "GraphQL push notifications and reminder settings", type: :reques
     end
   end
 
+  describe "overdue notice settings" do
+    let(:mutation) do
+      "mutation($a: Boolean, $b: Boolean) { updateSettings(notifyOverdue1Day: $a, notifyOverdue5Days: $b) { notifyOverdue1Day notifyOverdue5Days } }"
+    end
+
+    it "are both on by default" do
+      expect(gql("{ currentUser { notifyOverdue1Day notifyOverdue5Days } }").dig("data", "currentUser"))
+        .to eq("notifyOverdue1Day" => true, "notifyOverdue5Days" => true)
+    end
+
+    it "turn off separately" do
+      expect(gql(mutation, { a: false }).dig("data", "updateSettings"))
+        .to eq("notifyOverdue1Day" => false, "notifyOverdue5Days" => true)
+      expect(gql(mutation, { b: false }).dig("data", "updateSettings"))
+        .to eq("notifyOverdue1Day" => false, "notifyOverdue5Days" => false)
+    end
+  end
+
   describe "subscribing a device" do
     it "saves it, and unsubscribing removes it" do
       expect(subscribe.dig("data", "subscribeToPush")).to be(true)

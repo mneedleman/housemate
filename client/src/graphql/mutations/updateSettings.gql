@@ -1,8 +1,22 @@
-mutation updateSettings($dynamicItemColors: Boolean, $notificationHour: Int, $timeZone: String) {
-	updateSettings(dynamicItemColors: $dynamicItemColors, notificationHour: $notificationHour, timeZone: $timeZone) {
+mutation updateSettings(
+	$dynamicItemColors: Boolean
+	$notificationHour: Int
+	$timeZone: String
+	$notifyOverdue1Day: Boolean
+	$notifyOverdue5Days: Boolean
+) {
+	updateSettings(
+		dynamicItemColors: $dynamicItemColors
+		notificationHour: $notificationHour
+		timeZone: $timeZone
+		notifyOverdue1Day: $notifyOverdue1Day
+		notifyOverdue5Days: $notifyOverdue5Days
+	) {
 		id
 		dynamicItemColors
 		notificationHour
 		timeZone
+		notifyOverdue1Day
+		notifyOverdue5Days
 	}
 }

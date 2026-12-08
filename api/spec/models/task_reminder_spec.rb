@@ -84,6 +84,25 @@ RSpec.describe TaskReminder do
       expect(me.notifications.count).to eq(2)
     end
 
+    it "can be turned off for each stage" do
+      due(-1, title: "One")
+      due(-5, title: "Five")
+      me.update!(notify_overdue_1_day: false)
+      housemate.update!(notify_overdue_5_days: false)
+
+      described_class.send_due!
+      expect(messages).to eq([ "\u201CFive\u201D in Home is 5 days overdue." ])
+      expect(messages(housemate)).to eq([ "\u201COne\u201D in Home is 1 day overdue." ])
+    end
+
+    it "leaves reminders on when overdue notices are off" do
+      me.update!(notify_overdue_1_day: false, notify_overdue_5_days: false)
+      due(1, unit: "months")
+
+      described_class.send_due!
+      expect(me.notifications.count).to eq(1)
+    end
+
     it "doesn't count tasks that are done or in the recovery bin" do
       due(-1, next_due_at: nil)
       due(-1).destroy

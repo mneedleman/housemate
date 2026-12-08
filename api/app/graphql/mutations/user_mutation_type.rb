@@ -55,6 +55,8 @@ module Mutations
         argument :dynamic_item_colors, GraphQL::Types::Boolean, required: false
         argument :notification_hour, Integer, required: false
         argument :time_zone, String, required: false
+        argument :notify_overdue_1_day, GraphQL::Types::Boolean, required: false
+        argument :notify_overdue_5_days, GraphQL::Types::Boolean, required: false
       end
     end
 

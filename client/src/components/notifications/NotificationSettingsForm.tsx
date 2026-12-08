@@ -4,6 +4,7 @@ import { ChevronDownIcon } from "@radix-ui/react-icons"
 import { useEffect, useState } from "react"
 import { toast } from "react-toastify"
 import {
+  type UpdateSettingsMutationVariables,
   SubscribeToPushDocument,
   UnsubscribeFromPushDocument,
   UpdateSettingsDocument,
@@ -25,6 +26,11 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => ({
   value: hour,
   label: new Date(2000, 0, 1, hour).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
 }))
+
+const OVERDUE_NOTICES = [
+  { setting: "notifyOverdue1Day", label: "When a task is 1 day overdue" },
+  { setting: "notifyOverdue5Days", label: "When a task is 5 days overdue" },
+] as const
 
 const errorMessage = (error: unknown, fallback: string) =>
   CombinedGraphQLErrors.is(error) || error instanceof PushUnavailable ? error.message : fallback
@@ -112,7 +118,7 @@ const NotificationSettingsForm = () => {
   const zone = currentUser?.timeZone
 
   // Saves as soon as it's changed; the response updates currentUser in the cache
-  const save = (variables: { notificationHour?: number, timeZone?: string }) =>
+  const save = (variables: UpdateSettingsMutationVariables) =>
     updateSettings({ variables })
       .then(() => toast.success("Saved"))
       .catch((error) => toast.error(errorMessage(error, "Couldn't save that setting")))
@@ -121,8 +127,25 @@ const NotificationSettingsForm = () => {
     <div className="flex flex-col gap-6">
       <p className="text-sm text-muted">
         You'll be reminded about tasks assigned to you or to nobody: monthly ones the day before they're due,
-        yearly ones a week before, and any task once it's 1 day and 5 days overdue.
+        and yearly ones a week before.
       </p>
+
+      <fieldset>
+        <legend className={labelClass}>Overdue notices</legend>
+        <div className="flex flex-col gap-2">
+          {OVERDUE_NOTICES.map(({ setting, label }) => (
+            <label key={setting} className="flex items-center gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-accent"
+                checked={currentUser?.[setting] ?? true}
+                onChange={(e) => save({ [setting]: e.target.checked })}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <div>
         <label htmlFor="notificationHour" className={labelClass}>Send reminders at</label>

@@ -3,19 +3,21 @@ require "bcrypt"
 #
 # Table name: users
 #
-#  id                  :bigint           not null, primary key
-#  auth_version        :integer          default(0), not null
-#  dynamic_item_colors :boolean          default(FALSE), not null
-#  email               :string           not null
-#  email_verified_at   :datetime
-#  name                :string
-#  notification_hour   :integer          default(9), not null
-#  password_digest     :string           not null
-#  time_zone           :string
-#  tokens              :json
-#  created_at          :datetime         not null
-#  updated_at          :datetime         not null
-#  household_id        :bigint
+#  id                    :bigint           not null, primary key
+#  auth_version          :integer          default(0), not null
+#  dynamic_item_colors   :boolean          default(FALSE), not null
+#  email                 :string           not null
+#  email_verified_at     :datetime
+#  name                  :string
+#  notification_hour     :integer          default(9), not null
+#  notify_overdue_1_day  :boolean          default(TRUE), not null
+#  notify_overdue_5_days :boolean          default(TRUE), not null
+#  password_digest       :string           not null
+#  time_zone             :string
+#  tokens                :json
+#  created_at            :datetime         not null
+#  updated_at            :datetime         not null
+#  household_id          :bigint
 #
 # Indexes
 #

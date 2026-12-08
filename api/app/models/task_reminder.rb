@@ -30,6 +30,8 @@ class TaskReminder < ApplicationRecord
   # How many days late each overdue notice can go out. The day after counts too, so a missed run
   # (the server was down) is caught up, but a long-overdue task doesn't set off old notices.
   OVERDUE_STAGES = { "overdue_1" => 1..2, "overdue_5" => 5..6 }.freeze
+  # The setting that turns each overdue notice off (User)
+  OVERDUE_OPT_OUTS = { "overdue_1" => :notify_overdue_1_day, "overdue_5" => :notify_overdue_5_days }.freeze
   STAGES = [ "upcoming", *OVERDUE_STAGES.keys ].freeze
   # Past every stage's window; kept a while longer since undoing a completion puts a due date back
   KEEP_FOR = 60.days
@@ -60,7 +62,7 @@ class TaskReminder < ApplicationRecord
 
     user.remindable_timeline_items.where(next_due_at: window).includes(:household).count do |item|
       days = (item.next_due_at.in_time_zone(zone).to_date - today).to_i
-      (stage = stage_for(item, days)) && remind!(user, item, stage, days)
+      (stage = stage_for(item, days)) && wants?(user, stage) && remind!(user, item, stage, days)
     end
   end
 
@@ -71,6 +73,11 @@ class TaskReminder < ApplicationRecord
     elsif (lead = item.reminder_lead_days) && days.between?(1, lead)
       "upcoming"
     end
+  end
+
+  # Turned off, nothing's recorded either, so turning it back on catches up within the window
+  def self.wants?(user, stage)
+    (setting = OVERDUE_OPT_OUTS[stage]).nil? || user.public_send(setting)
   end
 
   def self.remind!(user, item, stage, days)

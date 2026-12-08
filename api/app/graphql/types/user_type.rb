@@ -8,6 +8,8 @@ module Types
       description: "Color timeline items by where they are in their repeat cycle instead of by due status"
     field :notification_hour, Integer, null: false,
       description: "The hour of the day (0-23, in time_zone) when task reminders and overdue notices arrive"
+    field :notify_overdue_1_day, Boolean, null: false, description: "Get a notice when a task is 1 day overdue"
+    field :notify_overdue_5_days, Boolean, null: false, description: "Get a notice when a task is 5 days overdue"
     field :time_zone, String, description: "IANA time zone for reminders, e.g. America/New_York; null until set (UTC)"
   end
 end
