@@ -60,6 +60,9 @@ Ideas that haven't been planned yet. Move an entry up to Outstanding features on
 - **Rooms.** Group tasks by room or area.
 - **Templates.** Ready-made sets of common tasks, so a new household doesn't start from an empty
   timeline.
+- **Pet care.** Keep track of the household's pets: feeding, walks, medication and vet visits.
+- **Disaster prep.** Help a household get and stay ready for emergencies: an emergency kit and
+  supplies to keep stocked and replace before they expire, and a shared plan for what to do.
 
 # Open questions
 
