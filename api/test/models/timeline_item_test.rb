@@ -5,11 +5,14 @@
 #  id                :bigint           not null, primary key
 #  body              :text
 #  deleted_at        :datetime
+#  due_time          :string
 #  frequency_unit    :integer          default("days")
 #  frequency_value   :integer
 #  last_completed_at :datetime
 #  next_due_at       :datetime
 #  private           :boolean          default(FALSE), not null
+#  repeat_days       :integer          default([]), not null, is an Array
+#  time_zone         :string
 #  title             :string           not null
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null

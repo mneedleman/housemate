@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_145531) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -135,6 +135,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_145531) do
     t.bigint "assignee_id"
     t.datetime "deleted_at"
     t.boolean "private", default: false, null: false
+    t.string "due_time"
+    t.integer "repeat_days", default: [], null: false, array: true
+    t.string "time_zone"
     t.index ["assignee_id"], name: "index_timeline_items_on_assignee_id"
     t.index ["deleted_at"], name: "index_timeline_items_on_deleted_at"
     t.index ["household_id"], name: "index_timeline_items_on_household_id"

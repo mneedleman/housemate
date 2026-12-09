@@ -1,28 +1,47 @@
 import type { TimelineItemFragment } from "src/__generated__/types"
-import { DAY_MS, daysFromToday, relativeDay, startOfDay, toDate, type Urgency, urgencyOf } from "src/utils/dateUtils"
+import { DAY_MS, daysFromToday, relativeDay, startOfDay, timeOfDay, toDate, type Urgency, urgencyOf, weekdayName } from "src/utils/dateUtils"
 
 export type TimelineStatus = Urgency | "unscheduled"
 
 /** A task is "due soon" (amber) from this many days before its due date through the due date itself. */
 export const SOON_DAYS = 0.1
 
-export const frequencyLabel = ({ frequencyValue, frequencyUnit }: Pick<TimelineItemFragment, "frequencyValue" | "frequencyUnit">) => {
+/** The chosen days, shortest way: "weekday", "Mon, Wed" … */
+const daysLabel = (days: number[]) => {
+  const key = [...days].sort().join()
+  if (key === "0,1,2,3,4,5,6") return "day"
+  if (key === "1,2,3,4,5") return "weekday"
+  if (key === "0,6") return "weekend"
+  // Monday first reads more naturally in a list
+  return [...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((day) => weekdayName(day)).join(", ")
+}
+
+export const frequencyLabel = ({ frequencyValue, frequencyUnit, repeatDays }: Pick<TimelineItemFragment, "frequencyValue" | "frequencyUnit"> & Partial<Pick<TimelineItemFragment, "repeatDays">>) => {
   if (!frequencyValue || !frequencyUnit) return null
+  if (repeatDays?.length) {
+    return frequencyValue === 1 ? `Every ${daysLabel(repeatDays)}` : `Every ${frequencyValue} weeks on ${daysLabel(repeatDays)}`
+  }
   return frequencyValue === 1 ? `Every ${frequencyUnit}` : `Every ${frequencyValue} ${frequencyUnit}`
 }
 
-export const statusOf = (item: Pick<TimelineItemFragment, "nextDueAt">): TimelineStatus => {
+/** With a due time, a task is late as soon as that time passes; without one, from the next day. */
+const isLate = (due: Date, dueTime?: string | null) => !!dueTime && due.getTime() < Date.now()
+
+export const statusOf = (item: Pick<TimelineItemFragment, "nextDueAt"> & Partial<Pick<TimelineItemFragment, "dueTime">>): TimelineStatus => {
   const due = toDate(item.nextDueAt)
-  return due ? urgencyOf(due, SOON_DAYS) : "unscheduled"
+  if (!due) return "unscheduled"
+  return isLate(due, item.dueTime) ? "overdue" : urgencyOf(due, SOON_DAYS)
 }
 
-export const dueLabel = (item: Pick<TimelineItemFragment, "nextDueAt" | "lastCompletedAt">) => {
+export const dueLabel = (item: Pick<TimelineItemFragment, "nextDueAt" | "lastCompletedAt"> & Partial<Pick<TimelineItemFragment, "dueTime">>) => {
   const due = toDate(item.nextDueAt)
   if (!due) return item.lastCompletedAt ? "No repeat set" : "Not started"
   const days = daysFromToday(due)
-  if (days < 0) return `Overdue · ${relativeDay(due)}`
-  if (days === 0) return "Due today"
-  return `Due ${relativeDay(due)}`
+  // The time is worth saying while it's close: "today at 6:30 PM"
+  const time = item.dueTime && Math.abs(days) <= 1 ? ` at ${timeOfDay(due)}` : ""
+  if (days < 0 || isLate(due, item.dueTime)) return `Overdue · ${relativeDay(due)}${time}`
+  if (days === 0) return `Due today${time}`
+  return `Due ${relativeDay(due)}${time}`
 }
 
 /** Soonest first; unscheduled items last. */
@@ -63,10 +82,12 @@ const clamp01 = (t: number) => Math.min(Math.max(t, 0), 1)
  * - overdue: from 1 day overdue (0) to a whole repeat overdue (1)
  * Null when the status has no range to shade: unscheduled, or no repeat for later/overdue.
  */
-export const statusIntensity = (item: Pick<TimelineItemFragment, "nextDueAt" | "frequencyValue" | "frequencyUnit">) => {
+export const statusIntensity = (item: Pick<TimelineItemFragment, "nextDueAt" | "frequencyValue" | "frequencyUnit"> & Partial<Pick<TimelineItemFragment, "dueTime">>) => {
   const due = toDate(item.nextDueAt)
   if (!due) return null
   const days = daysFromToday(due)
+  // Late today, past its due time: only just overdue
+  if (days === 0 && isLate(due, item.dueTime)) return 0
   if (days >= 0 && days <= SOON_DAYS) return clamp01((SOON_DAYS - days) / SOON_DAYS)
 
   const frequency = frequencyDays(due, item)

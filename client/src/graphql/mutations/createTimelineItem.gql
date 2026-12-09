@@ -6,6 +6,9 @@ mutation createTimelineItem(
   $frequencyValue: Int,
   $lastCompletedAt: ISO8601DateTime,
   $nextDueAt: ISO8601DateTime,
+  $dueTime: String,
+  $repeatDays: [Int!],
+  $timeZone: String,
   $assigneeId: ID,
   $private: Boolean,
   $rotationUserIds: [ID!]
@@ -17,6 +20,9 @@ mutation createTimelineItem(
     frequencyValue: $frequencyValue,
     lastCompletedAt: $lastCompletedAt,
     nextDueAt: $nextDueAt,
+    dueTime: $dueTime,
+    repeatDays: $repeatDays,
+    timeZone: $timeZone,
     assigneeId: $assigneeId,
     private: $private,
     rotationUserIds: $rotationUserIds

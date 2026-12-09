@@ -5,7 +5,7 @@ import { EditTimelineItemDocument, TimelineItemDocument, FrequencyEnum, type Edi
 import FormActions from "src/components/forms/FormActions"
 import { useModal } from "src/components/modal/Modal"
 import { Skeleton } from "src/components/ui/Skeleton"
-import { fromDateInput, toDateInput } from "src/utils/dateUtils"
+import { fromDateInput, localTimeZone, toDateInput } from "src/utils/dateUtils"
 import { type AssignmentValues, assignmentDefaults, assignmentVariables } from "./assignment"
 import ItemFields from "./ItemFields"
 
@@ -32,6 +32,8 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
       frequencyUnit: toUnitEnum(item.frequencyUnit),
       lastCompletedAt: toDateInput(item.lastCompletedAt),
       nextDueAt: toDateInput(item.nextDueAt),
+      dueTime: item.dueTime ?? "",
+      repeatDays: item.repeatDays,
       ...assignmentDefaults(item),
       private: item.private,
     }
@@ -48,6 +50,11 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
         // as null. Left alone, next due only changes on the server if the frequency changed.
         lastCompletedAt: dirtyFields.lastCompletedAt ? (fromDateInput(data.lastCompletedAt) ?? null) : undefined,
         nextDueAt: dirtyFields.nextDueAt ? (fromDateInput(data.nextDueAt) ?? null) : undefined,
+        dueTime: dirtyFields.dueTime ? (data.dueTime || null) : undefined,
+        // Chosen days are only for weekly tasks; unchanged days don't reschedule it
+        repeatDays: data.frequencyUnit?.startsWith("week") ? (data.repeatDays ?? []) : [],
+        // A new time, days or due date is in this device's time zone; otherwise the task keeps its own
+        timeZone: dirtyFields.dueTime || dirtyFields.repeatDays || dirtyFields.nextDueAt ? localTimeZone() : undefined,
         // Only whoever added it can change who sees it
         private: item.addedByMe ? !!data.private : undefined,
         // No one, someone, or taking turns (an empty rotation stops one)
