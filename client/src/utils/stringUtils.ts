@@ -9,4 +9,8 @@ export const initials = (name?: string | null, fallback?: string | null) => {
 
 export const firstName = (name?: string | null) => name?.trim().split(/\s+/)[0]
 
+/** "Alex", "Alex and Sam", "Alex, Sam and Jo" */
+export const listNames = (names: string[]) =>
+  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
+
 export default {}

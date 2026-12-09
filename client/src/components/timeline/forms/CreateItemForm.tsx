@@ -21,14 +21,14 @@ const CreateItemForm = () => {
   // New tasks go into the current household
   const { currentUser } = useAuth()
 
-  const onSubmit: SubmitHandler<FormValues> = ({ assignment, assigneeId, rotationUserIds, ...data }) =>
+  const onSubmit: SubmitHandler<FormValues> = ({ assignment, assigneeIds, assigneeId, rotationUserIds, ...data }) =>
     createItem({
       variables: {
         ...data,
         lastCompletedAt: fromDateInput(data.lastCompletedAt),
         nextDueAt: fromDateInput(data.nextDueAt),
         private: !!data.private,
-        ...assignmentVariables({ assignment, assigneeId, rotationUserIds }, !!data.private),
+        ...assignmentVariables({ assignment, assigneeIds, assigneeId, rotationUserIds }, !!data.private),
       },
       refetchQueries: ["timelineItems"],
     }).then(() => {

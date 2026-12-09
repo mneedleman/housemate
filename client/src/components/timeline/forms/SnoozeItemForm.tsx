@@ -9,9 +9,10 @@ import { useModal } from "src/components/modal/Modal"
 import Button from "src/components/ui/Button"
 import { cn } from "src/utils/cn"
 import { daysFromToday, fromDateInput, relativeDay, shortDate, startOfDay, toDate, toDateInput } from "src/utils/dateUtils"
+import { firstName, listNames } from "src/utils/stringUtils"
 import { toastWithUndo } from "src/utils/toastWithUndo"
 
-type Props = Pick<TimelineItemFragment, "id" | "title" | "nextDueAt" | "assignee">
+type Props = Pick<TimelineItemFragment, "id" | "title" | "nextDueAt" | "assignees">
 
 const PRESETS = [
   { label: "Tomorrow", days: 1 },
@@ -30,7 +31,7 @@ const daysAhead = (days: number) => {
  * Puts a task off to a later day without marking it done. Snoozing never brings a task forward,
  * so only days after it's due (and after today) are offered; the server checks the same.
  */
-const SnoozeItemForm = ({ id, title, nextDueAt, assignee }: Props) => {
+const SnoozeItemForm = ({ id, title, nextDueAt, assignees }: Props) => {
   const { close } = useModal()
   const { currentUser } = useAuth()
   const apollo = useApolloClient()
@@ -42,8 +43,8 @@ const SnoozeItemForm = ({ id, title, nextDueAt, assignee }: Props) => {
   const [customDate, setCustomDate] = useState(toDateInput(daysAhead(earliestDays)) ?? "")
 
   // Anyone in the household can snooze it, but it's someone else's to do
-  const someoneElses = !!assignee && assignee.id !== currentUser?.id
-  const assigneeName = assignee && (assignee.name?.split(" ")[0] || assignee.email)
+  const someoneElses = assignees.length > 0 && !assignees.some((member) => member.id === currentUser?.id)
+  const assigneeNames = listNames(assignees.map((member) => firstName(member.name) || member.email))
 
   const snoozeTo = (date: Date) => {
     if (!nextDueAt) return
@@ -87,7 +88,7 @@ const SnoozeItemForm = ({ id, title, nextDueAt, assignee }: Props) => {
       {someoneElses && (
         <p className="flex items-start gap-2 rounded-xl bg-warn-soft px-3.5 py-3 text-sm text-warn">
           <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>This is assigned to {assigneeName}. Snoozing it moves the due date for them too.</span>
+          <span>This is assigned to {assigneeNames}. Snoozing it moves the due date for them too.</span>
         </p>
       )}
 

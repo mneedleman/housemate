@@ -53,3 +53,12 @@ Features that have been planned but not built yet. Remove an entry once it ships
   seeing it assigned to them. Decide whether they should get a notification (and a push) when the
   task passes to them, and whether that should wait until it's close to due rather than going out
   the moment someone else finishes it.
+- **Should assignments be reworked so several assignees and taking turns work together?** A task
+  can have several assignees, or take turns, but not both: while it rotates, it's one person's at a
+  time (`TimelineItem#assignee_in_rotation`). Explore whether households want turns between groups
+  (e.g. two people share the bins each week, a different pair the next), and what that would mean
+  for the data: a rotation of groups rather than of user ids, and possibly a join table instead of
+  the `assignee_ids` array, which has no foreign keys, so leaving a household and deleting an
+  account have to take people out in code (`Household#release_tasks`, `User`). Also decide whether
+  completing a shared task should mean everyone's done or just whoever ticked it, once completion
+  history exists.

@@ -8,6 +8,7 @@ import TextAreaInput from "src/components/forms/TextAreaInput";
 import { useMinDate } from "src/utils/dateUtils";
 import AssignmentFields from "./AssignmentFields";
 import VisibilityToggle from "./VisibilityToggle";
+import { firstName, listNames } from "src/utils/stringUtils";
 
 export const UNIT_OPTIONS: FormSelectOption<FieldValues>[] = [
   { value: "days", label: "Day(s)" },
@@ -25,13 +26,13 @@ type Props = {
   canChangeVisibility?: boolean
   /** Editing: whether it was private, and who it was assigned to, to say what making it private changes */
   wasPrivate?: boolean
-  assignee?: Member | null
+  assignees?: Member[]
   /** Editing: who takes turns at it, in order, if it rotates */
   rotation?: Member[] | null
 }
 
 /** Fields shared by the create and edit task forms. */
-const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = false, assignee, rotation }: Props) => {
+const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = false, assignees, rotation }: Props) => {
   const today = useMinDate()
   const { currentUser } = useAuth()
   const { data } = useQuery(HouseholdsDocument)
@@ -40,7 +41,7 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
   // Living alone there's nobody else it could be for, or hidden from
   const shared = members.length > 1
   const hiding = !wasPrivate && isPrivate
-  const assignedToOther = assignee && assignee.id !== currentUser?.id
+  const assignedToOthers = (assignees ?? []).filter((member) => member.id !== currentUser?.id)
 
   return (
     <>
@@ -75,10 +76,10 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
       {shared && canChangeVisibility && (
         <div className="flex flex-col gap-1.5">
           <VisibilityToggle />
-          {hiding && householdId && assignee !== undefined && (
+          {hiding && householdId && assignees !== undefined && (
             <p className="text-xs text-muted">
-              {assignedToOther
-                ? `${assignee.name?.split(" ")[0] || assignee.email} will no longer see or be assigned this task.`
+              {assignedToOthers.length
+                ? `${listNames(assignedToOthers.map((member) => firstName(member.name) || member.email))} will no longer see or be assigned this task.`
                 : "Your housemates will no longer see this task."}
               {rotation && " It will stop rotating."}
             </p>

@@ -3,6 +3,7 @@
 # Table name: timeline_items
 #
 #  id                :bigint           not null, primary key
+#  assignee_ids      :integer          default([]), not null, is an Array
 #  body              :text
 #  deleted_at        :datetime
 #  frequency_unit    :integer          default("days")
@@ -13,20 +14,18 @@
 #  title             :string           not null
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
-#  assignee_id       :bigint
 #  household_id      :bigint           not null
 #  user_id           :bigint
 #
 # Indexes
 #
-#  index_timeline_items_on_assignee_id   (assignee_id)
+#  index_timeline_items_on_assignee_ids  (assignee_ids) USING gin
 #  index_timeline_items_on_deleted_at    (deleted_at)
 #  index_timeline_items_on_household_id  (household_id)
 #  index_timeline_items_on_user_id       (user_id)
 #
 # Foreign Keys
 #
-#  fk_rails_...  (assignee_id => users.id)
 #  fk_rails_...  (household_id => households.id)
 #  fk_rails_...  (user_id => users.id)
 #

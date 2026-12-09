@@ -5,6 +5,12 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-09
 
+- **Assign a task to several people.** When adding or editing a task, choose "People" under "Assigned to"
+  and pick one or more members. Each of them gets its reminders and overdue notices, and the badge shows
+  "You and Alex", or "Alex +2" with the full list on hover. Someone leaving the household or deleting
+  their account is taken off, leaving the others on it; if the owner chooses to take over a removed
+  member's tasks, they take that member's place. A task that takes turns is still one person's at a time,
+  so it can't also have several assignees.
 - **Take turns on a task.** When adding or editing a task, choose who does it: no one, one person, or
   "Take turns" between two or more members in an order you set, starting with whoever you pick. Each time
   the task is done it passes to the next person (undo passes it back). The assignee badge shows a rotation

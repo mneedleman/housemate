@@ -25,7 +25,7 @@ const RemoveMemberForm = ({ householdId, householdName, member }: Props) => {
     variables: { householdIds: [householdId] },
     fetchPolicy: "network-only",
   })
-  const assignedCount = data?.timelineItems?.filter((item) => item.assignee?.id === member.id).length ?? 0
+  const assignedCount = data?.timelineItems?.filter((item) => item.assignees.some((assignee) => assignee.id === member.id)).length ?? 0
   const [assignedTasks, setAssignedTasks] = useState<AssignedTasksEnum>("unassign")
 
   const [remove, { loading }] = useMutation(RemoveUserFromHouseholdDocument, {

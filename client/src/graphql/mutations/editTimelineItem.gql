@@ -8,6 +8,7 @@ mutation editTimelineItem(
   $lastCompletedAt: ISO8601DateTime,
   $nextDueAt: ISO8601DateTime,
   $assigneeId: ID,
+  $assigneeIds: [ID!],
   $private: Boolean,
   $rotationUserIds: [ID!]
 ) {
@@ -20,6 +21,7 @@ mutation editTimelineItem(
     lastCompletedAt: $lastCompletedAt,
     nextDueAt: $nextDueAt,
     assigneeId: $assigneeId,
+    assigneeIds: $assigneeIds,
     private: $private,
     rotationUserIds: $rotationUserIds
   ) { 

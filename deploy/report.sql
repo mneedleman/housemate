@@ -62,7 +62,7 @@ FROM (
   FROM timeline_items, since
   UNION ALL
   SELECT 22, '  assigned to someone',
-    count(*) FILTER (WHERE deleted_at IS NULL AND assignee_id IS NOT NULL),
+    count(*) FILTER (WHERE deleted_at IS NULL AND cardinality(assignee_ids) > 0),
     NULL
   FROM timeline_items
   UNION ALL
@@ -122,7 +122,7 @@ SELECT
     END
     FROM timeline_items t WHERE t.user_id = u.id AND t.deleted_at IS NULL) AS "Tasks added",
   (SELECT CASE WHEN count(*) = 0 THEN 'none' ELSE count(*) || ': ' || string_agg(left(t.title, 40), ', ' ORDER BY t.id) END
-    FROM timeline_items t WHERE t.assignee_id = u.id AND t.deleted_at IS NULL) AS "Assigned to them",
+    FROM timeline_items t WHERE t.assignee_ids @> ARRAY[u.id::integer] AND t.deleted_at IS NULL) AS "Assigned to them",
   (SELECT count(*) FROM leftovers l WHERE l.user_id = u.id AND l.deleted_at IS NULL) AS "Leftovers added",
   CASE WHEN EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = u.id) THEN 'on' ELSE 'off' END
     AS "Push notifications"

@@ -3,6 +3,7 @@
 # Table name: timeline_items
 #
 #  id                :bigint           not null, primary key
+#  assignee_ids      :integer          default([]), not null, is an Array
 #  body              :text
 #  deleted_at        :datetime
 #  frequency_unit    :integer          default("days")
@@ -13,20 +14,18 @@
 #  title             :string           not null
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
-#  assignee_id       :bigint
 #  household_id      :bigint           not null
 #  user_id           :bigint
 #
 # Indexes
 #
-#  index_timeline_items_on_assignee_id   (assignee_id)
+#  index_timeline_items_on_assignee_ids  (assignee_ids) USING gin
 #  index_timeline_items_on_deleted_at    (deleted_at)
 #  index_timeline_items_on_household_id  (household_id)
 #  index_timeline_items_on_user_id       (user_id)
 #
 # Foreign Keys
 #
-#  fk_rails_...  (assignee_id => users.id)
 #  fk_rails_...  (household_id => households.id)
 #  fk_rails_...  (user_id => users.id)
 #
@@ -39,18 +38,22 @@ class TimelineItem < ApplicationRecord
   # Blank once the account that added it is deleted
   belongs_to :user, optional: true
   validates :user, presence: true, on: :create
-  # Optional: who's responsible for it. Cleared when they leave the household or delete their account.
-  belongs_to :assignee, class_name: "User", optional: true
-  validate :assignee_in_household
+  # Optional: who's responsible for it, any number of household members (user ids, in the order
+  # they were added). Like a rotation's members there's no foreign key, so they're taken out when
+  # they leave the household (Household) or delete their account (User).
+  before_validation { self.assignee_ids = (assignee_ids || []).map(&:to_i).uniq }
+  validate :assignees_in_household
 
   # Private: only whoever added it can see it, the household's owner included. It's theirs alone,
   # so it's never assigned to anyone, and it's deleted when they leave the household (Household)
   # or delete their account (User).
-  before_validation { self.assignee = nil if private? }
+  before_validation { self.assignee_ids = [] if private? }
   validate :private_needs_creator
 
   # What someone can see in their households: everything shared, plus their own private tasks
   scope :visible_to, ->(user) { where(private: false).or(where(user_id: user.id)) }
+  scope :assigned_to, ->(user) { where("timeline_items.assignee_ids @> ARRAY[?]::integer[]", user.id) }
+  scope :unassigned, -> { where(assignee_ids: []) }
 
   include BroadcastsHouseholdChanges
   broadcasts_household_changes as: "timelineItems"
@@ -67,7 +70,8 @@ class TimelineItem < ApplicationRecord
   before_real_destroy { timeline_item_instances.delete_all(:delete_all) }
 
   # Optional: people who take turns at it (Rotation). Kept while it's in the recovery bin, like
-  # the instances above; the database deletes it with the item for good.
+  # the instances above; the database deletes it with the item for good. While it rotates, it's
+  # assigned to one person only: whoever's turn it is.
   has_one :rotation, dependent: nil, inverse_of: :timeline_item
   validate :assignee_in_rotation
   after_save :follow_assignee_in_rotation
@@ -86,6 +90,36 @@ class TimelineItem < ApplicationRecord
 
   def reminder_lead_days
     REMINDER_LEAD_DAYS[frequency_unit] if frequency_value.present?
+  end
+
+  def assignees
+    users = User.where(id: assignee_ids).index_by(&:id)
+    assignee_ids.filter_map { |id| users[id] }
+  end
+
+  def assignees=(users)
+    self.assignee_ids = users.map(&:id)
+  end
+
+  # Shorthands for one person (or nobody): taking turns, there's only ever one. Reading gives the
+  # first of several.
+  def assignee_id = assignee_ids.first
+
+  def assignee_id=(id)
+    self.assignee_ids = id.present? ? [ id.to_i ] : []
+  end
+
+  def assignee = assignee_id && User.find_by(id: assignee_id)
+
+  def assignee=(user)
+    self.assignee_id = user&.id
+  end
+
+  def assigned_to?(user) = assignee_ids.include?(user.id)
+
+  # Takes someone off it, leaving anyone else on it (they left the household or deleted their account)
+  def unassign!(user)
+    update!(assignee_ids: assignee_ids - [ user.id ]) if assigned_to?(user)
   end
 
   def frequency_unit_formatted
@@ -187,7 +221,8 @@ class TimelineItem < ApplicationRecord
   def restore_from_bin!
     transaction do
       restore!
-      update!(assignee: nil) if assignee && !household.users.include?(assignee)
+      members = household.users.where(id: assignee_ids).pluck(:id)
+      update!(assignee_ids: assignee_ids & members) if (assignee_ids - members).any?
     end
     self
   end
@@ -203,14 +238,18 @@ class TimelineItem < ApplicationRecord
   # While it rotates, it's always someone's turn: assigning it to someone in the rotation makes
   # it theirs (see follow_assignee_in_rotation), but it can't go to anyone else or to nobody
   def assignee_in_rotation
-    return if private? || !will_save_change_to_assignee_id? || !rotation&.persisted?
-    return if rotation.user_ids.include?(assignee_id)
+    return if private? || !will_save_change_to_assignee_ids? || !rotation&.persisted? || rotation.destroyed?
+    return if assignee_ids.size == 1 && rotation.user_ids.include?(assignee_id)
 
-    errors.add(:assignee, "must be someone in the task's rotation (stop it rotating to assign it to anyone else)")
+    if assignee_ids.size > 1
+      errors.add(:assignees, "can't be more than one person while it takes turns (stop it rotating to assign several)")
+    else
+      errors.add(:assignee, "must be someone in the task's rotation (stop it rotating to assign it to anyone else)")
+    end
   end
 
   def follow_assignee_in_rotation
-    return unless saved_change_to_assignee_id? && rotation&.persisted? && !rotation.destroyed?
+    return unless saved_change_to_assignee_ids? && rotation&.persisted? && !rotation.destroyed?
     return if (index = rotation.user_ids.index(assignee_id)).nil? || index == rotation.current_index
 
     rotation.update!(current_index: index)
@@ -220,10 +259,11 @@ class TimelineItem < ApplicationRecord
     errors.add(:base, "Only tasks you added can be private") if private? && user.nil?
   end
 
-  def assignee_in_household
-    return if assignee.nil? || !(will_save_change_to_assignee_id? || will_save_change_to_household_id?)
+  def assignees_in_household
+    return if assignee_ids.empty? || !(will_save_change_to_assignee_ids? || will_save_change_to_household_id?)
 
-    errors.add(:assignee, "must be a member of the household") unless household&.users&.include?(assignee)
+    members = household ? household.users.where(id: assignee_ids).count : 0
+    errors.add(:assignees, "must be members of the household") if members < assignee_ids.size
   end
 
   def schedule_next_due
