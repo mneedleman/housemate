@@ -13,9 +13,11 @@ module Mutations
           argument :next_due_at, GraphQL::Types::ISO8601DateTime,
             description: "When it's first due. Defaults to one interval after lastCompletedAt."
           argument :assignee_id, GraphQL::Types::ID,
-            description: "A member of your current household to make responsible for it"
+            description: "A member of your current household to make responsible for it; with rotationUserIds, who goes first"
           argument :private, GraphQL::Types::Boolean, default_value: false,
             description: "Only you can see it. Private tasks can't be assigned."
+          argument :rotation_user_ids, [ GraphQL::Types::ID ],
+            description: "Members who take turns at it, in order (at least two); completing it passes it to the next. assigneeId says who goes first (defaults to the first)."
         end
       end
 
@@ -30,9 +32,11 @@ module Mutations
           argument :next_due_at, GraphQL::Types::ISO8601DateTime,
             description: "Overrides the schedule; null clears it. Omitted, it's kept, unless the frequency changes (then it's rescheduled from lastCompletedAt)."
           argument :assignee_id, GraphQL::Types::ID,
-            description: "A member of the item's household; null unassigns it. Omitted, it's kept."
+            description: "A member of the item's household; null unassigns it. Omitted, it's kept. While it rotates, whose turn it is."
           argument :private, GraphQL::Types::Boolean,
-            description: "Only whoever added it can change this. Making it private unassigns it. Omitted, it's kept."
+            description: "Only whoever added it can change this. Making it private unassigns it and stops it rotating. Omitted, it's kept."
+          argument :rotation_user_ids, [ GraphQL::Types::ID ],
+            description: "Members who take turns at it, in order (at least two); completing it passes it to the next. assigneeId says who goes first; omitted, whoever has it keeps it if they're in the rotation. Empty stops it rotating. Omitted (or null), it's kept."
         end
       end
 
@@ -73,11 +77,18 @@ module Mutations
       end
     end
 
-    def create_timeline_item(**item_args)
-      TimelineItem.create!(**item_args, user: current_user, household: current_user.household)
+    def create_timeline_item(rotation_user_ids: nil, **item_args)
+      return TimelineItem.create!(**item_args, user: current_user, household: current_user.household) if rotation_user_ids.blank?
+
+      # Whoever goes first is assigned by the rotation, once it exists
+      start = item_args.delete(:assignee_id)
+      TimelineItem.transaction do
+        TimelineItem.create!(**item_args, user: current_user, household: current_user.household)
+          .rotate_between!(rotation_user_ids, start:)
+      end
     end
 
-    def edit_timeline_item(id:, **item_args)
+    def edit_timeline_item(id:, rotation_user_ids: nil, **item_args)
       item = current_user.household_timeline_items.find(id)
       # Null means leave it as it is, like omitting it
       item_args.delete(:private) if item_args[:private].nil?
@@ -85,7 +96,20 @@ module Mutations
         raise GraphQL::ExecutionError, "Only the person who added this task can change who sees it"
       end
 
-      item.update!(**item_args)
+      TimelineItem.transaction do
+        if rotation_user_ids.nil?
+          item.update!(**item_args)
+        elsif rotation_user_ids.empty?
+          # Stopped first, so it can then be assigned to anyone (or no one)
+          item.rotate_between!([])
+          item.update!(**item_args)
+        else
+          # The rotation assigns whoever goes first, so that's set with it
+          start = item_args.delete(:assignee_id)
+          item.update!(**item_args)
+          item.rotate_between!(rotation_user_ids, start:)
+        end
+      end
       item
     end
 

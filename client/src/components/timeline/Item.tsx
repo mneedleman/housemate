@@ -1,6 +1,6 @@
 import { useApolloClient, useMutation } from "@apollo/client/react"
 import { useState } from "react"
-import { CheckIcon, ChevronDownIcon, ClockIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TimerIcon, TrashIcon } from '@radix-ui/react-icons'
+import { CheckIcon, ChevronDownIcon, ClockIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TimerIcon, TrashIcon, UpdateIcon } from '@radix-ui/react-icons'
 import { toast } from 'react-toastify'
 import { CompleteTimelineItemDocument, type TimelineItemFragment, UndoCompleteTimelineItemDocument } from 'src/__generated__/types'
 import { cn } from 'src/utils/cn'
@@ -77,13 +77,18 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
     Promise.all([complete({ variables: { id } }), new Promise((resolve) => setTimeout(resolve, DONE_DELAY_MS))])
       .then(([result]) => {
         const completedAt = result.data?.completeTimelineItem?.lastCompletedAt
-        if (!completedAt) return toast.success(`Marked “${title}” done`)
+        // Taking turns, it's passed on to whoever's next
+        const nextUp = item.rotation && result.data?.completeTimelineItem?.assignee
+        const message = `Marked “${title}” done` + (nextUp
+          ? `. ${nextUp.id === currentUser?.id ? "Your" : `${nextUp.name?.split(" ")[0] || nextUp.email}'s`} turn next.`
+          : "")
+        if (!completedAt) return toast.success(message)
         // The response updates the item in the cache, wherever it's listed
         const undo = () => apollo.mutate({
           mutation: UndoCompleteTimelineItemDocument,
           variables: { id, completedAt, ...before },
         })
-        toastWithUndo(`Marked “${title}” done`, undo, {
+        toastWithUndo(message, undo, {
           undone: `“${title}” isn't marked done anymore`,
           failed: "Couldn't undo that",
         })
@@ -129,7 +134,11 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
             {/* Only ever yours, so it says that instead of who it's assigned to */}
             {item.private && <Badge icon={<LockClosedIcon className="h-3 w-3" />}>Private</Badge>}
             {assigneeLabel && (
-              <Badge tone={assignedToMe ? "accent" : "neutral"} icon={<PersonIcon className="h-3 w-3" />}>
+              <Badge
+                tone={assignedToMe ? "accent" : "neutral"}
+                icon={item.rotation ? <UpdateIcon className="h-3 w-3" /> : <PersonIcon className="h-3 w-3" />}
+                title={item.rotation ? `Takes turns: ${item.rotation.map((member) => member.name?.split(" ")[0] || member.email).join(" → ")}` : undefined}
+              >
                 {assigneeLabel}
               </Badge>
             )}

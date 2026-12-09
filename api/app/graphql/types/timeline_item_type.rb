@@ -14,6 +14,15 @@ module Types
       description: "Only the person who added it can see it"
     field :added_by_me, Boolean, null: false, description: "Whether you added it; only you can change who sees it"
     field :deleted_at, GraphQL::Types::ISO8601DateTime, description: "When it went to the recovery bin; null unless it's there"
+    field :rotation, [ Types::UserType ],
+      description: "Who takes turns at it, in order; completing it passes it to the next. Null unless it rotates."
+
+    def rotation
+      return unless (rotation = object.rotation)
+
+      users = User.where(id: rotation.user_ids).index_by(&:id)
+      rotation.user_ids.filter_map { |id| users[id] }
+    end
 
     def added_by_me
       object.user_id.present? && object.user_id == context[:current_user]&.id

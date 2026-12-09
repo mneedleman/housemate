@@ -101,8 +101,9 @@ module Mutations
           household.update!(owner: new_owner)
         end
 
-        # Counted first: leaving unassigns them (see Household)
-        unassigned_tasks = household.timeline_items.where(assignee: current_user).count
+        # Counted first: leaving unassigns them (see Household), except from tasks that take turns,
+        # which pass to whoever's next
+        unassigned_tasks = household.timeline_items.where(assignee: current_user).where.missing(:rotation).count
         Notification.member_left!(household:, member: current_user, unassigned_tasks:, made_owner:)
         household.users.delete(current_user)
         current_user.update!(household: current_user.households.order(:id).first) if current_user.household_id == household.id
@@ -120,9 +121,11 @@ module Mutations
       raise GraphQL::ExecutionError, "The owner can't be removed" if household.owned_by?(user)
 
       Household.transaction do
-        # Otherwise removing them unassigns their tasks (see Household)
+        # Otherwise removing them unassigns their tasks (see Household). Tasks that take turns
+        # pass to whoever's next instead.
         if assigned_tasks == "assign_to_owner"
-          household.timeline_items.where(assignee: user).find_each { |item| item.update!(assignee: household.owner) }
+          household.timeline_items.where(assignee: user).where.missing(:rotation)
+            .find_each { |item| item.update!(assignee: household.owner) }
         end
         household.users.delete(user)
         user.update!(household: user.households.order(:id).first) if user.household_id == household.id

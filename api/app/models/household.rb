@@ -36,6 +36,8 @@ class Household < ApplicationRecord
   has_many :current_users, class_name: "User", foreign_key: :household_id,
     inverse_of: :household, dependent: :nullify
 
+  has_many :rotations, through: :timeline_items
+
   def owned_by?(user)
     user.present? && owner_id == user.id
   end
@@ -48,8 +50,12 @@ class Household < ApplicationRecord
   end
 
   # One at a time (households have few tasks) so each change is broadcast to members.
+  # They're taken out of rotations first, recovery bin included, so a task that was theirs passes
+  # to whoever's next rather than being unassigned (see Rotation#remove_member!).
   # Private tasks go for good, recovery bin included: nobody else could ever see or restore them.
   def release_tasks(user)
+    Rotation.where(timeline_item_id: timeline_items.with_deleted.select(:id)).with_member(user)
+      .find_each { |rotation| rotation.remove_member!(user) }
     timeline_items.where(assignee: user).find_each { |item| item.update!(assignee: nil) }
     timeline_items.with_deleted.where(user:, private: true).find_each(&:really_destroy!)
   end

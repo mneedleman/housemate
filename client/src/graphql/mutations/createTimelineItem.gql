@@ -7,7 +7,8 @@ mutation createTimelineItem(
   $lastCompletedAt: ISO8601DateTime,
   $nextDueAt: ISO8601DateTime,
   $assigneeId: ID,
-  $private: Boolean
+  $private: Boolean,
+  $rotationUserIds: [ID!]
 ) {
   createTimelineItem(
     title: $title,
@@ -17,7 +18,8 @@ mutation createTimelineItem(
     lastCompletedAt: $lastCompletedAt,
     nextDueAt: $nextDueAt,
     assigneeId: $assigneeId,
-    private: $private
+    private: $private,
+    rotationUserIds: $rotationUserIds
   ) { 
     ...TimelineItem
   }

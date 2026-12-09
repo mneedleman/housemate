@@ -16,7 +16,7 @@ module Queries
     def timeline_items(household_ids: nil)
       # Scoped through current_user.households, so IDs of households you're not in are ignored
       households = household_ids.nil? ? current_user.household : current_user.households.where(id: household_ids)
-      TimelineItem.where(household: households).visible_to(current_user).includes(:household, :assignee).order(:id)
+      TimelineItem.where(household: households).visible_to(current_user).includes(:household, :assignee, :rotation).order(:id)
     end
 
     def timeline_item(id:)
