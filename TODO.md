@@ -43,6 +43,24 @@ Features that have been planned but not built yet. Remove an entry once it ships
   since), and edits to a task someone else has edited or deleted in the meantime. Show which
   changes haven't been sent yet.
 
+# Under consideration
+
+Ideas that haven't been planned yet. Move an entry up to Outstanding features once it's decided on.
+
+- **Shopping list.** A shared list for the household.
+- **Splitting costs.** Record shared expenses and who owes whom.
+- **Effort weighting, points and gamification.** Weight tasks by effort so a bathroom clean counts
+  for more than watering a plant, with points or other rewards for doing them.
+- **Calendar sync.** Show tasks' due dates in people's calendars, e.g. an iCal feed or Google Calendar.
+- **Holiday pause.** Pause tasks (for the household or one person) while away, so they don't pile
+  up as overdue.
+- **Checklists inside a task.** Steps within a task, e.g. "Deep clean the kitchen" broken into its parts.
+- **Link the shopping list to leftovers.** For example, add something to the shopping list once a
+  leftover is used up.
+- **Rooms.** Group tasks by room or area.
+- **Templates.** Ready-made sets of common tasks, so a new household doesn't start from an empty
+  timeline.
+
 # Open questions
 
 - **Should snoozing an overdue task notify anyone?** Snoozing a task someone's late on quietly
