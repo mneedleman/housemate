@@ -51,7 +51,8 @@ module Mutations
       end
 
       authed_field :update_settings, Types::UserType, null: true,
-        description: "Updates the signed-in user's preferences. Omitted arguments are left unchanged." do
+        description: "Updates the signed-in user's name and preferences. Omitted arguments are left unchanged." do
+        argument :name, String, required: false, description: "What housemates see them as. Can't be blank."
         argument :dynamic_item_colors, GraphQL::Types::Boolean, required: false
         argument :notification_hour, Integer, required: false
         argument :time_zone, String, required: false,
@@ -66,6 +67,8 @@ module Mutations
 
     def update_settings(device_time_zone: nil, **settings)
       settings = settings.compact
+      # Only here: accounts made without a name can still change their other settings
+      raise GraphQL::ExecutionError, "Enter your name" if settings.key?(:name) && settings[:name].blank?
       # Checked here, not by the client, so a device can't undo a choice made on another one
       if device_time_zone && !settings.key?(:time_zone) && !current_user.time_zone_manual?
         settings[:time_zone] = device_time_zone
