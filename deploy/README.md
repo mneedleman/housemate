@@ -101,8 +101,11 @@ Push to `master`. The first deploy builds every image on the server, which takes
   organization auth token at https://housemate-u4.sentry.io/settings/auth-tokens/ and add it to `.env` as
   `SENTRY_AUTH_TOKEN=...`; the next deploy uploads source maps during the build (then deletes them, so they aren't served).
 - **Connecting:** from your machine, `deploy/prod.sh` opens a shell on the server, `deploy/prod.sh console` a Rails
-  console (add `--sandbox` to roll back changes on exit), and `deploy/prod.sh logs [service]` follows logs. It finds the
+  console (add `--sandbox` to roll back changes on exit), and `deploy/prod.sh logs [service]` follows logs, and `deploy/prod.sh report` prints usage stats (users,
+  households and tasks, in total and new in the last week; the queries are in `deploy/report.sql`). It finds the
   server's IP by looking up the `APP_DOMAIN` GitHub variable in DNS, so it needs `gh` signed in to this repo.
+  `deploy/local.sh` takes the same commands (`console`, `logs`, `report`, or none for a shell) and runs them
+  against the local Docker Compose stack instead.
 - **Live updates:** when someone changes a task or leftover, the API tells their housemates' open browsers over a
   WebSocket at `/cable` (Action Cable, sent through Postgres, so there's no extra service), and they refetch. If it
   stops working, the timeline and leftovers still refresh whenever a page is opened.

@@ -7,6 +7,7 @@
 #   deploy/prod.sh console            # Rails console
 #   deploy/prod.sh console --sandbox  # Rails console that rolls back every change on exit
 #   deploy/prod.sh logs [service]     # follow container logs (default: api)
+#   deploy/prod.sh report             # usage stats: users, households, tasks (deploy/report.sql)
 #   deploy/prod.sh ip                 # just print the server's IP
 #
 # Overrides (env vars):
@@ -65,10 +66,17 @@ case "${1:-shell}" in
     [[ "$service" =~ ^[a-z]+$ ]] || die "invalid service name: $service"
     ssh_prod -t "$user@$host" "cd $app_dir && $compose logs -f --tail 200 $service"
     ;;
+  report)
+    # The local copy of the SQL is sent over stdin, so it's always the latest without a deploy.
+    # It runs in a read-only transaction (see report.sql).
+    report_sql="$(dirname "$0")/report.sql"
+    [[ -f "$report_sql" ]] || die "missing $report_sql"
+    ssh_prod "$user@$host" "cd $app_dir && $compose exec -T db psql -U postgres -X -q -v ON_ERROR_STOP=1 housemate_production" < "$report_sql"
+    ;;
   -h|--help|help)
-    sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   *)
-    die "unknown command: $1 (try: shell, console, logs, ip)"
+    die "unknown command: $1 (try: shell, console, logs, report, ip)"
     ;;
 esac
