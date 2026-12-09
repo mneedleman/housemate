@@ -5,7 +5,7 @@ import { CreateTimelineItemDocument, CreateTimelineItemMutationVariables } from 
 import FormActions from "src/components/forms/FormActions";
 import { useAuth } from "src/components/auth/authContext";
 import { useModal } from "src/components/modal/Modal";
-import { fromDateInput } from "src/utils/dateUtils";
+import { fromDateInput, localTimeZone } from "src/utils/dateUtils";
 import { type AssignmentValues, assignmentDefaults, assignmentVariables } from "./assignment";
 import ItemFields from "./ItemFields";
 
@@ -27,6 +27,11 @@ const CreateItemForm = () => {
         ...data,
         lastCompletedAt: fromDateInput(data.lastCompletedAt),
         nextDueAt: fromDateInput(data.nextDueAt),
+        dueTime: data.dueTime || undefined,
+        // Chosen days are only for weekly tasks
+        repeatDays: data.frequencyUnit?.startsWith("week") && Array.isArray(data.repeatDays) && data.repeatDays.length ? data.repeatDays : undefined,
+        // The due time and days are in this device's time zone
+        timeZone: localTimeZone(),
         private: !!data.private,
         ...assignmentVariables({ assignment, assigneeId, rotationUserIds }, !!data.private),
       },

@@ -82,8 +82,8 @@ const FormInput = <T extends FieldValues,>({
   // Fall back to the form's own error state so callers don't have to thread it through
   const error = errorField ?? (errors[fieldName] as ErrorProps["errorField"])
 
-  // Optional dates get an × to empty them; browsers don't offer a consistent way to
-  const clearable = type === "date" && !required
+  // Optional dates and times get an × to empty them; browsers don't offer a consistent way to
+  const clearable = (type === "date" || type === "time") && !required
   const hasValue = clearable && !!watch(fieldName)
   const clear = () =>
     setValue(fieldName, "" as PathValue<T, Path<T>>, { shouldDirty: true, shouldValidate: true })
@@ -125,7 +125,7 @@ const FormInput = <T extends FieldValues,>({
             <button
               type="button"
               onClick={clear}
-              aria-label={label ? `Clear ${label}` : "Clear date"}
+              aria-label={label ? `Clear ${label}` : `Clear ${type}`}
               className="absolute inset-y-0 right-9 my-auto flex h-7 w-7 items-center justify-center rounded-full text-muted transition-colors hover:bg-line/60 hover:text-ink"
             >
               <Cross2Icon className="h-3.5 w-3.5" />

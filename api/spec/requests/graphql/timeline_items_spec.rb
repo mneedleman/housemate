@@ -95,6 +95,52 @@ RSpec.describe "GraphQL timelineItems", type: :request do
     end
   end
 
+  describe "due times and chosen days" do
+    let(:user) { create(:user, household: household, households: [ household ]) }
+
+    def gql(query, **variables)
+      post "/graphql", params: { query:, variables: }, headers: { "Authorization" => "Bearer #{token}" }, as: :json
+      response.parsed_body
+    end
+
+    let(:fields) { "nextDueAt dueTime repeatDays timeZone" }
+
+    it "creates a task due on weekdays at a time" do
+      body = travel_to(Time.utc(2026, 1, 17, 15)) do
+        gql("mutation { createTimelineItem(title: \"Walk the dog\", frequencyValue: 1, frequencyUnit: weeks, " \
+          "dueTime: \"08:00\", repeatDays: [1, 2, 3, 4, 5], timeZone: \"America/New_York\") { #{fields} } }")
+      end
+
+      expect(body.dig("data", "createTimelineItem")).to eq(
+        "nextDueAt" => "2026-01-19T13:00:00Z", "dueTime" => "08:00", "repeatDays" => [ 1, 2, 3, 4, 5 ],
+        "timeZone" => "America/New_York"
+      )
+    end
+
+    it "defaults to your time zone" do
+      user.update!(time_zone: "Europe/London")
+
+      body = gql("mutation { createTimelineItem(title: \"Bins\", dueTime: \"19:00\") { timeZone } }")
+
+      expect(body.dig("data", "createTimelineItem", "timeZone")).to eq("Europe/London")
+    end
+
+    it "clears the time with null and keeps the days when they're left out" do
+      item.update!(frequency_value: 1, frequency_unit: :weeks, repeat_days: [ 2 ], due_time: "09:00")
+
+      body = gql("mutation($t: String) { editTimelineItem(id: #{item.id}, title: \"Foo\", dueTime: $t) { #{fields} } }", t: nil)
+
+      expect(body["errors"]).to be_nil
+      expect(body.dig("data", "editTimelineItem")).to include("dueTime" => nil, "repeatDays" => [ 2 ])
+    end
+
+    it "refuses chosen days for a task that doesn't repeat weekly" do
+      body = gql("mutation { createTimelineItem(title: \"Rent\", frequencyValue: 1, frequencyUnit: months, repeatDays: [1]) { id } }")
+
+      expect(body["errors"].first["message"]).to include("weekly")
+    end
+  end
+
   it "no longer exposes color" do
     body = run_query("color")
 

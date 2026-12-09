@@ -7,6 +7,7 @@ import FormSelect, { FormSelectOption } from "src/components/forms/FormSelect";
 import TextAreaInput from "src/components/forms/TextAreaInput";
 import { useMinDate } from "src/utils/dateUtils";
 import AssignmentFields from "./AssignmentFields";
+import RepeatDaysField from "./RepeatDaysField";
 import VisibilityToggle from "./VisibilityToggle";
 
 export const UNIT_OPTIONS: FormSelectOption<FieldValues>[] = [
@@ -37,6 +38,10 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
   const { data } = useQuery(HouseholdsDocument)
   const members = data?.households?.find((h) => h.id === householdId)?.users ?? []
   const isPrivate = !!useWatch({ name: "private" })
+  // Weekly tasks can be due on chosen days of the week
+  const weekly = String(useWatch({ name: "frequencyUnit" }) ?? "").startsWith("week")
+  const repeatDays: number[] = useWatch({ name: "repeatDays" }) ?? []
+  const onChosenDays = weekly && repeatDays.length > 0
   // Living alone there's nobody else it could be for, or hidden from
   const shared = members.length > 1
   const hiding = !wasPrivate && isPrivate
@@ -72,6 +77,7 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
           />
         </div>
       </fieldset>
+      {weekly && <RepeatDaysField />}
       {shared && canChangeVisibility && (
         <div className="flex flex-col gap-1.5">
           <VisibilityToggle />
@@ -95,13 +101,28 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
         allowPast
         max={today}
       />
-      <FormInput
-        label="Next due"
-        description="Optional. Defaults to one repeat after the last-done date."
-        fieldName="nextDueAt"
-        type="date"
-        allowPast
-      />
+      <div>
+        <div className="grid grid-cols-[1fr_9.5rem] gap-3">
+          <FormInput
+            label="Next due"
+            fieldName="nextDueAt"
+            type="date"
+            allowPast
+          />
+          <FormInput
+            label="Due by"
+            fieldName="dueTime"
+            type="time"
+          />
+        </div>
+        <p className="mt-1.5 text-xs text-muted">
+          Optional.{" "}
+          {onChosenDays
+            ? "Defaults to the next of the chosen days."
+            : "Defaults to one repeat after the last-done date."}{" "}
+          A time applies every time it's due.
+        </p>
+      </div>
       <TextAreaInput
         label="Notes"
         placeholder="Anything worth remembering"
