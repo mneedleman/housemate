@@ -34,6 +34,26 @@ export const relativeDay = (date: Date) => {
 export const shortDate = (date: Date) =>
   date.toLocaleDateString(undefined, { month: "short", day: "numeric" })
 
+/** "6:30 PM" (or "18:30", by locale) */
+export const timeOfDay = (date: Date) =>
+  date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+
+/** This device's time zone, such as "Europe/London" */
+export const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+
+/** Days of the week as the API numbers them: 0 = Sunday … 6 = Saturday */
+export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
+
+// 4 January 2026 was a Sunday
+const weekdayFormats = {
+  short: new Intl.DateTimeFormat(undefined, { weekday: "short" }),
+  long: new Intl.DateTimeFormat(undefined, { weekday: "long" }),
+}
+
+/** "Mon" (or "Monday") for a day of the week, 0 = Sunday */
+export const weekdayName = (day: number, style: keyof typeof weekdayFormats = "short") =>
+  weekdayFormats[style].format(new Date(2026, 0, 4 + day))
+
 export type Urgency = "overdue" | "soon" | "later"
 
 export const urgencyOf = (date: Date, soonWithinDays = 2): Urgency => {

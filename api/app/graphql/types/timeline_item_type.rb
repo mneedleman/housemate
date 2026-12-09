@@ -8,6 +8,10 @@ module Types
     field :frequency, String
     field :frequency_unit, String, method: :frequency_unit_formatted
     field :frequency_value, Integer
+    field :due_time, String, description: "The time of day it's due by (\"HH:MM\", in timeZone), if it has one"
+    field :repeat_days, [ Integer ], null: false,
+      description: "Repeating weekly, the days of the week it's due on (0 = Sunday … 6 = Saturday); empty for one interval from each completion"
+    field :time_zone, String, description: "The time zone dueTime and repeatDays are in"
     field :household, Types::HouseholdType, null: false
     field :assignees, [ Types::UserType ], null: false,
       description: "The household members responsible for it, in the order they were added; empty if nobody. Only ever one while it rotates."

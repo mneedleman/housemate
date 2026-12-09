@@ -11,6 +11,13 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
   their account is taken off, leaving the others on it; if the owner chooses to take over a removed
   member's tasks, they take that member's place. A task that takes turns is still one person's at a time,
   so it can't also have several assignees.
+- **Due times.** A task can have a "Due by" time next to its next due date. Every due date keeps that
+  time, including after it's done or snoozed. The task's badge shows the time when it's due today, tomorrow
+  or was due yesterday, and the task is overdue as soon as the time passes.
+- **Repeat on chosen days.** A weekly task can be due on one or more days of the week, for example Monday
+  to Friday. Doing it makes it due on the next chosen day. Doing it early doesn't make it due again for
+  the same day. Every 2 weeks or more, it skips the weeks in between. The repeat badge reads "Every
+  weekday", "Every weekend" or "Every Mon, Thu".
 - **Take turns on a task.** When adding or editing a task, choose who does it: no one, one person, or
   "Take turns" between two or more members in an order you set, starting with whoever you pick. Each time
   the task is done it passes to the next person (undo passes it back). The assignee badge shows a rotation

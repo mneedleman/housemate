@@ -134,6 +134,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210000) do
     t.datetime "next_due_at"
     t.datetime "deleted_at"
     t.boolean "private", default: false, null: false
+    t.string "due_time"
+    t.integer "repeat_days", default: [], null: false, array: true
+    t.string "time_zone"
     t.integer "assignee_ids", default: [], null: false, array: true
     t.index ["assignee_ids"], name: "index_timeline_items_on_assignee_ids", using: :gin
     t.index ["deleted_at"], name: "index_timeline_items_on_deleted_at"

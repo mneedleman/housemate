@@ -12,6 +12,12 @@ module Mutations
           argument :last_completed_at, GraphQL::Types::ISO8601DateTime
           argument :next_due_at, GraphQL::Types::ISO8601DateTime,
             description: "When it's first due. Defaults to one interval after lastCompletedAt."
+          argument :due_time, String,
+            description: "The time of day it's due by, as \"HH:MM\" in timeZone; every due date falls at it"
+          argument :repeat_days, [ Integer ],
+            description: "Repeating weekly, the days of the week it's due on (0 = Sunday … 6 = Saturday). With no due date or last-done date, it's first due on the next of them, today included."
+          argument :time_zone, String,
+            description: "The time zone dueTime and repeatDays are in, such as \"Europe/London\". Defaults to yours."
           argument :assignee_ids, [ GraphQL::Types::ID ],
             description: "Members of your current household to make responsible for it. Not with rotationUserIds: a task that takes turns is one person's at a time."
           argument :assignee_id, GraphQL::Types::ID,
@@ -33,6 +39,12 @@ module Mutations
           argument :last_completed_at, GraphQL::Types::ISO8601DateTime
           argument :next_due_at, GraphQL::Types::ISO8601DateTime,
             description: "Overrides the schedule; null clears it. Omitted, it's kept, unless the frequency changes (then it's rescheduled from lastCompletedAt)."
+          argument :due_time, String,
+            description: "The time of day it's due by, as \"HH:MM\" in timeZone; null clears it. Omitted, it's kept."
+          argument :repeat_days, [ Integer ],
+            description: "Repeating weekly, the days of the week it's due on (0 = Sunday … 6 = Saturday); empty for one interval from each completion. Changing them reschedules it from lastCompletedAt. Omitted (or null), they're kept."
+          argument :time_zone, String,
+            description: "The time zone dueTime and repeatDays are in. Omitted, it's kept."
           argument :assignee_ids, [ GraphQL::Types::ID ],
             description: "Members of the item's household responsible for it; empty unassigns it. Omitted (or null), they're kept. Not while it rotates, or with rotationUserIds: a task that takes turns is one person's at a time."
           argument :assignee_id, GraphQL::Types::ID,
@@ -82,6 +94,8 @@ module Mutations
     end
 
     def create_timeline_item(rotation_user_ids: nil, **item_args)
+      item_args[:time_zone] ||= current_user.time_zone
+      item_args.delete(:repeat_days) if item_args[:repeat_days].nil?
       take_assignee_ids(item_args, rotating: rotation_user_ids.present?)
       return TimelineItem.create!(**item_args, user: current_user, household: current_user.household) if rotation_user_ids.blank?
 
@@ -97,6 +111,8 @@ module Mutations
       item = current_user.household_timeline_items.find(id)
       # Null means leave it as it is, like omitting it
       item_args.delete(:private) if item_args[:private].nil?
+      item_args.delete(:repeat_days) if item_args[:repeat_days].nil?
+      item_args.delete(:time_zone) if item_args[:time_zone].nil?
       take_assignee_ids(item_args, rotating: rotation_user_ids.present?)
       if item_args.key?(:private) && item_args[:private] != item.private? && item.user_id != current_user.id
         raise GraphQL::ExecutionError, "Only the person who added this task can change who sees it"

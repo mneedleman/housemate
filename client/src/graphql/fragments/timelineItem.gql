@@ -7,6 +7,9 @@ fragment TimelineItem on TimelineItem {
   frequency
   frequencyUnit
   frequencyValue
+  dueTime
+  repeatDays
+  timeZone
   private
   addedByMe
   household {
