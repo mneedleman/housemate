@@ -6,6 +6,7 @@ import FormInput from "src/components/forms/FormInput";
 import FormSelect, { FormSelectOption } from "src/components/forms/FormSelect";
 import TextAreaInput from "src/components/forms/TextAreaInput";
 import { useMinDate } from "src/utils/dateUtils";
+import AssignmentFields from "./AssignmentFields";
 import VisibilityToggle from "./VisibilityToggle";
 
 export const UNIT_OPTIONS: FormSelectOption<FieldValues>[] = [
@@ -25,18 +26,16 @@ type Props = {
   /** Editing: whether it was private, and who it was assigned to, to say what making it private changes */
   wasPrivate?: boolean
   assignee?: Member | null
+  /** Editing: who takes turns at it, in order, if it rotates */
+  rotation?: Member[] | null
 }
 
 /** Fields shared by the create and edit task forms. */
-const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = false, assignee }: Props) => {
+const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = false, assignee, rotation }: Props) => {
   const today = useMinDate()
   const { currentUser } = useAuth()
   const { data } = useQuery(HouseholdsDocument)
   const members = data?.households?.find((h) => h.id === householdId)?.users ?? []
-  const memberOptions: FormSelectOption<FieldValues>[] = members.map((member) => ({
-    value: member.id,
-    label: `${member.name || member.email}${member.id === currentUser?.id ? " (you)" : ""}`,
-  }))
   const isPrivate = !!useWatch({ name: "private" })
   // Living alone there's nobody else it could be for, or hidden from
   const shared = members.length > 1
@@ -81,20 +80,13 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
               {assignedToOther
                 ? `${assignee.name?.split(" ")[0] || assignee.email} will no longer see or be assigned this task.`
                 : "Your housemates will no longer see this task."}
+              {rotation && " It will stop rotating."}
             </p>
           )}
         </div>
       )}
       {/* A private task is only ever yours */}
-      {shared && !isPrivate && (
-        <FormSelect
-          label="Assigned to"
-          description="Optional. Who's responsible for it."
-          placeholder="Anyone"
-          fieldName="assigneeId"
-          options={memberOptions}
-        />
-      )}
+      {shared && !isPrivate && <AssignmentFields members={members} rotating={!!rotation} />}
       <FormInput
         label="Last done"
         description="Optional. The date you last did this; leave blank if you never have."

@@ -29,10 +29,6 @@ Features that have been planned but not built yet. Remove an entry once it ships
   is undone. Then show a task's recent history in its details, and per-person stats for a household
   (how many tasks each person has done, how often each task is done on time) so housemates can see
   the work is shared fairly.
-- **Assignee rotation.** A task can be assigned to only one fixed person. Add an optional rotation
-  (an ordered list of members) so completing the task passes it to the next person. When someone
-  leaves the household, take them out of the rotation. Put the setting in the task's menu or behind
-  the "Assigned to" field rather than as more fields on the create/edit form.
 - **Skip a task this time.** Like snoozing, but moves the task to its following interval and
   records it as skipped (`timeline_item_instances.skipped_at` already exists).
 - **One-off tasks.** Every task has to repeat: the form requires a frequency, although the API
@@ -52,3 +48,8 @@ Features that have been planned but not built yet. Remove an entry once it ships
 - **Should snoozing an overdue task notify anyone?** Snoozing a task someone's late on quietly
   moves its due date, and its assignee isn't told. Decide whether the assignee (or the household)
   should get a notification when someone else snoozes an overdue task.
+- **Should the next person be notified when it's their turn?** Completing a rotating task
+  passes it to the next person (`Rotation#advance!`), but nobody tells them: they only find out by
+  seeing it assigned to them. Decide whether they should get a notification (and a push) when the
+  task passes to them, and whether that should wait until it's close to due rather than going out
+  the moment someone else finishes it.

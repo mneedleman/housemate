@@ -66,6 +66,14 @@ class TimelineItem < ApplicationRecord
   has_many :timeline_item_instances
   before_real_destroy { timeline_item_instances.delete_all(:delete_all) }
 
+  # Optional: people who take turns at it (Rotation). Kept while it's in the recovery bin, like
+  # the instances above; the database deletes it with the item for good.
+  has_one :rotation, dependent: nil, inverse_of: :timeline_item
+  validate :assignee_in_rotation
+  after_save :follow_assignee_in_rotation
+  # A private task is only ever its owner's, so there's nobody to take turns with
+  after_save { rotation.destroy! if private? && rotation&.persisted? }
+
   enum :frequency_unit, [
     :days,
     :weeks,
@@ -96,8 +104,12 @@ class TimelineItem < ApplicationRecord
   # it from the last completion. Editing the last-done date on its own leaves it alone.
   before_save :schedule_next_due, unless: :next_due_at_changed?
 
+  # Taking turns, it then passes to whoever's next
   def complete!(at: Time.current)
-    update!(last_completed_at: at, next_due_at: interval && at + interval)
+    transaction do
+      update!(last_completed_at: at, next_due_at: interval && at + interval)
+      rotation&.advance!
+    end
   end
 
   class CompletedSince < StandardError; end
@@ -110,7 +122,36 @@ class TimelineItem < ApplicationRecord
       raise CompletedSince, "It's been marked done again since"
     end
 
-    update!(last_completed_at:, next_due_at:)
+    transaction do
+      update!(last_completed_at:, next_due_at:)
+      # Completing passed it on, so it goes back to whoever had it
+      rotation&.step_back!
+    end
+  end
+
+  # Has these people (user ids, in order) take turns at it, starting with `start`, who must be
+  # one of them. Without one it starts with whoever it's assigned to if they're among them,
+  # otherwise the first. An empty list stops it rotating; whoever has it keeps it.
+  def rotate_between!(user_ids, start: nil)
+    user_ids = user_ids.map(&:to_i)
+    if start && user_ids.any? && !user_ids.include?(start.to_i)
+      errors.add(:assignee, "must be someone in the rotation")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
+    transaction do
+      if user_ids.empty?
+        rotation&.destroy!
+      else
+        start = user_ids.index(start&.to_i || assignee_id) || 0
+        (rotation || build_rotation).update!(user_ids:, current_index: start)
+        update!(assignee_id: user_ids[start])
+      end
+      # Members see the change even when the assignee stays the same
+      touch
+    end
+    association(:rotation).reset
+    self
   end
 
   class CannotSnooze < StandardError; end
@@ -158,6 +199,22 @@ class TimelineItem < ApplicationRecord
   end
 
   private
+
+  # While it rotates, it's always someone's turn: assigning it to someone in the rotation makes
+  # it theirs (see follow_assignee_in_rotation), but it can't go to anyone else or to nobody
+  def assignee_in_rotation
+    return if private? || !will_save_change_to_assignee_id? || !rotation&.persisted?
+    return if rotation.user_ids.include?(assignee_id)
+
+    errors.add(:assignee, "must be someone in the task's rotation (stop it rotating to assign it to anyone else)")
+  end
+
+  def follow_assignee_in_rotation
+    return unless saved_change_to_assignee_id? && rotation&.persisted? && !rotation.destroyed?
+    return if (index = rotation.user_ids.index(assignee_id)).nil? || index == rotation.current_index
+
+    rotation.update!(current_index: index)
+  end
 
   def private_needs_creator
     errors.add(:base, "Only tasks you added can be private") if private? && user.nil?

@@ -6,32 +6,35 @@ import FormActions from "src/components/forms/FormActions";
 import { useAuth } from "src/components/auth/authContext";
 import { useModal } from "src/components/modal/Modal";
 import { fromDateInput } from "src/utils/dateUtils";
+import { type AssignmentValues, assignmentDefaults, assignmentVariables } from "./assignment";
 import ItemFields from "./ItemFields";
 
 export { UNIT_OPTIONS } from "./ItemFields";
 
+type FormValues = Omit<CreateTimelineItemMutationVariables, keyof AssignmentValues> & AssignmentValues
+
 const CreateItemForm = () => {
   const [createItem] = useMutation(CreateTimelineItemDocument)
-  const formMethods = useForm<CreateTimelineItemMutationVariables>()
+  const formMethods = useForm<FormValues>({ defaultValues: assignmentDefaults() })
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const { close } = useModal()
   // New tasks go into the current household
   const { currentUser } = useAuth()
 
-  const onSubmit: SubmitHandler<CreateTimelineItemMutationVariables> = (data) =>
+  const onSubmit: SubmitHandler<FormValues> = ({ assignment, assigneeId, rotationUserIds, ...data }) =>
     createItem({
       variables: {
         ...data,
         lastCompletedAt: fromDateInput(data.lastCompletedAt),
         nextDueAt: fromDateInput(data.nextDueAt),
-        assigneeId: data.assigneeId || null,
         private: !!data.private,
+        ...assignmentVariables({ assignment, assigneeId, rotationUserIds }, !!data.private),
       },
       refetchQueries: ["timelineItems"],
     }).then(() => {
       toast.success("Task added")
       close()
-    }).catch(() => toast.error("Couldn't add that task"))
+    }).catch((error: Error) => toast.error(error.message || "Couldn't add that task"))
 
   return (
     <FormProvider {...formMethods}>

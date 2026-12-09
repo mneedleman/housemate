@@ -6,6 +6,7 @@ import FormActions from "src/components/forms/FormActions"
 import { useModal } from "src/components/modal/Modal"
 import { Skeleton } from "src/components/ui/Skeleton"
 import { fromDateInput, toDateInput } from "src/utils/dateUtils"
+import { type AssignmentValues, assignmentDefaults, assignmentVariables } from "./assignment"
 import ItemFields from "./ItemFields"
 
 type Props = {
@@ -16,11 +17,13 @@ type Props = {
 const toUnitEnum = (unit?: string | null) =>
   unit ? ((unit.endsWith("s") ? unit : `${unit}s`) as FrequencyEnum) : undefined
 
+type FormValues = Omit<EditTimelineItemMutationVariables, keyof AssignmentValues> & AssignmentValues
+
 const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
   const [editItem] = useMutation(EditTimelineItemDocument)
   const { close } = useModal()
 
-  const formMethods = useForm<EditTimelineItemMutationVariables>({
+  const formMethods = useForm<FormValues>({
     defaultValues: {
       id: item.id,
       title: item.title,
@@ -29,13 +32,13 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
       frequencyUnit: toUnitEnum(item.frequencyUnit),
       lastCompletedAt: toDateInput(item.lastCompletedAt),
       nextDueAt: toDateInput(item.nextDueAt),
-      assigneeId: item.assignee?.id ?? "",
+      ...assignmentDefaults(item),
       private: item.private,
     }
   })
   const { handleSubmit, formState: { isSubmitting, dirtyFields } } = formMethods
 
-  const onSubmit: SubmitHandler<EditTimelineItemMutationVariables> = (data) =>
+  const onSubmit: SubmitHandler<FormValues> = ({ assignment, assigneeId, rotationUserIds, ...data }) =>
     editItem({
       variables: {
         ...data,
@@ -45,15 +48,15 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
         // as null. Left alone, next due only changes on the server if the frequency changed.
         lastCompletedAt: dirtyFields.lastCompletedAt ? (fromDateInput(data.lastCompletedAt) ?? null) : undefined,
         nextDueAt: dirtyFields.nextDueAt ? (fromDateInput(data.nextDueAt) ?? null) : undefined,
-        // "Anyone" is the empty choice, which unassigns it
-        assigneeId: data.assigneeId || null,
         // Only whoever added it can change who sees it
         private: item.addedByMe ? !!data.private : undefined,
+        // No one, someone, or taking turns (an empty rotation stops one)
+        ...assignmentVariables({ assignment, assigneeId, rotationUserIds }, item.addedByMe ? !!data.private : item.private),
       },
     }).then(() => {
       toast.success("Task updated")
       close()
-    }).catch(() => toast.error("Couldn't save your changes"))
+    }).catch((error: Error) => toast.error(error.message || "Couldn't save your changes"))
 
   return (
     <FormProvider {...formMethods}>
@@ -63,6 +66,7 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
           canChangeVisibility={item.addedByMe}
           wasPrivate={item.private}
           assignee={item.assignee ?? null}
+          rotation={item.rotation}
         />
         <FormActions submitLabel="Save changes" submitting={isSubmitting} />
       </form>

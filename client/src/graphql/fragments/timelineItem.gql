@@ -18,4 +18,9 @@ fragment TimelineItem on TimelineItem {
     name
     email
   }
+  rotation {
+    id
+    name
+    email
+  }
 }

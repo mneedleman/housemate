@@ -22,10 +22,13 @@ type Props = {
   tone?: Tone
   icon?: ReactNode
   className?: string
+  /** Shown on hover, for detail that doesn't fit */
+  title?: string
 }
 
-const Badge = ({ tone = "neutral", icon, className, children }: PropsWithChildren<Props>) => (
+const Badge = ({ tone = "neutral", icon, className, title, children }: PropsWithChildren<Props>) => (
   <span
+    title={title}
     className={cn(
       "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
       tones[tone],

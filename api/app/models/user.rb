@@ -147,6 +147,8 @@ class User < ApplicationRecord
         household.id
       end
 
+      # Tasks they took turns at pass to whoever's next in the households they're leaving behind
+      Rotation.with_member(self).find_each { |rotation| rotation.remove_member!(self) }
       # Nobody else can see them, so they don't outlive the account
       timeline_items.where(private: true).find_each(&:really_destroy!)
       destroy!

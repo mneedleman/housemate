@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_145531) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -90,6 +90,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_150000) do
     t.index ["user_id"], name: "index_push_subscriptions_on_user_id"
   end
 
+  create_table "rotations", force: :cascade do |t|
+    t.bigint "timeline_item_id", null: false
+    t.integer "current_index", default: 0, null: false
+    t.integer "completion_count", default: 0, null: false
+    t.integer "user_ids", default: [], null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["timeline_item_id"], name: "index_rotations_on_timeline_item_id", unique: true
+    t.index ["user_ids"], name: "index_rotations_on_user_ids", using: :gin
+  end
+
   create_table "task_reminders", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "timeline_item_id", null: false
@@ -160,6 +171,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_150000) do
   add_foreign_key "notifications", "users"
   add_foreign_key "notifications", "users", column: "actor_id"
   add_foreign_key "push_subscriptions", "users", on_delete: :cascade
+  add_foreign_key "rotations", "timeline_items", on_delete: :cascade
   add_foreign_key "task_reminders", "timeline_items", on_delete: :cascade
   add_foreign_key "task_reminders", "users", on_delete: :cascade
   add_foreign_key "timeline_item_instances", "timeline_items"
