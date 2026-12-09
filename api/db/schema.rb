@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -132,13 +132,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_200000) do
     t.bigint "household_id", null: false
     t.integer "frequency_unit", default: 0
     t.datetime "next_due_at"
-    t.bigint "assignee_id"
     t.datetime "deleted_at"
     t.boolean "private", default: false, null: false
     t.string "due_time"
     t.integer "repeat_days", default: [], null: false, array: true
     t.string "time_zone"
-    t.index ["assignee_id"], name: "index_timeline_items_on_assignee_id"
+    t.integer "assignee_ids", default: [], null: false, array: true
+    t.index ["assignee_ids"], name: "index_timeline_items_on_assignee_ids", using: :gin
     t.index ["deleted_at"], name: "index_timeline_items_on_deleted_at"
     t.index ["household_id"], name: "index_timeline_items_on_household_id"
     t.index ["user_id"], name: "index_timeline_items_on_user_id"
@@ -180,6 +180,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_200000) do
   add_foreign_key "timeline_item_instances", "timeline_items"
   add_foreign_key "timeline_items", "households"
   add_foreign_key "timeline_items", "users"
-  add_foreign_key "timeline_items", "users", column: "assignee_id"
   add_foreign_key "users", "households"
 end

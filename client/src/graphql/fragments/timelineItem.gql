@@ -16,7 +16,7 @@ fragment TimelineItem on TimelineItem {
     id
     name
   }
-  assignee {
+  assignees {
     id
     name
     email

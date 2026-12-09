@@ -18,8 +18,10 @@ module Mutations
             description: "Repeating weekly, the days of the week it's due on (0 = Sunday … 6 = Saturday). With no due date or last-done date, it's first due on the next of them, today included."
           argument :time_zone, String,
             description: "The time zone dueTime and repeatDays are in, such as \"Europe/London\". Defaults to yours."
+          argument :assignee_ids, [ GraphQL::Types::ID ],
+            description: "Members of your current household to make responsible for it. Not with rotationUserIds: a task that takes turns is one person's at a time."
           argument :assignee_id, GraphQL::Types::ID,
-            description: "A member of your current household to make responsible for it; with rotationUserIds, who goes first"
+            description: "With rotationUserIds, who goes first. Otherwise one member to make responsible for it, like assigneeIds with one."
           argument :private, GraphQL::Types::Boolean, default_value: false,
             description: "Only you can see it. Private tasks can't be assigned."
           argument :rotation_user_ids, [ GraphQL::Types::ID ],
@@ -43,8 +45,10 @@ module Mutations
             description: "Repeating weekly, the days of the week it's due on (0 = Sunday … 6 = Saturday); empty for one interval from each completion. Changing them reschedules it from lastCompletedAt. Omitted (or null), they're kept."
           argument :time_zone, String,
             description: "The time zone dueTime and repeatDays are in. Omitted, it's kept."
+          argument :assignee_ids, [ GraphQL::Types::ID ],
+            description: "Members of the item's household responsible for it; empty unassigns it. Omitted (or null), they're kept. Not while it rotates, or with rotationUserIds: a task that takes turns is one person's at a time."
           argument :assignee_id, GraphQL::Types::ID,
-            description: "A member of the item's household; null unassigns it. Omitted, it's kept. While it rotates, whose turn it is."
+            description: "While it rotates (or with rotationUserIds), whose turn it is. Otherwise one member to make responsible for it in place of anyone else; null unassigns it. Omitted, it's kept."
           argument :private, GraphQL::Types::Boolean,
             description: "Only whoever added it can change this. Making it private unassigns it and stops it rotating. Omitted, it's kept."
           argument :rotation_user_ids, [ GraphQL::Types::ID ],
@@ -92,6 +96,7 @@ module Mutations
     def create_timeline_item(rotation_user_ids: nil, **item_args)
       item_args[:time_zone] ||= current_user.time_zone
       item_args.delete(:repeat_days) if item_args[:repeat_days].nil?
+      take_assignee_ids(item_args, rotating: rotation_user_ids.present?)
       return TimelineItem.create!(**item_args, user: current_user, household: current_user.household) if rotation_user_ids.blank?
 
       # Whoever goes first is assigned by the rotation, once it exists
@@ -108,6 +113,7 @@ module Mutations
       item_args.delete(:private) if item_args[:private].nil?
       item_args.delete(:repeat_days) if item_args[:repeat_days].nil?
       item_args.delete(:time_zone) if item_args[:time_zone].nil?
+      take_assignee_ids(item_args, rotating: rotation_user_ids.present?)
       if item_args.key?(:private) && item_args[:private] != item.private? && item.user_id != current_user.id
         raise GraphQL::ExecutionError, "Only the person who added this task can change who sees it"
       end
@@ -127,6 +133,20 @@ module Mutations
         end
       end
       item
+    end
+
+    # Several people, or one (assigneeId), but not both. Taking turns, it's one person at a time,
+    # so assigneeIds can't go with rotationUserIds. Null assigneeIds is left out, keeping them.
+    def take_assignee_ids(item_args, rotating:)
+      ids = item_args.delete(:assignee_ids)
+      return if ids.nil?
+
+      if rotating
+        raise GraphQL::ExecutionError, "A task that takes turns is assigned to one person at a time; use assigneeId for who goes first"
+      end
+      raise GraphQL::ExecutionError, "Give assigneeIds or assigneeId, not both" if item_args.key?(:assignee_id)
+
+      item_args[:assignee_ids] = ids
     end
 
     def delete_timeline_item(id:)

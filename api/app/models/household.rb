@@ -56,7 +56,7 @@ class Household < ApplicationRecord
   def release_tasks(user)
     Rotation.where(timeline_item_id: timeline_items.with_deleted.select(:id)).with_member(user)
       .find_each { |rotation| rotation.remove_member!(user) }
-    timeline_items.where(assignee: user).find_each { |item| item.update!(assignee: nil) }
+    timeline_items.assigned_to(user).find_each { |item| item.unassign!(user) }
     timeline_items.with_deleted.where(user:, private: true).find_each(&:really_destroy!)
   end
 end

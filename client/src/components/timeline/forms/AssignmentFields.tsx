@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, Cross2Icon, PlusIcon } from "@radix-ui/react-icons"
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, Cross2Icon, PlusIcon } from "@radix-ui/react-icons"
 import { useEffect } from "react"
 import { type FieldValues, useController, useFormContext, useWatch } from "react-hook-form"
 import { useAuth } from "src/components/auth/authContext"
@@ -20,14 +20,14 @@ type Props = {
 
 const MODES: { value: Assignment, label: string }[] = [
   { value: "nobody", label: "No one" },
-  { value: "person", label: "Someone" },
+  { value: "people", label: "People" },
   { value: "rotation", label: "Take turns" },
 ]
 
 /**
- * Who's responsible for a task: no one, one member, or members taking turns (completing it
- * passes it to the next). Bound to the form's assignment, assigneeId and rotationUserIds fields;
- * see assignmentVariables for what's sent.
+ * Who's responsible for a task: no one, one or more members, or members taking turns (completing
+ * it passes it to the next, so it's one person's at a time). Bound to the form's assignment,
+ * assigneeIds, assigneeId and rotationUserIds fields; see assignmentVariables for what's sent.
  */
 const AssignmentFields = ({ members, rotating = false }: Props) => {
   const { currentUser } = useAuth()
@@ -41,6 +41,14 @@ const AssignmentFields = ({ members, rotating = false }: Props) => {
         values.assignment !== "rotation" || ids.length >= 2 || "Add at least two people to take turns",
     },
   })
+  const { field: people, fieldState: peopleState } = useController<FieldValues>({
+    name: "assigneeIds",
+    defaultValue: [],
+    rules: {
+      validate: (ids: string[], values) =>
+        values.assignment !== "people" || ids.length > 0 || "Choose who it's for",
+    },
+  })
   const assigneeId = useWatch({ name: "assigneeId" }) as string | null | undefined
 
   const ids: string[] = order.value ?? []
@@ -51,6 +59,9 @@ const AssignmentFields = ({ members, rotating = false }: Props) => {
   }
   const inOrder = ids.filter((id) => byId.has(id))
   const others = members.filter((member) => !ids.includes(member.id))
+  const chosen: string[] = people.value ?? []
+  const toggleChosen = (id: string) =>
+    people.onChange(chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id])
   const setOrder = (next: string[]) => order.onChange(next)
   const move = (index: number, by: number) => {
     const next = [...inOrder]
@@ -97,14 +108,23 @@ const AssignmentFields = ({ members, rotating = false }: Props) => {
         </div>
       </div>
 
-      {mode.value === "person" && (
-        <FormSelect
-          placeholder="Choose someone"
-          fieldName="assigneeId"
-          options={members.map((member) => ({ value: member.id, label: label(member.id) }))}
-          errorMessage="Choose who it's for"
-          required
-        />
+      {mode.value === "people" && (
+        <div>
+          <p className="mb-2 text-xs text-muted">Choose one or more. Each of them is reminded about it.</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Who it's for">
+            {members.map((member) => {
+              const on = chosen.includes(member.id)
+              return (
+                <Button key={member.id} variant={on ? "primary" : "secondary"} size="sm" aria-pressed={on}
+                  icon={on ? <CheckIcon /> : <PlusIcon />}
+                  onClick={() => toggleChosen(member.id)}>
+                  {label(member.id)}
+                </Button>
+              )
+            })}
+          </div>
+          <Error errorField={peopleState.error} errorMessage={peopleState.error?.message} />
+        </div>
       )}
 
       {takingTurns && (

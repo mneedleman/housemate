@@ -1,6 +1,6 @@
 import { useApolloClient, useMutation } from "@apollo/client/react"
 import { useState } from "react"
-import { CheckIcon, ChevronDownIcon, ClockIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TimerIcon, TrashIcon, UpdateIcon } from '@radix-ui/react-icons'
+import { CheckIcon, ChevronDownIcon, ClockIcon, GroupIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TimerIcon, TrashIcon, UpdateIcon } from '@radix-ui/react-icons'
 import { toast } from 'react-toastify'
 import { CompleteTimelineItemDocument, type TimelineItemFragment, UndoCompleteTimelineItemDocument } from 'src/__generated__/types'
 import { cn } from 'src/utils/cn'
@@ -12,6 +12,7 @@ import Modal from '../modal/Modal'
 import Badge, { type Tone } from '../ui/Badge'
 import Card from '../ui/Card'
 import CheckButton from '../ui/CheckButton'
+import { firstName, listNames } from 'src/utils/stringUtils'
 import { toastWithUndo } from 'src/utils/toastWithUndo'
 import DeleteItemForm from './forms/DeleteItemForm'
 import EditItemForm from './forms/EditItemForm'
@@ -58,10 +59,15 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const intensity = currentUser?.dynamicItemColors ? statusIntensity(item) : null
   const barColor = intensity === null ? undefined : statusShade(status, intensity)
 
-  // First names keep the badge short
-  const { assignee } = item
-  const assignedToMe = !!assignee && assignee.id === currentUser?.id
-  const assigneeLabel = assignee && (assignedToMe ? "You" : assignee.name?.split(" ")[0] || assignee.email)
+  // First names keep the badge short: "You", "Alex", "You and Alex", "Alex +2"
+  const { assignees } = item
+  const nameOf = (member: (typeof assignees)[number]) => member.id === currentUser?.id ? "You" : firstName(member.name) || member.email
+  const assignedToMe = assignees.some((member) => member.id === currentUser?.id)
+  // You first, then everyone else in order
+  const names = [...assignees].sort((a, b) => Number(b.id === currentUser?.id) - Number(a.id === currentUser?.id)).map(nameOf)
+  const assigneeLabel = names.length === 0 ? null
+    : names.length <= 2 ? listNames(names)
+    : `${names[0]} +${names.length - 1}`
 
   // Any household member can do this; the server records the time
   // The tick stays filled while the request runs, plus a beat so it registers; the item
@@ -78,9 +84,9 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
       .then(([result]) => {
         const completedAt = result.data?.completeTimelineItem?.lastCompletedAt
         // Taking turns, it's passed on to whoever's next
-        const nextUp = item.rotation && result.data?.completeTimelineItem?.assignee
+        const nextUp = item.rotation && result.data?.completeTimelineItem?.assignees[0]
         const message = `Marked “${title}” done` + (nextUp
-          ? `. ${nextUp.id === currentUser?.id ? "Your" : `${nextUp.name?.split(" ")[0] || nextUp.email}'s`} turn next.`
+          ? `. ${nextUp.id === currentUser?.id ? "Your" : `${firstName(nextUp.name) || nextUp.email}'s`} turn next.`
           : "")
         if (!completedAt) return toast.success(message)
         // The response updates the item in the cache, wherever it's listed
@@ -136,8 +142,10 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
             {assigneeLabel && (
               <Badge
                 tone={assignedToMe ? "accent" : "neutral"}
-                icon={item.rotation ? <UpdateIcon className="h-3 w-3" /> : <PersonIcon className="h-3 w-3" />}
-                title={item.rotation ? `Takes turns: ${item.rotation.map((member) => member.name?.split(" ")[0] || member.email).join(" → ")}` : undefined}
+                icon={item.rotation ? <UpdateIcon className="h-3 w-3" /> : assignees.length > 1 ? <GroupIcon className="h-3 w-3" /> : <PersonIcon className="h-3 w-3" />}
+                title={item.rotation
+                  ? `Takes turns: ${item.rotation.map((member) => firstName(member.name) || member.email).join(" → ")}`
+                  : names.length > 2 ? `Assigned to ${listNames(names)}` : undefined}
               >
                 {assigneeLabel}
               </Badge>
@@ -169,7 +177,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
         <EditItemForm id={id} />
       </Modal>
       <Modal open={snoozeOpen} onClose={() => setSnoozeOpen(false)} title="Snooze task">
-        <SnoozeItemForm id={id} title={title} nextDueAt={item.nextDueAt} assignee={assignee} />
+        <SnoozeItemForm id={id} title={title} nextDueAt={item.nextDueAt} assignees={assignees} />
       </Modal>
     </Card>
   )

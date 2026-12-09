@@ -102,8 +102,9 @@ module Mutations
         end
 
         # Counted first: leaving unassigns them (see Household), except from tasks that take turns,
-        # which pass to whoever's next
-        unassigned_tasks = household.timeline_items.where(assignee: current_user).where.missing(:rotation).count
+        # which pass to whoever's next. Tasks shared with others stay with them, so aren't counted.
+        unassigned_tasks = household.timeline_items.assigned_to(current_user).where.missing(:rotation)
+          .where("cardinality(timeline_items.assignee_ids) = 1").count
         Notification.member_left!(household:, member: current_user, unassigned_tasks:, made_owner:)
         household.users.delete(current_user)
         current_user.update!(household: current_user.households.order(:id).first) if current_user.household_id == household.id
@@ -123,9 +124,11 @@ module Mutations
       Household.transaction do
         # Otherwise removing them unassigns their tasks (see Household). Tasks that take turns
         # pass to whoever's next instead.
+        # The owner takes their place, alongside anyone else on it.
         if assigned_tasks == "assign_to_owner"
-          household.timeline_items.where(assignee: user).where.missing(:rotation)
-            .find_each { |item| item.update!(assignee: household.owner) }
+          household.timeline_items.assigned_to(user).where.missing(:rotation).find_each do |item|
+            item.update!(assignee_ids: item.assignee_ids.map { |id| id == user.id ? household.owner_id : id })
+          end
         end
         household.users.delete(user)
         user.update!(household: user.households.order(:id).first) if user.household_id == household.id

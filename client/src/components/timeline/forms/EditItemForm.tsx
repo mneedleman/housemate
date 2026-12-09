@@ -40,7 +40,7 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
   })
   const { handleSubmit, formState: { isSubmitting, dirtyFields } } = formMethods
 
-  const onSubmit: SubmitHandler<FormValues> = ({ assignment, assigneeId, rotationUserIds, ...data }) =>
+  const onSubmit: SubmitHandler<FormValues> = ({ assignment, assigneeIds, assigneeId, rotationUserIds, ...data }) =>
     editItem({
       variables: {
         ...data,
@@ -58,7 +58,7 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
         // Only whoever added it can change who sees it
         private: item.addedByMe ? !!data.private : undefined,
         // No one, someone, or taking turns (an empty rotation stops one)
-        ...assignmentVariables({ assignment, assigneeId, rotationUserIds }, item.addedByMe ? !!data.private : item.private),
+        ...assignmentVariables({ assignment, assigneeIds, assigneeId, rotationUserIds }, item.addedByMe ? !!data.private : item.private),
       },
     }).then(() => {
       toast.success("Task updated")
@@ -72,7 +72,7 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
           householdId={item.household.id}
           canChangeVisibility={item.addedByMe}
           wasPrivate={item.private}
-          assignee={item.assignee ?? null}
+          assignees={item.assignees}
           rotation={item.rotation}
         />
         <FormActions submitLabel="Save changes" submitting={isSubmitting} />

@@ -13,7 +13,10 @@ module Types
       description: "Repeating weekly, the days of the week it's due on (0 = Sunday … 6 = Saturday); empty for one interval from each completion"
     field :time_zone, String, description: "The time zone dueTime and repeatDays are in"
     field :household, Types::HouseholdType, null: false
-    field :assignee, Types::UserType, description: "The household member responsible for it, if anyone"
+    field :assignees, [ Types::UserType ], null: false,
+      description: "The household members responsible for it, in the order they were added; empty if nobody. Only ever one while it rotates."
+    field :assignee, Types::UserType, deprecation_reason: "Use assignees: a task can have several",
+      description: "The first of its assignees, if any"
     field :private, Boolean, null: false, method: :private?,
       description: "Only the person who added it can see it"
     field :added_by_me, Boolean, null: false, description: "Whether you added it; only you can change who sees it"
@@ -24,8 +27,15 @@ module Types
     def rotation
       return unless (rotation = object.rotation)
 
-      users = User.where(id: rotation.user_ids).index_by(&:id)
-      rotation.user_ids.filter_map { |id| users[id] }
+      dataload_all_records(User, rotation.user_ids).compact
+    end
+
+    def assignees
+      dataload_all_records(User, object.assignee_ids).compact
+    end
+
+    def assignee
+      object.assignee_id && dataload_record(User, object.assignee_id)
     end
 
     def added_by_me

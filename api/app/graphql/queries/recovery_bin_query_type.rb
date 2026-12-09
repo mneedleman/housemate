@@ -21,7 +21,7 @@ module Queries
     def deleted_timeline_items(household_id: nil)
       return [] unless (household = recovery_bin_household(household_id))
 
-      household.timeline_items.visible_to(current_user).only_deleted.includes(:household, :assignee).order(deleted_at: :desc, id: :desc)
+      household.timeline_items.visible_to(current_user).only_deleted.includes(:household).order(deleted_at: :desc, id: :desc)
     end
 
     def deleted_leftovers(household_id: nil)

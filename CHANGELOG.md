@@ -5,6 +5,12 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-09
 
+- **Assign a task to several people.** When adding or editing a task, choose "People" under "Assigned to"
+  and pick one or more members. Each of them gets its reminders and overdue notices, and the badge shows
+  "You and Alex", or "Alex +2" with the full list on hover. Someone leaving the household or deleting
+  their account is taken off, leaving the others on it; if the owner chooses to take over a removed
+  member's tasks, they take that member's place. A task that takes turns is still one person's at a time,
+  so it can't also have several assignees.
 - **Due times.** A task can have a "Due by" time next to its next due date. Every due date keeps that
   time, including after it's done or snoozed. The task's badge shows the time when it's due today, tomorrow
   or was due yesterday, and the task is overdue as soon as the time passes.

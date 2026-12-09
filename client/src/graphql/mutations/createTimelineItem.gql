@@ -10,6 +10,7 @@ mutation createTimelineItem(
   $repeatDays: [Int!],
   $timeZone: String,
   $assigneeId: ID,
+  $assigneeIds: [ID!],
   $private: Boolean,
   $rotationUserIds: [ID!]
 ) {
@@ -24,6 +25,7 @@ mutation createTimelineItem(
     repeatDays: $repeatDays,
     timeZone: $timeZone,
     assigneeId: $assigneeId,
+    assigneeIds: $assigneeIds,
     private: $private,
     rotationUserIds: $rotationUserIds
   ) { 

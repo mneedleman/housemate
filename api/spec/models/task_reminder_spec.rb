@@ -158,6 +158,15 @@ RSpec.describe TaskReminder do
       expect(housemate.notifications.count).to eq(1)
     end
 
+    it "tells each of several assignees, and nobody else" do
+      third = create(:user, name: "Third")
+      home.users << third
+      due(-1, assignee_ids: [ me.id, housemate.id ])
+
+      described_class.send_due!
+      expect([ me, housemate, third ].map { |user| user.notifications.count }).to eq([ 1, 1, 0 ])
+    end
+
     it "tells everyone about unassigned tasks" do
       due(-1)
 

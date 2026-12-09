@@ -62,8 +62,10 @@ class User < ApplicationRecord
   # (Recovery bins included, so nothing deleted is left pointing at them)
   has_many :timeline_items, -> { with_deleted }, dependent: :nullify
   has_many :leftovers, -> { with_deleted }, dependent: :nullify
-  has_many :assigned_timeline_items, -> { with_deleted }, class_name: "TimelineItem", foreign_key: :assignee_id,
-    inverse_of: :assignee, dependent: :nullify
+  # Taken off whatever they're assigned (recovery bins included), leaving anyone else on it
+  before_destroy do
+    TimelineItem.with_deleted.assigned_to(self).update_all([ "assignee_ids = array_remove(assignee_ids, ?)", id ])
+  end
   # Their own go with them; ones about them stay with whoever received them
   has_many :notifications, dependent: :delete_all
   has_many :caused_notifications, class_name: "Notification", foreign_key: :actor_id,
@@ -111,7 +113,7 @@ class User < ApplicationRecord
   # haven't muted
   def remindable_timeline_items
     household_timeline_items
-      .where(assignee_id: [ nil, id ])
+      .merge(TimelineItem.unassigned.or(TimelineItem.assigned_to(self)))
       .where.not(household_id: household_memberships.where(reminders_muted: true).select(:household_id))
   end
 
