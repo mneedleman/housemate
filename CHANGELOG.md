@@ -3,8 +3,22 @@
 Features added to Housemate, newest first, by the date they were committed. Dependency updates and
 internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
+## 2026-12-09
+
+- **Take turns on a task.** When adding or editing a task, choose who does it: no one, one person, or
+  "Take turns" between two or more members in an order you set, starting with whoever you pick. Each time
+  the task is done it passes to the next person (undo passes it back). The assignee badge shows a rotation
+  icon, hovering it shows the order, and marking it done says whose turn is next. If someone leaves the household, the rotation skips them; with fewer than two people
+  left, it stops rotating. Private tasks can't rotate.
+- Maintenance: `deploy/prod.sh report` prints usage stats (users, households and tasks, in total and new in
+  the last week, plus what each new verified user has done), and `deploy/local.sh` runs the same commands
+  against the local dev stack.
+
 ## 2026-12-08
 
+- **Snooze a task.** Push a task's next due date to tomorrow, in 3 days, next week or a date you pick, from
+  its menu, with undo. Anyone in the household can snooze a task, with a warning when it's assigned to
+  someone else. The form shows when the task is (or was) due.
 - **Mute a household's reminders.** Choose which households you get reminders and overdue notices for,
   in Notifications settings or with Mute on a household's row on the Households page. Muted households
   show a "Muted" badge. It's per person, so the rest of the household still hears about its tasks.
