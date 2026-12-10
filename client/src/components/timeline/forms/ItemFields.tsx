@@ -103,7 +103,9 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
         max={today}
       />
       <div>
-        <div className="grid grid-cols-[1fr_9.5rem] gap-3">
+        {/* Stacked on phones: side by side, the date and time (each with room for its clear
+            button and picker icon) don't fit */}
+        <div className="grid gap-3 sm:grid-cols-[1fr_9.5rem]">
           <FormInput
             label="Next due"
             fieldName="nextDueAt"
