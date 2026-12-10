@@ -5,6 +5,8 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-09
 
+- **Change your name** from the account menu. Housemates see the new name straight away, in their
+  member lists and on the tasks assigned to you.
 - **Assign a task to several people.** When adding or editing a task, choose "People" under "Assigned to"
   and pick one or more members. Each of them gets its reminders and overdue notices, and the badge shows
   "You and Alex", or "Alex +2" with the full list on hover. Someone leaving the household or deleting
@@ -26,6 +28,8 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 - Maintenance: `deploy/prod.sh report` prints usage stats (users, households and tasks, in total and new in
   the last week, plus what each new verified user has done), and `deploy/local.sh` runs the same commands
   against the local dev stack.
+- Fix: some browsers kept showing an old version of the app for hours after a deploy. Its pages
+  (`/dashboard` and the rest) now tell browsers to check for a new version on every load.
 
 ## 2026-12-08
 

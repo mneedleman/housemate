@@ -36,4 +36,48 @@ RSpec.describe "GraphQL updateSettings", type: :request do
     expect(gql(mutation, { d: true }, token: nil).dig("data", "updateSettings")).to be_nil
     expect(user.reload.dynamic_item_colors).to be(false)
   end
+
+  describe "name" do
+    let(:name_mutation) { "mutation($n: String) { updateSettings(name: $n) { name } }" }
+
+    before { user.update!(name: "Alex") }
+
+    it "changes it, trimmed" do
+      expect(gql(name_mutation, { n: "  Alex Rivera " }).dig("data", "updateSettings", "name")).to eq("Alex Rivera")
+      expect(user.reload.name).to eq("Alex Rivera")
+    end
+
+    it "refuses a blank name" do
+      expect(gql(name_mutation, { n: "   " }).dig("errors", 0, "message")).to eq("Enter your name")
+      expect(user.reload.name).to eq("Alex")
+    end
+
+    it "refuses one over 100 characters" do
+      expect(gql(name_mutation, { n: "a" * 101 }).dig("errors", 0, "message")).to match(/too long/)
+      expect(user.reload.name).to eq("Alex")
+    end
+
+    it "leaves it alone when omitted, even if they never set one" do
+      user.update!(name: nil)
+
+      expect(gql(mutation, { d: true }).dig("data", "updateSettings", "dynamicItemColors")).to be(true)
+      expect(user.reload.name).to be_nil
+    end
+
+    it "tells their households so housemates see it" do
+      household = create(:household, owner: user)
+      household.users << user
+
+      expect { gql(name_mutation, { n: "Sam" }) }
+        .to have_broadcasted_to("household:#{household.id}").with(changed: "households")
+        .and have_broadcasted_to("household:#{household.id}").with(changed: "timelineItems")
+    end
+
+    it "tells no one when it's unchanged" do
+      household = create(:household, owner: user)
+      household.users << user
+
+      expect { gql(name_mutation, { n: "Alex" }) }.not_to have_broadcasted_to("household:#{household.id}")
+    end
+  end
 end
