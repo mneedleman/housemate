@@ -5,7 +5,7 @@ import { toast } from "react-toastify"
 import { RemoveUserFromHouseholdDocument, TimelineItemsDocument, type AssignedTasksEnum } from "src/__generated__/types"
 import { cn } from "src/utils/cn"
 import FormActions from "../forms/FormActions"
-import { useModal } from "../modal/Modal"
+import { useModal } from "../modal/modalContext"
 
 type Props = {
   householdId: string

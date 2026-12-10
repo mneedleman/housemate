@@ -1,8 +1,6 @@
 import { Cross2Icon } from "@radix-ui/react-icons"
 import {
-  createContext,
   type PropsWithChildren,
-  useContext,
   useEffect,
   useEffectEvent,
   useId,
@@ -10,14 +8,7 @@ import {
 } from "react"
 import { createPortal } from "react-dom"
 import { IconButton } from "../ui/Button"
-
-export const ModalContext = createContext({
-  close: () => { }
-})
-
-export const useModal = () => {
-  return useContext(ModalContext)
-}
+import { ModalContext } from "./modalContext"
 
 type Props = {
   open: boolean

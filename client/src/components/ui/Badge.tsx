@@ -1,6 +1,5 @@
 import type { PropsWithChildren, ReactNode } from "react"
 import { cn } from "src/utils/cn"
-import type { Urgency } from "src/utils/dateUtils"
 
 export type Tone = "neutral" | "accent" | "danger" | "warn" | "ok"
 
@@ -10,12 +9,6 @@ const tones: Record<Tone, string> = {
   danger: "bg-danger-soft text-danger",
   warn: "bg-warn-soft text-warn",
   ok: "bg-ok-soft text-ok",
-}
-
-export const urgencyTone: Record<Urgency, Tone> = {
-  overdue: "danger",
-  soon: "warn",
-  later: "neutral",
 }
 
 type Props = {

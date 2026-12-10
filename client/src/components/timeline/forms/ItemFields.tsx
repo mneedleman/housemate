@@ -11,7 +11,7 @@ import RepeatDaysField from "./RepeatDaysField";
 import VisibilityToggle from "./VisibilityToggle";
 import { firstName, listNames } from "src/utils/stringUtils";
 
-export const UNIT_OPTIONS: FormSelectOption<FieldValues>[] = [
+const UNIT_OPTIONS: FormSelectOption<FieldValues>[] = [
   { value: "days", label: "Day(s)" },
   { value: "weeks", label: "Week(s)" },
   { value: "months", label: "Month(s)" },

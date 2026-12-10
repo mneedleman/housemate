@@ -1,4 +1,4 @@
-import { useModal } from "../modal/Modal"
+import { useModal } from "../modal/modalContext"
 import Button from "../ui/Button"
 
 type Props = {

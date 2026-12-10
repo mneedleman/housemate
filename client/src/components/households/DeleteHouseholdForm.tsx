@@ -5,7 +5,7 @@ import { toast } from "react-toastify"
 import { DeleteHouseholdDocument } from "src/__generated__/types"
 import FormActions from "../forms/FormActions"
 import FormInput from "../forms/FormInput"
-import { useModal } from "../modal/Modal"
+import { useModal } from "../modal/modalContext"
 
 type Props = {
   id: string

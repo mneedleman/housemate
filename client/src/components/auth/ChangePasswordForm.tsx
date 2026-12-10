@@ -6,7 +6,7 @@ import { toast } from "react-toastify"
 import { ChangePasswordDocument, type ChangePasswordMutationVariables } from "src/__generated__/types"
 import FormActions from "../forms/FormActions"
 import FormInput from "../forms/FormInput"
-import { useModal } from "../modal/Modal"
+import { useModal } from "../modal/modalContext"
 import { useAuth } from "./authContext"
 
 type FormValues = ChangePasswordMutationVariables & { confirmPassword: string }

@@ -6,7 +6,7 @@ import { LeaveHouseholdDocument } from "src/__generated__/types"
 import FormActions from "../forms/FormActions"
 import FormInput from "../forms/FormInput"
 import FormSelect from "../forms/FormSelect"
-import { useModal } from "../modal/Modal"
+import { useModal } from "../modal/modalContext"
 
 type Member = { id: string, name?: string | null, email: string }
 

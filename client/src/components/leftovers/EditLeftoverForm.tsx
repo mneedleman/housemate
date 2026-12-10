@@ -4,7 +4,7 @@ import { toast } from "react-toastify"
 import { EditLeftoverDocument, type EditLeftoverMutationVariables, type LeftoverFragment } from "src/__generated__/types"
 import { fromDateInput, toDateInput } from "src/utils/dateUtils"
 import FormActions from "../forms/FormActions"
-import { useModal } from "../modal/Modal"
+import { useModal } from "../modal/modalContext"
 import LeftoverFields from "./LeftoverFields"
 
 const EditLeftoverForm = ({ leftover }: { leftover: LeftoverFragment }) => {

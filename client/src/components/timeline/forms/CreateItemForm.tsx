@@ -4,12 +4,11 @@ import { toast } from "react-toastify";
 import { CreateTimelineItemDocument, CreateTimelineItemMutationVariables } from "src/__generated__/types";
 import FormActions from "src/components/forms/FormActions";
 import { useAuth } from "src/components/auth/authContext";
-import { useModal } from "src/components/modal/Modal";
+import { useModal } from "src/components/modal/modalContext";
 import { fromDateInput, localTimeZone } from "src/utils/dateUtils";
 import { type AssignmentValues, assignmentDefaults, assignmentVariables } from "./assignment";
 import ItemFields from "./ItemFields";
 
-export { UNIT_OPTIONS } from "./ItemFields";
 
 type FormValues = Omit<CreateTimelineItemMutationVariables, keyof AssignmentValues> & AssignmentValues
 
