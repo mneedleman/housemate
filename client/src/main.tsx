@@ -1,6 +1,8 @@
 import './instrument'
 // Catches the browser's install offer as soon as the page loads (see InstallHelp)
 import './utils/install'
+// Caches the app's files, and moves open pages onto a new deploy
+import './utils/serviceWorker'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

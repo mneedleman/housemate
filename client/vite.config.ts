@@ -60,10 +60,11 @@ export default defineConfig({
     // Installable app: a web manifest plus a service worker that caches the app's files, so it
     // opens instantly (and offline, though data still needs the network). Off in dev.
     VitePWA({
-      // A new deploy's service worker takes over straight away; open pages pick it up on reload
+      // A new deploy's service worker takes over straight away, and open pages reload onto it
+      // once nothing would be lost (src/utils/serviceWorker.ts)
       registerType: "autoUpdate",
-      // An external registerSW.js rather than an inline script, which the CSP would block
-      injectRegister: "script",
+      // Registered by the app itself (src/utils/serviceWorker.ts), not a generated registerSW.js
+      injectRegister: false,
       manifest: {
         name: "Housemate",
         short_name: "Housemate",

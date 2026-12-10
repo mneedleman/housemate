@@ -3,6 +3,12 @@
 Features added to Housemate, newest first, by the date they were committed. Dependency updates and
 internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
+## 2026-12-10
+
+- **Updates arrive without a hard refresh.** After a deploy, the app moves onto the new version
+  by itself: straight away, or as soon as no form is open and nothing's being typed. An installed
+  app left open checks for a new version every hour and whenever it's brought back to the screen.
+
 ## 2026-12-09
 
 - **Change your name** from the account menu. Housemates see the new name straight away, in their
