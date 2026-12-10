@@ -146,6 +146,21 @@ RSpec.describe TaskReminder do
 
       expect(described_class.send_due!).to eq(0)
     end
+
+    it "doesn't remind about one-offs, coming up or overdue" do
+      due(1, unit: "never")
+      due(-1, unit: "never")
+      due(-5, unit: "never")
+
+      expect(described_class.send_due!).to eq(0)
+    end
+
+    it "still sends overdue notices for tasks with no frequency set" do
+      due(-1, unit: nil, value: nil, title: "Shed")
+
+      described_class.send_due!
+      expect(messages).to contain_exactly(a_string_including("“Shed”"))
+    end
   end
 
   describe "who hears about it" do

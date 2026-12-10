@@ -30,6 +30,7 @@ class Rotation < ApplicationRecord
   validate :current_index_in_range
   validate :members_of_household
   validate :not_private
+  validate :not_one_off
 
   scope :with_member, ->(user) { where("user_ids @> ARRAY[?]::integer[]", user.id) }
 
@@ -90,5 +91,10 @@ class Rotation < ApplicationRecord
   # A private task is only ever its owner's, so there's no one to take turns with
   def not_private
     errors.add(:base, "A private task can't rotate") if timeline_item&.private?
+  end
+
+  # Done once, a one-off has no next turn to pass on
+  def not_one_off
+    errors.add(:base, "A task that doesn't repeat can't take turns") if timeline_item&.one_off?
   end
 end

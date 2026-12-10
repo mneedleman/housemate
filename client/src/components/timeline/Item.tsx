@@ -1,6 +1,6 @@
 import { useApolloClient, useMutation } from "@apollo/client/react"
 import { useState } from "react"
-import { CheckIcon, ChevronDownIcon, ClockIcon, GroupIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TimerIcon, TrashIcon, UpdateIcon } from '@radix-ui/react-icons'
+import { CheckIcon, ChevronDownIcon, ClockIcon, GroupIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TargetIcon, TimerIcon, TrashIcon, UpdateIcon } from '@radix-ui/react-icons'
 import { toast } from 'react-toastify'
 import { CompleteTimelineItemDocument, type TimelineItemFragment, UndoCompleteTimelineItemDocument } from 'src/__generated__/types'
 import { cn } from 'src/utils/cn'
@@ -71,7 +71,8 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
 
   // Any household member can do this; the server records the time
   // The tick stays filled while the request runs, plus a beat so it registers; the item
-  // itself stays listed (with its next due date), so the tick then clears for next time
+  // itself stays listed (with its next due date), so the tick then clears for next time. A
+  // one-off is done for good, so it then leaves the list (and undoing brings it back).
   const [complete] = useMutation(CompleteTimelineItemDocument)
   const apollo = useApolloClient()
   const [completing, setCompleting] = useState(false)
@@ -85,7 +86,10 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
         const completedAt = result.data?.completeTimelineItem?.lastCompletedAt
         // Taking turns, it's passed on to whoever's next
         const nextUp = item.rotation && result.data?.completeTimelineItem?.assignees[0]
-        const message = `Marked “${title}” done` + (nextUp
+        const done = !!result.data?.completeTimelineItem?.done
+        // The response updates the item in the cache, but only a refetch takes it off the list
+        if (done) apollo.refetchQueries({ include: ["timelineItems"] })
+        const message = `Marked “${title}” done` + (done ? ". It's off your timeline." : "") + (nextUp
           ? `. ${nextUp.id === currentUser?.id ? "Your" : `${firstName(nextUp.name) || nextUp.email}'s`} turn next.`
           : "")
         if (!completedAt) return toast.success(message)
@@ -93,6 +97,8 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
         const undo = () => apollo.mutate({
           mutation: UndoCompleteTimelineItemDocument,
           variables: { id, completedAt, ...before },
+          // Back on the list it left
+          refetchQueries: done ? ["timelineItems"] : undefined,
         })
         toastWithUndo(message, undo, {
           undone: `“${title}” isn't marked done anymore`,
@@ -136,7 +142,9 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
           </span>
           <span className="mt-2 flex flex-wrap gap-1.5">
             <Badge tone={statusTone[status]} icon={<ClockIcon className="h-3 w-3" />}>{dueLabel(item)}</Badge>
-            {frequency && <Badge icon={<LoopIcon className="h-3 w-3" />}>{frequency}</Badge>}
+            {frequency && (
+              <Badge icon={item.oneOff ? <TargetIcon className="h-3 w-3" /> : <LoopIcon className="h-3 w-3" />}>{frequency}</Badge>
+            )}
             {/* Only ever yours, so it says that instead of who it's assigned to */}
             {item.private && <Badge icon={<LockClosedIcon className="h-3 w-3" />}>Private</Badge>}
             {assigneeLabel && (

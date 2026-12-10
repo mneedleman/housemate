@@ -34,6 +34,7 @@ export type FormInputProps<T extends FieldValues> =
     inputClass?: string
     inputContainerClass?: string
     required?: boolean
+    disabled?: boolean
     placeholder?: string
     type?: HTMLInputTypeAttribute
     min?: MinValue
@@ -58,6 +59,7 @@ const FormInput = <T extends FieldValues,>({
   descriptionClass,
   inputClass,
   required,
+  disabled,
   placeholder,
   errorField,
   errorMessage = "Required",
@@ -84,7 +86,8 @@ const FormInput = <T extends FieldValues,>({
 
   // Optional dates and times get an × to empty them; browsers don't offer a consistent way to
   const clearable = (type === "date" || type === "time") && !required
-  const hasValue = clearable && !!watch(fieldName)
+  // Nothing to clear on a field that can't be changed
+  const hasValue = clearable && !disabled && !!watch(fieldName)
   const clear = () =>
     setValue(fieldName, "" as PathValue<T, Path<T>>, { shouldDirty: true, shouldValidate: true })
 
@@ -98,6 +101,7 @@ const FormInput = <T extends FieldValues,>({
         setValueAs: type === "number" ? (v) => (v === "" || v == null ? undefined : Number(v)) : undefined,
         validate,
         pattern,
+        disabled,
       })}
       aria-invalid={error ? "true" : "false"}
       className={cn(fieldClass, icon && "pl-10", clearable && "pr-16", inputClass)}
@@ -108,7 +112,7 @@ const FormInput = <T extends FieldValues,>({
 
   return (
     <div className={containerClass}>
-      {label && <Label {...{ label, labelClass }} htmlFor={fieldName} />}
+      {label && <Label label={label} labelClass={cn(disabled && "text-muted", labelClass)} htmlFor={fieldName} />}
       {description && (
         <span className={cn(baseDescriptionClass, descriptionClass)}>{description}</span>
       )}

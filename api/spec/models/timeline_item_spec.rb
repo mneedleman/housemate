@@ -265,4 +265,88 @@ RSpec.describe TimelineItem, type: :model do
       expect(item.reload.next_due_at).to eq(Time.utc(2026, 1, 22))
     end
   end
+
+  describe "a one-off (doesn't repeat)" do
+    let(:household) { create(:household) }
+    let(:ann) { create(:user) }
+    let(:ben) { create(:user) }
+    let(:item) do
+      create(:timeline_item, household:, user: ann, frequency_unit: :never, next_due_at: Time.utc(2026, 1, 20))
+    end
+
+    before { household.users << ann << ben }
+
+    it "has no frequency value or interval, whatever it's given" do
+      item.update!(frequency_value: 3)
+
+      expect(item.reload.frequency_value).to be_nil
+      expect(item.interval).to be_nil
+      expect(item).to be_one_off
+    end
+
+    it "is done once completed: no due date left, and off the open list" do
+      travel_to(Time.utc(2026, 1, 18)) { item.complete! }
+
+      expect(item.reload).to have_attributes(last_completed_at: Time.utc(2026, 1, 18), next_due_at: nil)
+      expect(item).to be_done
+      expect(described_class.open).not_to include(item)
+    end
+
+    it "is back on the open list once the completion is undone" do
+      completed_at = travel_to(Time.utc(2026, 1, 18)) { item.complete! && item.last_completed_at }
+      item.undo_complete!(completed_at:, last_completed_at: nil, next_due_at: Time.utc(2026, 1, 20))
+
+      expect(item.reload).not_to be_done
+      expect(described_class.open).to include(item)
+    end
+
+    it "is open until it's done, with or without a due date" do
+      undated = create(:timeline_item, household:, user: ann, frequency_unit: :never)
+
+      expect(described_class.open).to include(item, undated)
+    end
+
+    it "leaves repeating tasks open, done or not, with or without a due date" do
+      done_weekly = create(:timeline_item, household:, user: ann, **weekly, last_completed_at: Time.utc(2026, 1, 1))
+      not_started = create(:timeline_item, household:, user: ann, frequency_unit: nil, frequency_value: nil)
+
+      expect(described_class.open).to include(done_weekly, not_started)
+    end
+
+    it "keeps its due date when a repeating task is made one-off, even one done before" do
+      task = create(:timeline_item, household:, user: ann, **weekly, last_completed_at: Time.utc(2026, 1, 1))
+      expect(task.next_due_at).to eq(Time.utc(2026, 1, 8))
+
+      task.update!(frequency_unit: :never)
+
+      expect(task.reload).to have_attributes(next_due_at: Time.utc(2026, 1, 8), frequency_value: nil)
+      expect(task).not_to be_done
+    end
+
+    it "is scheduled from its last completion when made to repeat again" do
+      travel_to(Time.utc(2026, 1, 18)) { item.complete! }
+
+      item.update!(**weekly)
+
+      expect(item.reload.next_due_at).to eq(Time.utc(2026, 1, 25))
+      expect(described_class.open).to include(item)
+    end
+
+    it "can't take turns" do
+      expect { item.rotate_between!([ ann.id, ben.id ]) }.to raise_error(ActiveRecord::RecordInvalid, /can't take turns/)
+    end
+
+    it "stops taking turns when made one-off, left with whoever's turn it was" do
+      task = create(:timeline_item, household:, user: ann, **weekly).rotate_between!([ ann.id, ben.id ], start: ben.id)
+
+      task.update!(frequency_unit: :never)
+
+      expect(task.reload.rotation).to be_nil
+      expect(task.assignee).to eq(ben)
+    end
+
+    it "gets no heads-up before it's due" do
+      expect(item.reminder_lead_days).to be_nil
+    end
+  end
 end

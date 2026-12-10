@@ -5,6 +5,11 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-10
 
+- **One-off tasks.** Choose "Never" under "Repeats" for a task that only needs doing once. It can still
+  have a due date and be assigned to people (but not take turns), and once it's marked done it
+  comes off the timeline, with undo to bring it back. One-offs don't get reminders or overdue
+  notices. A repeating task can be made one-off and back again.
+- Disabled form fields now look disabled: greyed out, with a dashed border.
 - **Updates arrive without a hard refresh.** After a deploy, the app moves onto the new version
   by itself: straight away, or as soon as no form is open and nothing's being typed. An installed
   app left open checks for a new version every hour and whenever it's brought back to the screen.
