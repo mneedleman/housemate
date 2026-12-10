@@ -8,6 +8,9 @@ module Types
     field :frequency, String
     field :frequency_unit, String, method: :frequency_unit_formatted
     field :frequency_value, Integer
+    field :one_off, Boolean, null: false, method: :one_off?, description: "Doesn't repeat: done once (frequencyUnit never)"
+    field :done, Boolean, null: false, method: :done?,
+      description: "A one-off that's been done. It's left off the timeline; undoing the completion brings it back."
     field :due_time, String, description: "The time of day it's due by (\"HH:MM\", in timeZone), if it has one"
     field :repeat_days, [ Integer ], null: false,
       description: "Repeating weekly, the days of the week it's due on (0 = Sunday … 6 = Saturday); empty for one interval from each completion"

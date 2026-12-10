@@ -1,5 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, Cross2Icon, PlusIcon } from "@radix-ui/react-icons"
-import { useEffect } from "react"
+import { useEffect, useMemo } from "react"
 import { type FieldValues, useController, useFormContext, useWatch } from "react-hook-form"
 import { useAuth } from "src/components/auth/authContext"
 import Error from "src/components/forms/Error"
@@ -50,6 +50,7 @@ const AssignmentFields = ({ members, rotating = false }: Props) => {
     },
   })
   const assigneeId = useWatch({ name: "assigneeId" }) as string | null | undefined
+  const oneOff = useWatch({ name: "frequencyUnit" }) == "never"
 
   const ids: string[] = order.value ?? []
   const byId = new Map(members.map((member) => [member.id, member]))
@@ -78,6 +79,18 @@ const AssignmentFields = ({ members, rotating = false }: Props) => {
     }
   }, [takingTurns, inOrder, assigneeId, setValue])
 
+  const allowedModes = useMemo(() => (
+    oneOff ? MODES.filter((m => m.value != "rotation")) : MODES
+  ), [oneOff])
+
+  // Made a one-off while taking turns: there's no turn to pass on, so it's left with whoever's
+  // turn it was, rather than with no option selected and the order still showing
+  useEffect(() => {
+    if (!oneOff || !takingTurns) return
+    people.onChange(assigneeId ? [assigneeId] : [])
+    mode.onChange(assigneeId ? "people" : "nobody")
+  }, [oneOff, takingTurns, assigneeId, people, mode])
+
   return (
     <div className="flex flex-col gap-3">
       <div>
@@ -85,9 +98,10 @@ const AssignmentFields = ({ members, rotating = false }: Props) => {
         <div
           role="radiogroup"
           aria-labelledby="assignment-label"
-          className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-raised/60 p-1"
+          // One equal column per option, however many are offered (taking turns isn't, for one-offs)
+          className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl border border-line bg-raised/60 p-1"
         >
-          {MODES.map(({ value, label: modeLabel }) => {
+          {allowedModes.map(({ value, label: modeLabel }) => {
             const selected = mode.value === value
             return (
               <button

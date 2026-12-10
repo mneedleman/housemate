@@ -57,6 +57,12 @@ class TimelineItem < ApplicationRecord
   scope :visible_to, ->(user) { where(private: false).or(where(user_id: user.id)) }
   scope :assigned_to, ->(user) { where("timeline_items.assignee_ids @> ARRAY[?]::integer[]", user.id) }
   scope :unassigned, -> { where(assignee_ids: []) }
+  # Still to do: everything but one-offs that are done (completed, with no due date left). Those
+  # stay in the database, so undoing the completion brings them back.
+  scope :open, -> {
+    where("timeline_items.frequency_unit IS DISTINCT FROM ? OR timeline_items.last_completed_at IS NULL " \
+      "OR timeline_items.next_due_at IS NOT NULL", frequency_units[:never])
+  }
 
   include BroadcastsHouseholdChanges
   broadcasts_household_changes as: "timelineItems"
@@ -78,17 +84,31 @@ class TimelineItem < ApplicationRecord
   has_one :rotation, dependent: nil, inverse_of: :timeline_item
   validate :assignee_in_rotation
   after_save :follow_assignee_in_rotation
-  # A private task is only ever its owner's, so there's nobody to take turns with
-  after_save { rotation.destroy! if private? && rotation&.persisted? }
+  # A private task is only ever its owner's, so there's nobody to take turns with; a one-off is
+  # done once, so there's no next turn. Whoever's turn it was keeps it.
+  after_save do
+    next unless (private? || one_off?) && rotation&.persisted?
 
+    rotation.destroy!
+    # So it reads as not rotating straight away (e.g. in the mutation's response)
+    association(:rotation).reset
+  end
+
+  # How often it repeats: every frequency_value of these. :never is a one-off, done once, which
+  # has no frequency_value.
   enum :frequency_unit, [
     :days,
     :weeks,
     :months,
-    :years
+    :years,
+    :never
   ]
+  before_validation { self.frequency_value = nil if one_off? }
+  # Everything but one-offs, including tasks with no frequency set
+  scope :not_one_off, -> { where("timeline_items.frequency_unit IS DISTINCT FROM ?", frequency_units[:never]) }
 
-  # Repeating this rarely, it's easy to forget: those due soon get a heads-up this many days ahead
+  # Repeating this rarely, it's easy to forget: those due soon get a heads-up this many days ahead.
+  # (One-offs get no reminders at all: see TaskReminder.)
   REMINDER_LEAD_DAYS = { "months" => 1, "years" => 7 }.freeze
 
   def reminder_lead_days
@@ -126,6 +146,7 @@ class TimelineItem < ApplicationRecord
   end
 
   def frequency_unit_formatted
+    return "Never" if one_off?
     return "" if frequency_value.blank?
     return frequency_unit.singularize if frequency_value < 2
 
@@ -133,8 +154,15 @@ class TimelineItem < ApplicationRecord
   end
 
   def frequency
+    return frequency_unit_formatted if one_off?
+
     "#{frequency_value} #{frequency_unit_formatted}"
   end
+
+  def one_off? = never?
+
+  # A one-off that's been done: it's left off the timeline (see .open)
+  def done? = one_off? && last_completed_at.present? && next_due_at.nil?
 
   # Optional: the time of day ("HH:MM") it's due by, each time it's due
   DUE_TIME_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/
@@ -167,8 +195,11 @@ class TimelineItem < ApplicationRecord
   # alone. With a due time, every due date falls at that time.
   before_save :schedule_next_due
 
-  # Taking turns, it then passes to whoever's next
+  # Taking turns, it then passes to whoever's next. A one-off is then done: it has no next due
+  # date, and leaves the timeline.
   def complete!(at: Time.current)
+    return update!(last_completed_at: at, next_due_at: nil) if one_off?
+
     # Done ahead of time, the next chosen day comes after the one it was due on, not the one
     # it was done on, so it isn't due again for the same day
     from = repeat_days.any? && next_due_at && next_due_at > at ? next_due_at : at
@@ -260,7 +291,7 @@ class TimelineItem < ApplicationRecord
   end
 
   def interval
-    return if frequency_value.blank? || frequency_unit.blank?
+    return if one_off? || frequency_value.blank? || frequency_unit.blank?
 
     frequency_value.public_send(frequency_unit)
   end
@@ -308,6 +339,8 @@ class TimelineItem < ApplicationRecord
 
   def reschedule
     return unless new_record? || frequency_value_changed? || frequency_unit_changed? || repeat_days_changed?
+    # Made a one-off, it keeps the due date it had (if any): it's still to be done, once
+    return if one_off?
 
     if last_completed_at.present?
       # Without a frequency there's nothing to schedule, so it's no longer due

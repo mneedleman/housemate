@@ -5,6 +5,7 @@
 # (User#notification_hour) in their own time zone:
 # - upcoming: tasks repeating monthly get one the day before they're due; yearly, a week before
 # - overdue_1 and overdue_5: any task 1 day and 5 days past its due date
+# One-offs get neither: whether to offer them is an open question (TODO.md).
 # == Schema Information
 #
 # Table name: task_reminders
@@ -60,7 +61,7 @@ class TaskReminder < ApplicationRecord
     latest = OVERDUE_STAGES.values.map(&:end).max
     window = (today - latest).in_time_zone(zone)...(today + longest_lead + 1).in_time_zone(zone)
 
-    user.remindable_timeline_items.where(next_due_at: window).includes(:household).count do |item|
+    user.remindable_timeline_items.not_one_off.where(next_due_at: window).includes(:household).count do |item|
       days = (item.next_due_at.in_time_zone(zone).to_date - today).to_i
       (stage = stage_for(item, days)) && wants?(user, stage) && remind!(user, item, stage, days)
     end

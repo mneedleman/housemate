@@ -13,9 +13,13 @@ type Props = {
   id: string
 }
 
-// The API formats the unit for display ("day" when the value is 1); the enum input wants the plural
-const toUnitEnum = (unit?: string | null) =>
-  unit ? ((unit.endsWith("s") ? unit : `${unit}s`) as FrequencyEnum) : undefined
+// The API formats the unit for display ("day" when the value is 1, "Never" for a one-off); the
+// enum input wants the plural
+const toUnitEnum = (item: Pick<TimelineItemFragment, "frequencyUnit" | "oneOff">) => {
+  if (item.oneOff) return "never" as FrequencyEnum
+  const unit = item.frequencyUnit
+  return unit ? ((unit.endsWith("s") ? unit : `${unit}s`) as FrequencyEnum) : undefined
+}
 
 type FormValues = Omit<EditTimelineItemMutationVariables, keyof AssignmentValues> & AssignmentValues
 
@@ -29,7 +33,7 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
       title: item.title,
       body: item.body,
       frequencyValue: item.frequencyValue,
-      frequencyUnit: toUnitEnum(item.frequencyUnit),
+      frequencyUnit: toUnitEnum(item),
       lastCompletedAt: toDateInput(item.lastCompletedAt),
       nextDueAt: toDateInput(item.nextDueAt),
       dueTime: item.dueTime ?? "",

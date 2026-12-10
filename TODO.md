@@ -31,10 +31,6 @@ Features that have been planned but not built yet. Remove an entry once it ships
   the work is shared fairly.
 - **Skip a task this time.** Like snoozing, but moves the task to its following interval and
   records it as skipped (`timeline_item_instances.skipped_at` already exists).
-- **One-off tasks.** Every task has to repeat: the form requires a frequency, although the API
-  doesn't. Allow tasks without a frequency that disappear from the timeline once they're done
-  (keep them in the history), instead of staying around as "No repeat set". This could be a
-  "Doesn't repeat" option in the frequency field, so the form doesn't gain a field.
 - **Offline editing.** The installed app opens offline, but nothing can be changed without a
   connection. Keep the Apollo cache between sessions and queue changes made offline (complete,
   undo, add or edit a task or leftover), then send them once the device is back online. Work out
@@ -58,8 +54,16 @@ Ideas that haven't been planned yet. Move an entry up to Outstanding features on
 - **Link the shopping list to leftovers.** For example, add something to the shopping list once a
   leftover is used up.
 - **Rooms.** Group tasks by room or area.
-- **Templates.** Ready-made sets of common tasks, so a new household doesn't start from an empty
-  timeline.
+- **Templates.** Ready-made tasks for the things most households need to do, such as vacuuming,
+  cleaning the bathroom, changing bed sheets and replacing household filters (HVAC, water,
+  extractor hood), each with a sensible repeat already filled in. Pick from them when adding a
+  task, or choose a few at once when setting up a new household, so it doesn't start from an
+  empty timeline.
+- **One-off completion history, with "Make recurring".** Done one-offs leave the timeline and
+  can only be brought back with the undo right after. Keep a list of them (the rows stay, done =
+  a last-done date and no next due date), and offer "Make recurring" on each, for a job that
+  turns out to need doing again: it picks a repeat and puts the task back on the timeline,
+  scheduled from when it was done. Could share a screen with the per-task completion history.
 - **Pet care.** Keep track of the household's pets: feeding, walks, medication and vet visits.
 - **Disaster prep.** Help a household get and stay ready for emergencies: an emergency kit and
   supplies to keep stocked and replace before they expire, and a shared plan for what to do.
@@ -74,6 +78,12 @@ Ideas that haven't been planned yet. Move an entry up to Outstanding features on
   seeing it assigned to them. Decide whether they should get a notification (and a push) when the
   task passes to them, and whether that should wait until it's close to due rather than going out
   the moment someone else finishes it.
+- **Should one-off tasks have opt-in reminders?** One-offs get no reminders or overdue notices
+  (`TaskReminder.send_due_to!` leaves them out), since many are "some time" jobs where a nag would
+  be noise. But some have a real deadline. Decide whether to offer a reminder you turn on per
+  task (e.g. "Remind me the day before" in the form, shown only once it has a due date), what it
+  sends (a heads-up before, overdue notices, or both), and who gets it (assignees, or whoever
+  turned it on).
 - **Should assignments be reworked so several assignees and taking turns work together?** A task
   can have several assignees, or take turns, but not both: while it rotates, it's one person's at a
   time (`TimelineItem#assignee_in_rotation`). Explore whether households want turns between groups

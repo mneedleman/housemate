@@ -10,5 +10,6 @@ module Types
     value "month", value: "months"
     value "years"
     value "year", value: "years"
+    value "never"
   end
 end

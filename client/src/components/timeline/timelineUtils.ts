@@ -16,7 +16,11 @@ const daysLabel = (days: number[]) => {
   return [...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((day) => weekdayName(day)).join(", ")
 }
 
+export const ONE_OFF_LABEL = "One-off"
+
 export const frequencyLabel = ({ frequencyValue, frequencyUnit, repeatDays }: Pick<TimelineItemFragment, "frequencyValue" | "frequencyUnit"> & Partial<Pick<TimelineItemFragment, "repeatDays">>) => {
+  // The API formats a one-off's unit as "Never" (it has no value)
+  if (frequencyUnit === "Never") return ONE_OFF_LABEL
   if (!frequencyValue || !frequencyUnit) return null
   if (repeatDays?.length) {
     return frequencyValue === 1 ? `Every ${daysLabel(repeatDays)}` : `Every ${frequencyValue} weeks on ${daysLabel(repeatDays)}`
@@ -33,9 +37,10 @@ export const statusOf = (item: Pick<TimelineItemFragment, "nextDueAt"> & Partial
   return isLate(due, item.dueTime) ? "overdue" : urgencyOf(due, SOON_DAYS)
 }
 
-export const dueLabel = (item: Pick<TimelineItemFragment, "nextDueAt" | "lastCompletedAt"> & Partial<Pick<TimelineItemFragment, "dueTime">>) => {
+export const dueLabel = (item: Pick<TimelineItemFragment, "nextDueAt" | "lastCompletedAt"> & Partial<Pick<TimelineItemFragment, "dueTime" | "oneOff">>) => {
   const due = toDate(item.nextDueAt)
-  if (!due) return item.lastCompletedAt ? "No repeat set" : "Not started"
+  // A one-off without a date is just waiting to be done (once done, it's off the timeline)
+  if (!due) return item.oneOff ? "No due date" : item.lastCompletedAt ? "No repeat set" : "Not started"
   const days = daysFromToday(due)
   // The time is worth saying while it's close: "today at 6:30 PM"
   const time = item.dueTime && Math.abs(days) <= 1 ? ` at ${timeOfDay(due)}` : ""
