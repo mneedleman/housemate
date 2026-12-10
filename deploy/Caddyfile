@@ -42,8 +42,11 @@
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
 
-	# The installable app's entry points: always check for a new version, so a deploy reaches
-	# installed apps on their next launch
-	@app_shell path / /index.html /landing.html /landing-redirect.js /robots.txt /sitemap.xml /sw.js /push-sw.js /registerSW.js /manifest.webmanifest /workbox-*.js
-	header @app_shell Cache-Control "no-cache"
+	# Everything else, the app's pages above all, is checked for a new version on every load, so a
+	# deploy reaches browsers and installed apps straight away. This matches on the requested path,
+	# so it has to cover app routes like /dashboard, which are served index.html, and not only
+	# /index.html itself: left without a Cache-Control header, browsers keep reusing an old page
+	# (and with it, the old assets) for hours.
+	@not_assets not path /assets/*
+	header @not_assets Cache-Control "no-cache"
 }
