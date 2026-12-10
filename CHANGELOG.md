@@ -28,6 +28,8 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 - Maintenance: `deploy/prod.sh report` prints usage stats (users, households and tasks, in total and new in
   the last week, plus what each new verified user has done), and `deploy/local.sh` runs the same commands
   against the local dev stack.
+- Fix: some browsers kept showing an old version of the app for hours after a deploy. Its pages
+  (`/dashboard` and the rest) now tell browsers to check for a new version on every load.
 
 ## 2026-12-08
 
