@@ -1,4 +1,5 @@
 mutation updateSettings(
+	$name: String
 	$dynamicItemColors: Boolean
 	$notificationHour: Int
 	$timeZone: String
@@ -8,6 +9,7 @@ mutation updateSettings(
 	$notifyOverdue5Days: Boolean
 ) {
 	updateSettings(
+		name: $name
 		dynamicItemColors: $dynamicItemColors
 		notificationHour: $notificationHour
 		timeZone: $timeZone
@@ -17,6 +19,7 @@ mutation updateSettings(
 		notifyOverdue5Days: $notifyOverdue5Days
 	) {
 		id
+		name
 		dynamicItemColors
 		notificationHour
 		timeZone

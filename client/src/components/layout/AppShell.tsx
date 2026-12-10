@@ -1,6 +1,6 @@
 import { CombinedGraphQLErrors } from "@apollo/client"
 import { useMutation, useQuery } from "@apollo/client/react"
-import { BellIcon, ExitIcon, HamburgerMenuIcon, DownloadIcon, LockClosedIcon, TrashIcon, MixerHorizontalIcon, MobileIcon, PlusIcon } from "@radix-ui/react-icons"
+import { BellIcon, ExitIcon, HamburgerMenuIcon, DownloadIcon, LockClosedIcon, TrashIcon, MixerHorizontalIcon, MobileIcon, PersonIcon, PlusIcon } from "@radix-ui/react-icons"
 import { type PropsWithChildren, useMemo, useState } from "react"
 import { NavLink, useLocation, useNavigate } from "react-router"
 import { toast } from "react-toastify"
@@ -9,6 +9,7 @@ import useLiveUpdates from "src/hooks/useLiveUpdates"
 import useNotificationSync from "src/hooks/useNotificationSync"
 import { cn } from "src/utils/cn"
 import { useAuth } from "../auth/authContext"
+import ChangeNameForm from "../auth/ChangeNameForm"
 import ChangePasswordForm from "../auth/ChangePasswordForm"
 import DeleteAccountForm from "../auth/DeleteAccountForm"
 import DropMenu from "../dropdown/DropMenu"
@@ -25,6 +26,7 @@ import { MENU_ITEMS, NAV_ITEMS, TAB_ITEMS, navItemFor } from "./nav"
 
 const UserMenu = () => {
   const { currentUser, logout, startSession } = useAuth()
+  const [changingName, setChangingName] = useState(false)
   const [changingPassword, setChangingPassword] = useState(false)
   const [deletingAccount, setDeletingAccount] = useState(false)
   const [notificationSettings, setNotificationSettings] = useState(false)
@@ -73,12 +75,21 @@ const UserMenu = () => {
           ...(showInstallItem
             ? [{ label: "Add to Home Screen", icon: <DownloadIcon />, onSelect: () => setInstallHelp(true) }]
             : []),
+          { label: "Change name", icon: <PersonIcon />, onSelect: () => setChangingName(true) },
           { label: "Change password", icon: <LockClosedIcon />, onSelect: () => setChangingPassword(true) },
           { label: "Sign out other devices", icon: <MobileIcon />, onSelect: signOutOtherDevices },
           { label: "Log out", icon: <ExitIcon />, onSelect: () => logout(), tone: "danger" },
           { label: "Delete account", icon: <TrashIcon />, onSelect: () => setDeletingAccount(true), tone: "danger" },
         ]}
       />
+      <Modal
+        open={changingName}
+        onClose={() => setChangingName(false)}
+        title="Change name"
+        description="What your housemates see you as."
+      >
+        <ChangeNameForm />
+      </Modal>
       <Modal
         open={changingPassword}
         onClose={() => setChangingPassword(false)}

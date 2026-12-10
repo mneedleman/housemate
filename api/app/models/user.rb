@@ -37,6 +37,7 @@ class User < ApplicationRecord
   # Stored and looked up lowercased, so "Me@Example.com" and "me@example.com" are one account
   normalizes :email, with: ->(email) { email.strip.downcase }
   validates :email, presence: true, uniqueness: true, length: { maximum: 254 }, format: { with: URI::MailTo::EMAIL_REGEXP }
+  normalizes :name, with: ->(name) { name.strip }
   validates :name, length: { maximum: 100 }
   # When reminders and overdue notices arrive: this hour of the day, in their own time zone
   validates :notification_hour, inclusion: { in: 0..23 }
@@ -87,6 +88,9 @@ class User < ApplicationRecord
   # revoked tokens. Devices still signed in reconnect on their own with their new token.
   after_update_commit :disconnect_live_updates, if: :saved_change_to_password_digest?
   after_destroy_commit :disconnect_live_updates
+
+  # Housemates see the new name in their member lists and on the tasks they're assigned
+  after_update_commit :announce_name_change, if: :saved_change_to_name?
 
   def email_verified?
     email_verified_at.present?
@@ -162,5 +166,12 @@ class User < ApplicationRecord
 
   def disconnect_live_updates
     ActionCable.server.remote_connections.where(current_user: self).disconnect
+  end
+
+  def announce_name_change
+    households.ids.each do |household_id|
+      HouseholdChannel.changed(household_id, "households")
+      HouseholdChannel.changed(household_id, "timelineItems")
+    end
   end
 end
