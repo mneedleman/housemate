@@ -39,7 +39,7 @@ const AuthLayout = ({ title, subtitle, children }: PropsWithChildren<Props>) => 
         <p className="relative text-sm opacity-70">Built for shared homes.</p>
       </section>
 
-      <section className="pt-safe pb-safe flex flex-1 flex-col items-center justify-center px-5 py-10 sm:px-8">
+      <section className="pt-safe-10 pb-safe-10 flex flex-1 flex-col items-center justify-center px-5 sm:px-8">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex flex-col items-center text-center lg:items-start lg:text-left">
             <span className="lg:hidden"><Logo /></span>

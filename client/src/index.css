@@ -158,3 +158,13 @@
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
 }
+
+/* Spacing plus the safe area, e.g. pt-safe-5. pt-safe on its own overrides py-* (custom
+   utilities come after Tailwind's), so use these where an element also needs normal padding. */
+@utility pt-safe-* {
+  padding-top: calc(--spacing(--value(integer)) + env(safe-area-inset-top));
+}
+
+@utility pb-safe-* {
+  padding-bottom: calc(--spacing(--value(integer)) + env(safe-area-inset-bottom));
+}
