@@ -13,5 +13,12 @@ module Types
     field :time_zone, String, description: "IANA time zone for reminders, e.g. America/New_York; null until set (UTC)"
     field :time_zone_manual, Boolean, null: false,
       description: "Whether they chose the time zone by hand; otherwise it follows the device they last opened the app on"
+    field :reminders_prompt_dismissed, Boolean, null: false,
+      description: "Whether they've dismissed the timeline card offering to turn on reminders"
+    field :has_push_subscription, Boolean, null: false,
+      description: "Whether any of their devices gets push notifications"
+
+    def reminders_prompt_dismissed = object.reminders_prompt_dismissed_at.present?
+    def has_push_subscription = object.push_subscriptions.exists?
   end
 end

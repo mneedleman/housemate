@@ -3,6 +3,12 @@
 Features added to Housemate, newest first, by the date they were committed. Dependency updates and
 internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
+## 2026-12-11
+
+- **Reminders prompt.** Once you can see three or more tasks, the timeline offers to turn on push
+  notifications in one tap. It only appears where push can work and isn't already on, on this
+  device or another. Dismiss it once and it's gone for good, on every device.
+
 ## 2026-12-10
 
 - **One-off tasks.** Choose "Never" under "Repeats" for a task that only needs doing once. It can still

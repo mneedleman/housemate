@@ -7,6 +7,7 @@ mutation updateSettings(
 	$deviceTimeZone: String
 	$notifyOverdue1Day: Boolean
 	$notifyOverdue5Days: Boolean
+	$dismissRemindersPrompt: Boolean
 ) {
 	updateSettings(
 		name: $name
@@ -17,6 +18,7 @@ mutation updateSettings(
 		deviceTimeZone: $deviceTimeZone
 		notifyOverdue1Day: $notifyOverdue1Day
 		notifyOverdue5Days: $notifyOverdue5Days
+		dismissRemindersPrompt: $dismissRemindersPrompt
 	) {
 		id
 		name
@@ -26,5 +28,6 @@ mutation updateSettings(
 		timeZoneManual
 		notifyOverdue1Day
 		notifyOverdue5Days
+		remindersPromptDismissed
 	}
 }

@@ -2,9 +2,6 @@
 
 Features that have been planned but not built yet. Remove an entry once it ships.
 
-- **Reminders opt-in prompt.** Once someone has about three tasks, show a dismissible card on the
-  timeline ("Get a heads-up for what's due?") that turns on push notifications in one tap. Once
-  dismissed, never show it again. Most people won't go looking in settings.
 - **"Don't remind me about this" per task.** Only if users ask for it. Put it in the task's existing
   menu, not the create/edit form, which is already a full screen tall on mobile.
 <!-- - **Email reminders.** Email as a second channel for reminders, for people who can't or won't use

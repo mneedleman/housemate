@@ -8,6 +8,7 @@ import HouseholdFilter from './HouseholdFilter'
 import { ALL_HOUSEHOLDS, useHouseholdSelection } from './useHouseholdSelection'
 import { SkeletonList } from '../ui/Skeleton'
 import Item from './Item'
+import RemindersPrompt from '../notifications/RemindersPrompt'
 import { byDueDate, statusOf, type TimelineStatus } from './timelineUtils'
 
 const SECTIONS: { status: TimelineStatus; label: string }[] = [
@@ -54,6 +55,7 @@ const Timeline = () => {
   return (
     <div className="space-y-8">
       {filter}
+      <RemindersPrompt taskCount={items.length} />
       {SECTIONS.map(({ status, label }) => {
         const group = items.filter((item) => statusOf(item) === status)
         if (!group.length) return null

@@ -10,5 +10,7 @@ query currentUser {
     timeZoneManual
     notifyOverdue1Day
     notifyOverdue5Days
+    remindersPromptDismissed
+    hasPushSubscription
   }
 }

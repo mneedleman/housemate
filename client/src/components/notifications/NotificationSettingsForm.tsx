@@ -80,8 +80,9 @@ const HouseholdReminders = () => {
 /** Whether this device gets push notifications, and turning them on or off */
 const PushToggle = () => {
   const { data, loading } = useQuery(WebPushPublicKeyDocument)
-  const [subscribe] = useMutation(SubscribeToPushDocument)
-  const [unsubscribe] = useMutation(UnsubscribeFromPushDocument)
+  // currentUser says whether push is on anywhere, which decides if the timeline offers it
+  const [subscribe] = useMutation(SubscribeToPushDocument, { refetchQueries: ["currentUser"] })
+  const [unsubscribe] = useMutation(UnsubscribeFromPushDocument, { refetchQueries: ["currentUser"] })
   // null while checking
   const [subscribed, setSubscribed] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)

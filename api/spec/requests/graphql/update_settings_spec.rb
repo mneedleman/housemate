@@ -80,4 +80,40 @@ RSpec.describe "GraphQL updateSettings", type: :request do
       expect { gql(name_mutation, { n: "Alex" }) }.not_to have_broadcasted_to("household:#{household.id}")
     end
   end
+
+  describe "the reminders prompt" do
+    let(:dismiss) { "mutation($d: Boolean) { updateSettings(dismissRemindersPrompt: $d) { remindersPromptDismissed } }" }
+
+    it "shows until it's dismissed, then stays dismissed" do
+      expect(gql("{ currentUser { remindersPromptDismissed } }").dig("data", "currentUser", "remindersPromptDismissed")).to be(false)
+
+      expect(gql(dismiss, { d: true }).dig("data", "updateSettings", "remindersPromptDismissed")).to be(true)
+      expect(user.reload.reminders_prompt_dismissed_at).to be_present
+    end
+
+    it "keeps the first dismissal's time" do
+      first = 2.days.ago.change(usec: 0)
+      user.update!(reminders_prompt_dismissed_at: first)
+
+      gql(dismiss, { d: true })
+
+      expect(user.reload.reminders_prompt_dismissed_at).to eq(first)
+    end
+
+    it "can't be brought back" do
+      user.update!(reminders_prompt_dismissed_at: Time.current)
+
+      expect(gql(dismiss, { d: false }).dig("data", "updateSettings", "remindersPromptDismissed")).to be(true)
+    end
+
+    it "says whether any of their devices gets push" do
+      has_push = -> { gql("{ currentUser { hasPushSubscription } }").dig("data", "currentUser", "hasPushSubscription") }
+      expect(has_push.call).to be(false)
+
+      user.push_subscriptions.create!(endpoint: "https://fcm.googleapis.com/fcm/send/mine", p256dh: "key", auth: "secret")
+      create(:user).push_subscriptions.create!(endpoint: "https://fcm.googleapis.com/fcm/send/theirs", p256dh: "key", auth: "secret")
+
+      expect(has_push.call).to be(true)
+    end
+  end
 end
