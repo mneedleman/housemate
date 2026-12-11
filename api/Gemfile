@@ -1,7 +1,7 @@
 source "https://rubygems.org"
 
 gem "rails", "~> 8.1.0"
-gem "pg", "~> 1.6"
+gem "pg", "~> 1.7"
 gem "puma", ">= 7.0"
 
 gem "tzinfo-data", platforms: %i[ windows jruby ]
@@ -11,7 +11,7 @@ gem "bootsnap", require: false
 gem "graphql", "~> 2.6"
 gem "rack-cors", "~> 3.0"
 gem "bcrypt", "~> 3.1"
-gem "jwt", "~> 3.3"
+gem "jwt", "~> 3.4"
 # Soft deletes for the recovery bin (acts_as_paranoid)
 gem "paranoia", "~> 3.0"
 # Push notifications to phones and browsers (Web Push with VAPID)
