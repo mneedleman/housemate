@@ -15,6 +15,19 @@ const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN
 process.env.VITE_APP_URL = (process.env.VITE_APP_URL || "http://localhost:8080").replace(/\/+$/, "")
 const appUrl = process.env.VITE_APP_URL
 
+// In production Caddy serves the landing page at "/"; do the same in dev, where Vite would
+// otherwise serve the app there (which just sends you on to /login)
+const devLandingPage = (): Plugin => ({
+  name: "housemate-dev-landing-page",
+  apply: "serve",
+  configureServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      if (req.url === "/" || req.url?.startsWith("/?")) req.url = "/landing.html" + req.url.slice(1)
+      next()
+    })
+  },
+})
+
 // robots.txt and sitemap.xml need the absolute address, so they're written at build time
 const seoFiles = (): Plugin => ({
   name: "housemate-seo-files",
@@ -57,6 +70,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     seoFiles(),
+    devLandingPage(),
     // Installable app: a web manifest plus a service worker that caches the app's files, so it
     // opens instantly (and offline, though data still needs the network). Off in dev.
     VitePWA({
@@ -90,7 +104,18 @@ export default defineConfig({
         // Client-side routes get the cached index.html. The landing page ("/"), the API and
         // live updates always go to the network.
         navigateFallbackDenylist: [/^\/$/, /^\/graphql/, /^\/cable/, /^\/up$/],
+        // Workbox would otherwise answer "/" with the cached index.html (its default
+        // directoryIndex) before the denylist above is checked, hiding the landing page
+        // from anyone who has opened the app once. landing.html isn't precached, so "/"
+        // goes to the network.
+        directoryIndex: "landing.html",
         cleanupOutdatedCaches: true,
+        // A new version takes over as soon as it's installed, and src/utils/serviceWorker.ts
+        // then reloads the page. The plugin only sets these itself when it injects its own
+        // registration, which injectRegister: false turns off: without them a new version
+        // waits until every tab of the app has been closed.
+        skipWaiting: true,
+        clientsClaim: true,
         // Shows push notifications and opens the app when one is tapped
         importScripts: ["push-sw.js"],
       },
