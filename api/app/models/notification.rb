@@ -28,7 +28,7 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class Notification < ApplicationRecord
-  KINDS = %w[member_left task_due_soon task_overdue test].freeze
+  KINDS = %w[member_left suggestion task_due_soon task_overdue test].freeze
 
   belongs_to :user
   # Cleared when they're deleted (params keeps their names)
@@ -42,8 +42,8 @@ class Notification < ApplicationRecord
 
   # Every device the recipient has open refreshes its bell, including on reads and deletions
   after_commit { UserChannel.notifications_changed(user) }
-  # And phones and browsers with push turned on get it too
-  after_create_commit { PushNotificationJob.perform_later(self) }
+  # And phones and browsers with push turned on get it too (see #push?)
+  after_create_commit(if: :push?) { PushNotificationJob.perform_later(self) }
 
   # Tells the household's owner that someone left. Their tasks there have already been
   # unassigned by the time it's read, so the count is taken beforehand.
@@ -67,7 +67,19 @@ class Notification < ApplicationRecord
     )
   end
 
+  # A change offered to them (Suggestion), while it's waiting for an answer. Only pushed when
+  # asked: suggestions shouldn't add to the reminders people already get.
+  def self.suggestion!(suggestion, push: false)
+    create!(
+      user: suggestion.user, household: suggestion.household, kind: "suggestion",
+      params: { suggestion_id: suggestion.id, title: suggestion.title, push: }
+    )
+  end
+
   def read? = read_at.present?
+
+  # Everything goes to devices with push on, except suggestions not marked to
+  def push? = kind != "suggestion" || params["push"] == true
 
   # What a push notification shows: a title, the message, and the page tapping it opens
   def push_payload
@@ -75,6 +87,7 @@ class Notification < ApplicationRecord
     when "task_due_soon" then [ "Coming up", "/timeline" ]
     when "task_overdue" then [ "Overdue", "/timeline" ]
     when "test" then [ "Test notification", "/dashboard" ]
+    when "suggestion" then [ "A suggestion", "/timeline" ]
     else [ "Housemate", "/households" ]
     end
     { title:, body: message, url:, tag: "notification-#{id}" }
@@ -90,6 +103,8 @@ class Notification < ApplicationRecord
       parts.join(" ")
     when "test"
       "This is a test. If it reached your phone or computer, push notifications are working."
+    when "suggestion"
+      params["title"]
     when "task_due_soon"
       days = params["days"].to_i
       "#{task_name} is due #{days == 1 ? 'tomorrow' : "in #{days} days"}."

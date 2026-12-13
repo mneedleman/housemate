@@ -1,0 +1,4 @@
+# forever: don't suggest this kind again
+mutation dismissSuggestion($id: ID!, $forever: Boolean) {
+  dismissSuggestion(id: $id, forever: $forever)
+}

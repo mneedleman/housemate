@@ -229,6 +229,22 @@ const NotificationSettingsForm = () => {
 
       <PushToggle />
 
+      <fieldset>
+        <legend className={labelClass}>Suggestions</legend>
+        <label className="flex items-start gap-2.5 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-accent"
+            checked={currentUser?.suggestionsEnabled ?? true}
+            onChange={(e) => save({ suggestionsEnabled: e.target.checked })}
+          />
+          <span>
+            Suggest changes when a task keeps getting put off or goes overdue, such as repeating it less often or
+            moving it to another day. Only you see them.
+          </span>
+        </label>
+      </fieldset>
+
       <TestNotification />
     </div>
   )

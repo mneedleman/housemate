@@ -3,22 +3,25 @@ require "bcrypt"
 #
 # Table name: users
 #
-#  id                    :bigint           not null, primary key
-#  auth_version          :integer          default(0), not null
-#  dynamic_item_colors   :boolean          default(FALSE), not null
-#  email                 :string           not null
-#  email_verified_at     :datetime
-#  name                  :string
-#  notification_hour     :integer          default(9), not null
-#  notify_overdue_1_day  :boolean          default(TRUE), not null
-#  notify_overdue_5_days :boolean          default(TRUE), not null
-#  password_digest       :string           not null
-#  time_zone             :string
-#  time_zone_manual      :boolean          default(FALSE), not null
-#  tokens                :json
-#  created_at            :datetime         not null
-#  updated_at            :datetime         not null
-#  household_id          :bigint
+#  id                            :bigint           not null, primary key
+#  auth_version                  :integer          default(0), not null
+#  dynamic_item_colors           :boolean          default(FALSE), not null
+#  email                         :string           not null
+#  email_verified_at             :datetime
+#  last_seen_at                  :datetime
+#  name                          :string
+#  notification_hour             :integer          default(9), not null
+#  notify_overdue_1_day          :boolean          default(TRUE), not null
+#  notify_overdue_5_days         :boolean          default(TRUE), not null
+#  password_digest               :string           not null
+#  reminders_prompt_dismissed_at :datetime
+#  suggestions_enabled           :boolean          default(TRUE), not null
+#  time_zone                     :string
+#  time_zone_manual              :boolean          default(FALSE), not null
+#  tokens                        :json
+#  created_at                    :datetime         not null
+#  updated_at                    :datetime         not null
+#  household_id                  :bigint
 #
 # Indexes
 #
@@ -63,10 +66,17 @@ class User < ApplicationRecord
   # (Recovery bins included, so nothing deleted is left pointing at them)
   has_many :timeline_items, -> { with_deleted }, dependent: :nullify
   has_many :leftovers, -> { with_deleted }, dependent: :nullify
-  # Taken off whatever they're assigned (recovery bins included), leaving anyone else on it
+  # Taken off whatever they're assigned (recovery bins included), leaving anyone else on it, and
+  # out of tasks' history. The database clears them as whoever did each thing (user_id).
   before_destroy do
     TimelineItem.with_deleted.assigned_to(self).update_all([ "assignee_ids = array_remove(assignee_ids, ?)", id ])
+    TimelineItemInstance.where("assignee_ids @> ARRAY[?]::integer[]", id)
+      .update_all([ "assignee_ids = array_remove(assignee_ids, ?)", id ])
   end
+  # What they did to tasks stays in the tasks' history, without them
+  has_many :timeline_item_instances, dependent: nil
+  # Suggestions are only ever for them
+  has_many :suggestions, dependent: :delete_all
   # Their own go with them; ones about them stay with whoever received them
   has_many :notifications, dependent: :delete_all
   has_many :caused_notifications, class_name: "Notification", foreign_key: :actor_id,
@@ -89,11 +99,27 @@ class User < ApplicationRecord
   after_update_commit :disconnect_live_updates, if: :saved_change_to_password_digest?
   after_destroy_commit :disconnect_live_updates
 
+  # Turned off, suggestions waiting for an answer are taken back
+  after_update_commit :withdraw_suggestions, if: -> { saved_change_to_suggestions_enabled?(to: false) }
+
   # Housemates see the new name in their member lists and on the tasks they're assigned
   after_update_commit :announce_name_change, if: :saved_change_to_name?
 
   def email_verified?
     email_verified_at.present?
+  end
+
+  # How often last_seen_at is brought up to date: it only needs to be roughly right
+  SEEN_EVERY = 1.hour
+
+  # Notes that they're using the app now. Returns when they were last here before, if it's been
+  # long enough to note again; nil otherwise. A plain column write: no callbacks or broadcasts.
+  def seen!(now: Time.current)
+    return if last_seen_at && last_seen_at > now - SEEN_EVERY
+
+    before = last_seen_at
+    update_column(:last_seen_at, now)
+    before
   end
 
   def verify_email!
@@ -163,6 +189,10 @@ class User < ApplicationRecord
   end
 
   private
+
+  def withdraw_suggestions
+    suggestions.pending.find_each(&:expire!)
+  end
 
   def disconnect_live_updates
     ActionCable.server.remote_connections.where(current_user: self).disconnect

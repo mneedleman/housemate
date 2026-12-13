@@ -10,6 +10,7 @@ import Button from "src/components/ui/Button"
 import { cn } from "src/utils/cn"
 import { daysFromToday, fromDateInput, relativeDay, shortDate, startOfDay, toDate, toDateInput } from "src/utils/dateUtils"
 import { firstName, listNames } from "src/utils/stringUtils"
+import { toastSuggestion } from "src/utils/toastSuggestion"
 import { toastWithUndo } from "src/utils/toastWithUndo"
 
 type Props = Pick<TimelineItemFragment, "id" | "title" | "nextDueAt" | "assignees">
@@ -54,6 +55,8 @@ const SnoozeItemForm = ({ id, title, nextDueAt, assignees }: Props) => {
         close()
         const snoozedUntil = result.data?.snoozeTimelineItem.nextDueAt
         const message = `Snoozed “${title}” until ${shortDate(date)}`
+        // Snoozed several times in a row, a change may be offered on the spot
+        toastSuggestion(result.data?.snoozeTimelineItem.suggestion)
         if (!snoozedUntil) return toast.success(message)
         // The response updates the item in the cache, wherever it's listed
         toastWithUndo(message, () => apollo.mutate({

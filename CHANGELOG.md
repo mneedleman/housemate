@@ -3,6 +3,26 @@
 Features added to Housemate, newest first, by the date they were committed. Dependency updates and
 internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
+## 2026-12-13
+
+- **Suggestions.** When a task isn't working out, Housemate suggests a change you can make in one
+  tap, with undo: repeating it less often (or more often), moving it to the day it's usually done,
+  dropping days it's never done on, changing or removing its due time, making a task that's only ever
+  put off a one-off, or taking the date off a long-overdue one-off. It also suggests turning on
+  reminders, unmuting a household or turning overdue notices back on when tasks go overdue without
+  them, sending reminders at the hour you get things done, handing over or sharing tasks a housemate
+  keeps doing, taking turns at shared tasks that go overdue, moving a task off a crowded day, and
+  skipping a pile of overdue tasks to start fresh. One shows at the top of the timeline at a time,
+  at most one new one a week, with "Not now" and "Don't suggest this". Snoozing or skipping a task a
+  third time in a row offers a change straight away. Coming back after two weeks away with tasks
+  piled up offers a fresh start. Suggestions are only ever shown to the person they're about, and can
+  be turned off in Notifications settings. In production they start in shadow mode (worked out but
+  not shown) until `SUGGESTIONS=on`; see deploy/README.md.
+- Each completion, skip and snooze is now recorded, with who did it and who the task was assigned to,
+  so suggestions (and, later, completion history) have something to go on. Undoing removes it.
+- Maintenance: `deploy/prod.sh report` shows suggestions by kind: how many were offered, seen,
+  applied, undone and turned down, and whether applied ones helped.
+
 ## 2026-12-11
 
 - **Skip a task this time.** "Skip this time" in a repeating task's menu passes over the time it's

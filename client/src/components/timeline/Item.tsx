@@ -13,6 +13,7 @@ import Badge, { type Tone } from '../ui/Badge'
 import Card from '../ui/Card'
 import CheckButton from '../ui/CheckButton'
 import { firstName, listNames } from 'src/utils/stringUtils'
+import { toastSuggestion } from 'src/utils/toastSuggestion'
 import { toastWithUndo } from 'src/utils/toastWithUndo'
 import DeleteItemForm from './forms/DeleteItemForm'
 import EditItemForm from './forms/EditItemForm'
@@ -121,6 +122,8 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
         const skippedUntil = result.data?.skipTimelineItem.nextDueAt
         const next = toDate(skippedUntil)
         const message = `Skipped “${title}” this time` + (next ? `. Next due ${shortDate(next)}.` : "")
+        // Skipped several times in a row, a change may be offered on the spot
+        toastSuggestion(result.data?.skipTimelineItem.suggestion)
         if (!skippedUntil) return toast.success(message)
         // The response updates the item in the cache, wherever it's listed
         toastWithUndo(message, () => apollo.mutate({

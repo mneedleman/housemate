@@ -169,7 +169,7 @@ module Mutations
 
     def complete_timeline_item(id:)
       item = current_user.household_timeline_items.find(id)
-      item.complete!
+      item.complete!(by: current_user)
       item
     end
 
@@ -183,7 +183,9 @@ module Mutations
 
     def snooze_timeline_item(id:, snoozed_until:)
       item = current_user.household_timeline_items.find(id)
-      item.snooze!(to: snoozed_until)
+      item.snooze!(to: snoozed_until, by: current_user)
+      # Snoozed again and again, it may be time to offer a change on the spot (item.suggestion)
+      Suggestions::OnTheSpot.check!(item, current_user)
       item
     rescue TimelineItem::CannotSnooze => e
       raise GraphQL::ExecutionError, e.message
@@ -199,7 +201,8 @@ module Mutations
 
     def skip_timeline_item(id:)
       item = current_user.household_timeline_items.find(id)
-      item.skip!
+      item.skip!(by: current_user)
+      Suggestions::OnTheSpot.check!(item, current_user)
       item
     rescue TimelineItem::CannotSkip => e
       raise GraphQL::ExecutionError, e.message

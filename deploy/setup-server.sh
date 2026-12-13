@@ -63,6 +63,11 @@ cat > /etc/cron.d/housemate-reminders <<EOF
 0 * * * * $APP_USER bash $BASE/app/deploy/send-reminders.sh >> $BASE/reminders.log 2>&1
 EOF
 
+echo "==> Installing weekly suggestions (Mondays 06:00 UTC)"
+cat > /etc/cron.d/housemate-suggestions <<EOF
+0 6 * * 1 $APP_USER bash $BASE/app/deploy/generate-suggestions.sh >> $BASE/suggestions.log 2>&1
+EOF
+
 echo
 echo "Done. Next: set up email (MAIL_FROM, SMTP_USERNAME, SMTP_PASSWORD in $BASE/.env) and add the"
 echo "GitHub Actions deploy key to /home/$APP_USER/.ssh/authorized_keys"

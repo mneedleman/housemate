@@ -14,6 +14,7 @@ class GraphqlController < ApplicationController
     operation_name = params[:operationName]
     # Lets Sentry group errors by person; only the id is sent, not email or name
     Sentry.set_user(id: current_user.id) if current_user
+    note_visit
     context = {
       current_user: current_user,
       ip: request.remote_ip
@@ -28,6 +29,15 @@ class GraphqlController < ApplicationController
   end
 
   private
+
+  # Keeps last_seen_at roughly current. Back after being away, they're offered a fresh start if
+  # tasks piled up meanwhile (Suggestions::Generator.welcome_back!), which the timeline then shows.
+  def note_visit
+    return unless current_user && (last_seen_at = current_user.seen!)
+    return unless last_seen_at < Suggestions::AWAY_FOR.ago
+
+    Suggestions::Generator.welcome_back!(current_user, last_seen_at:)
+  end
 
   def current_user
     return @current_user if defined?(@current_user)

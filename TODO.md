@@ -23,12 +23,16 @@ Features that have been planned but not built yet. Remove an entry once it ships
     email for the same reminder.
   - Before launch, update the SES use-case description (it currently says invitations only). Watch
     the complaint rate and keep it below 0.1%. -->
-- **Completion history and stats.** Nothing records who completed a task or when; completing it
-  only overwrites `last_completed_at`. Write a `timeline_item_instances` row on each completion
-  (the table and model exist but are unused) with who did it, and delete that row when a completion
-  is undone. Then show a task's recent history in its details, and per-person stats for a household
-  (how many tasks each person has done, how often each task is done on time) so housemates can see
-  the work is shared fairly.
+- **Completion history and stats.** Each completion, skip and snooze is now recorded in
+  `timeline_item_instances`, with who did it and who it was assigned to (suggestions use it). Show a
+  task's recent history in its details, and per-person stats for a household (how many tasks each
+  person has done, how often each task is done on time) so housemates can see the work is shared
+  fairly.
+- **Turn suggestions on in production.** They run in shadow mode (`SUGGESTIONS=shadow`) until the
+  rules have been checked against real households: watch `deploy/prod.sh report` for a few weeks,
+  adjust thresholds in `Suggestions` and the rules, then set `SUGGESTIONS=on`. Remaining patterns
+  from the spike that need other features first: holiday pause, snooze reasons, flexible due dates,
+  effort weighting, templates and a heads-up the day before.
 - **Offline editing.** The installed app opens offline, but nothing can be changed without a
   connection. Keep the Apollo cache between sessions and queue changes made offline (complete,
   undo, add or edit a task or leftover), then send them once the device is back online. Work out

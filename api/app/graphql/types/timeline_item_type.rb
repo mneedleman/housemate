@@ -26,6 +26,9 @@ module Types
     field :deleted_at, GraphQL::Types::ISO8601DateTime, description: "When it went to the recovery bin; null unless it's there"
     field :rotation, [ Types::UserType ],
       description: "Who takes turns at it, in order; completing it passes it to the next. Null unless it rotates."
+    field :suggestion, Types::SuggestionType,
+      description: "A suggestion for you about this task, waiting for an answer: offered on the spot when it's been " \
+        "snoozed or skipped several times in a row. Ask for it in those mutations' responses."
 
     def rotation
       return unless (rotation = object.rotation)
@@ -39,6 +42,14 @@ module Types
 
     def assignee
       object.assignee_id && dataload_record(User, object.assignee_id)
+    end
+
+    def suggestion
+      user = context[:current_user]
+      return unless user && Suggestions.shown? && user.suggestions_enabled?
+
+      found = user.suggestions.pending.find_by(timeline_item_id: object.id)
+      found if found&.applicable?
     end
 
     def added_by_me

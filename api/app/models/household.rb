@@ -58,5 +58,7 @@ class Household < ApplicationRecord
       .find_each { |rotation| rotation.remove_member!(user) }
     timeline_items.assigned_to(user).find_each { |item| item.unassign!(user) }
     timeline_items.with_deleted.where(user:, private: true).find_each(&:really_destroy!)
+    # Suggestions about a household they've left no longer apply
+    Suggestion.where(user:, household: self).delete_all
   end
 end

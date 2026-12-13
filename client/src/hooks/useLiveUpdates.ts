@@ -53,7 +53,8 @@ const useLiveUpdates = () => {
     let userConnectedBefore = false
     consumer.subscriptions.create({ channel: "UserChannel" }, {
       received: ({ removedFrom, changed }: UserMessage) => {
-        if (changed === "notifications") apollo.refetchQueries({ include: ["notifications"] })
+        // New suggestions arrive with a note in the bell, so the timeline's suggestion is refreshed too
+        if (changed === "notifications") apollo.refetchQueries({ include: ["notifications", "suggestion"] })
         if (!removedFrom) return
         toast.info(`You were removed from ${removedFrom.name}`, { autoClose: 8000 })
         apollo.refetchQueries({ include: MEMBERSHIP_QUERIES })
