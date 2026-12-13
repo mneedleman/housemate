@@ -1,8 +1,8 @@
 import { useApolloClient, useMutation } from "@apollo/client/react"
 import { useState } from "react"
-import { CheckIcon, ChevronDownIcon, ClockIcon, GroupIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TargetIcon, TimerIcon, TrashIcon, UpdateIcon } from '@radix-ui/react-icons'
+import { CheckIcon, ChevronDownIcon, ClockIcon, GroupIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TargetIcon, TimerIcon, TrackNextIcon, TrashIcon, UpdateIcon } from '@radix-ui/react-icons'
 import { toast } from 'react-toastify'
-import { CompleteTimelineItemDocument, type TimelineItemFragment, UndoCompleteTimelineItemDocument } from 'src/__generated__/types'
+import { CompleteTimelineItemDocument, SkipTimelineItemDocument, type TimelineItemFragment, UndoCompleteTimelineItemDocument, UndoSkipTimelineItemDocument } from 'src/__generated__/types'
 import { cn } from 'src/utils/cn'
 import { relativeDay, shortDate, toDate } from 'src/utils/dateUtils'
 import useToggle from '../../hooks/useToggle'
@@ -109,10 +109,36 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
       .finally(() => setCompleting(false))
   }
 
+  // Passes over this time without doing it: it's due the time after instead (the server moves an
+  // overdue one on until that's in the future), and the skip is recorded. Not marked done, so
+  // nobody's turn passes. Only a repeating task with a due date has a next time to skip to.
+  const canSkip = !item.oneOff && !!item.nextDueAt && !!item.frequencyValue
+  const skip = () => {
+    const before = item.nextDueAt
+    if (!before) return
+    apollo.mutate({ mutation: SkipTimelineItemDocument, variables: { id } })
+      .then((result) => {
+        const skippedUntil = result.data?.skipTimelineItem.nextDueAt
+        const next = toDate(skippedUntil)
+        const message = `Skipped “${title}” this time` + (next ? `. Next due ${shortDate(next)}.` : "")
+        if (!skippedUntil) return toast.success(message)
+        // The response updates the item in the cache, wherever it's listed
+        toastWithUndo(message, () => apollo.mutate({
+          mutation: UndoSkipTimelineItemDocument,
+          variables: { id, skippedUntil, nextDueAt: before },
+        }), {
+          undone: `“${title}” is back to its old due date`,
+          failed: "Couldn't undo that",
+        })
+      })
+      .catch((error: Error) => toast.error(error.message || "Couldn't skip that task"))
+  }
+
   const options: Option[] = [
     { label: "Mark done", icon: <CheckIcon />, onSelect: markDone },
     // Only a task with a due date has one to put off
     ...(item.nextDueAt ? [{ label: "Snooze", icon: <TimerIcon />, onSelect: toggleSnooze }] : []),
+    ...(canSkip ? [{ label: "Skip this time", icon: <TrackNextIcon />, onSelect: skip }] : []),
     { label: "Edit", icon: <Pencil1Icon />, onSelect: toggleEdit },
     { label: "Delete", icon: <TrashIcon />, onSelect: toggleTrash, tone: "danger" }
   ]

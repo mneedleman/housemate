@@ -91,6 +91,20 @@ module Mutations
         argument :next_due_at, GraphQL::Types::ISO8601DateTime,
           description: "Its nextDueAt before that snooze"
       end
+
+      authed_field :skip_timeline_item, Types::TimelineItemType, null: false,
+        description: "Skip the time a repeating item is due without doing it: it moves on to the due date after (until that's in the future), and the skip is recorded. It isn't marked done, and taking turns, whoever has it keeps it. Any member of the item's household can do this." do
+        argument :id, GraphQL::Types::ID
+      end
+
+      authed_field :undo_skip_timeline_item, Types::TimelineItemType, null: false,
+        description: "Take back a skip, putting back the due date it had. Refused if its due date has changed since." do
+        argument :id, GraphQL::Types::ID
+        argument :skipped_until, GraphQL::Types::ISO8601DateTime,
+          description: "The skip to take back: the nextDueAt skipTimelineItem returned"
+        argument :next_due_at, GraphQL::Types::ISO8601DateTime,
+          description: "Its nextDueAt before that skip"
+      end
     end
 
     def create_timeline_item(rotation_user_ids: nil, **item_args)
@@ -178,6 +192,22 @@ module Mutations
     def undo_snooze_timeline_item(id:, snoozed_until:, next_due_at:)
       item = current_user.household_timeline_items.find(id)
       item.undo_snooze!(snoozed_until:, next_due_at:)
+      item
+    rescue TimelineItem::ChangedSince => e
+      raise GraphQL::ExecutionError, e.message
+    end
+
+    def skip_timeline_item(id:)
+      item = current_user.household_timeline_items.find(id)
+      item.skip!
+      item
+    rescue TimelineItem::CannotSkip => e
+      raise GraphQL::ExecutionError, e.message
+    end
+
+    def undo_skip_timeline_item(id:, skipped_until:, next_due_at:)
+      item = current_user.household_timeline_items.find(id)
+      item.undo_skip!(skipped_until:, next_due_at:)
       item
     rescue TimelineItem::ChangedSince => e
       raise GraphQL::ExecutionError, e.message

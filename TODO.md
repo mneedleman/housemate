@@ -29,8 +29,6 @@ Features that have been planned but not built yet. Remove an entry once it ships
   is undone. Then show a task's recent history in its details, and per-person stats for a household
   (how many tasks each person has done, how often each task is done on time) so housemates can see
   the work is shared fairly.
-- **Skip a task this time.** Like snoozing, but moves the task to its following interval and
-  records it as skipped (`timeline_item_instances.skipped_at` already exists).
 - **Offline editing.** The installed app opens offline, but nothing can be changed without a
   connection. Keep the Apollo cache between sessions and queue changes made offline (complete,
   undo, add or edit a task or leftover), then send them once the device is back online. Work out

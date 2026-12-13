@@ -1,0 +1,7 @@
+# import TimelineItem from "../fragments/timelineItem.gql"
+
+mutation skipTimelineItem($id: ID!) {
+  skipTimelineItem(id: $id) {
+    ...TimelineItem
+  }
+}
