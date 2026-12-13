@@ -3,6 +3,14 @@
 Features added to Housemate, newest first, by the date they were committed. Dependency updates and
 internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
+## 2026-12-11
+
+- **Skip a task this time.** "Skip this time" in a repeating task's menu passes over the time it's
+  due without doing it: it's due the time after instead (an overdue task moves on until it's due in
+  the future again), keeping its due time and chosen days. It isn't marked done, so its last-done
+  date stays and, if it takes turns, whoever has it keeps it. The skip is recorded for the task's
+  history, and undo puts the old due date back.
+
 ## 2026-12-10
 
 - **One-off tasks.** Choose "Never" under "Repeats" for a task that only needs doing once. It can still

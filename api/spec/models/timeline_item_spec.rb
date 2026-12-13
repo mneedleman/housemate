@@ -266,6 +266,72 @@ RSpec.describe TimelineItem, type: :model do
     end
   end
 
+  describe "#skip!" do
+    let(:now) { Time.utc(2026, 1, 10, 9) }
+    let(:item) { create(:timeline_item, **weekly, last_completed_at: Time.utc(2026, 1, 5), next_due_at: Time.utc(2026, 1, 12)) }
+
+    it "moves it on one interval without marking it done, and records the skip" do
+      item.skip!(now:)
+
+      expect(item.reload).to have_attributes(next_due_at: Time.utc(2026, 1, 19), last_completed_at: Time.utc(2026, 1, 5))
+      expect(item.timeline_item_instances.sole).to have_attributes(scheduled_for: Time.utc(2026, 1, 12), skipped_at: now, completed_at: nil)
+    end
+
+    it "moves an overdue task on until it's due in the future" do
+      item.skip!(now: Time.utc(2026, 1, 27))
+
+      expect(item.reload.next_due_at).to eq(Time.utc(2026, 2, 2))
+      expect(item.timeline_item_instances.sole.scheduled_for).to eq(Time.utc(2026, 1, 12))
+    end
+
+    it "moves on to the next chosen day, keeping its due time" do
+      zone = ActiveSupport::TimeZone["America/New_York"]
+      days = create(:timeline_item, **weekly, repeat_days: [ 1, 4 ], due_time: "08:00", time_zone: "America/New_York",
+        next_due_at: zone.local(2026, 1, 12))
+
+      days.skip!(now: zone.local(2026, 1, 11))
+      expect(days.reload.next_due_at).to eq(zone.local(2026, 1, 15, 8))
+    end
+
+    it "leaves whoever's turn it is with it" do
+      household = create(:household)
+      ann, ben = create_list(:user, 2)
+      household.users << ann << ben
+      task = create(:timeline_item, household:, user: ann, **weekly, next_due_at: Time.utc(2026, 1, 12))
+        .rotate_between!([ ann.id, ben.id ])
+
+      task.skip!(now:)
+      expect(task.reload.assignee).to eq(ann)
+    end
+
+    it "refuses a task with no due date, a one-off, or one with no frequency" do
+      expect { create(:timeline_item, **weekly, next_due_at: nil).skip!(now:) }.to raise_error(TimelineItem::CannotSkip)
+      expect { create(:timeline_item, frequency_unit: :never, next_due_at: now).skip!(now:) }.to raise_error(TimelineItem::CannotSkip)
+      expect { create(:timeline_item, frequency_value: nil, next_due_at: now).skip!(now:) }.to raise_error(TimelineItem::CannotSkip)
+    end
+  end
+
+  describe "#undo_skip!" do
+    let(:item) { create(:timeline_item, **weekly, next_due_at: Time.utc(2026, 1, 12)) }
+
+    before { item.skip!(now: Time.utc(2026, 1, 10)) }
+
+    it "puts back the due date it had and forgets the skip" do
+      item.undo_skip!(skipped_until: Time.utc(2026, 1, 19), next_due_at: Time.utc(2026, 1, 12))
+
+      expect(item.reload.next_due_at).to eq(Time.utc(2026, 1, 12))
+      expect(item.timeline_item_instances).to be_empty
+    end
+
+    it "is refused once the due date has changed since" do
+      item.complete!(at: Time.utc(2026, 1, 15))
+
+      expect { item.undo_skip!(skipped_until: Time.utc(2026, 1, 19), next_due_at: Time.utc(2026, 1, 12)) }
+        .to raise_error(TimelineItem::ChangedSince)
+      expect(item.timeline_item_instances.count).to eq(1)
+    end
+  end
+
   describe "a one-off (doesn't repeat)" do
     let(:household) { create(:household) }
     let(:ann) { create(:user) }

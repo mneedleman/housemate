@@ -279,6 +279,42 @@ class TimelineItem < ApplicationRecord
     update!(next_due_at:)
   end
 
+  class CannotSkip < StandardError; end
+
+  # Passes over the time it's due without doing it: it moves on to the due date after, and the
+  # skipped one is recorded (timeline_item_instances). Like snoozing, it isn't marked done, so
+  # last_completed_at stays, and taking turns, whoever has it keeps it. Overdue by more than
+  # one interval, it moves on until it's due in the future again.
+  def skip!(now: Time.current)
+    raise CannotSkip, "It has no due date to skip" if next_due_at.nil?
+    raise CannotSkip, "A one-off can't be skipped: it isn't due again" if one_off?
+    raise CannotSkip, "It doesn't repeat, so there's no next time to skip to" if interval.nil?
+
+    skipped = next_due_at
+    due = next_due_after(skipped)
+    due = next_due_after(due) until due > now
+    transaction do
+      timeline_item_instances.create!(scheduled_for: skipped, skipped_at: now)
+      update!(next_due_at: due)
+    end
+  end
+
+  # Takes back the skip that moved it on to skipped_until, putting back the due date it had
+  # (next_due_at) and forgetting the skip. Refused once the due date has changed since, like
+  # undo_snooze!.
+  def undo_skip!(skipped_until:, next_due_at:)
+    unless self.next_due_at && (self.next_due_at - skipped_until).abs < 1
+      raise ChangedSince, "Its due date has changed since"
+    end
+
+    transaction do
+      timeline_item_instances.where.not(skipped_at: nil)
+        .where(scheduled_for: (next_due_at - 1)..(next_due_at + 1))
+        .order(:skipped_at).last&.destroy!
+      update!(next_due_at:)
+    end
+  end
+
   # Takes it out of the recovery bin. Whoever it was assigned to may have left the household
   # meanwhile (leaving only unassigns live tasks), so they're no longer responsible for it.
   def restore_from_bin!
