@@ -1,7 +1,7 @@
 require 'rails_helper'
 require_relative '../../support/task_history'
 
-RSpec.describe Suggestions::Generator, type: :model do
+RSpec.describe Suggestions::Generator do
   include TaskHistory
 
   let(:now) { Time.utc(2026, 6, 1, 12) }

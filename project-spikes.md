@@ -247,7 +247,7 @@ stats" needs too.
 - **`Suggestions::Stats`** works out per person and per task: due dates, completions, snoozes,
   skips, the typical gap between completions, typical lateness, the weekday and hour things get
   done, and the completion rate for this 4 weeks against the last.
-- **One class per pattern** under `app/models/suggestions/`. Each one takes the stats and returns
+- **One class per pattern** under `app/lib/suggestions/`. Each one takes the stats and returns
   zero or more suggestions, with the evidence behind them ("snoozed 5 of the last 6 times") and the
   exact change to make. Plain Ruby rules, tested on their own with recorded histories.
 - **Ranking:** at most one new suggestion per person per week. Choose by how often the problem

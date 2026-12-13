@@ -3,7 +3,7 @@ require_relative '../../support/task_history'
 
 # Each pattern, from a history that shows it and one that doesn't. Every suggestion found is also
 # saved and worded (Suggestions::Text), so each kind's wording is checked too.
-RSpec.describe "Suggestion rules", type: :model do
+RSpec.describe "Suggestion rules" do
   include TaskHistory
 
   # A Monday
