@@ -37,6 +37,23 @@ RSpec.describe Suggestions::Generator, type: :model do
       expect(user.notifications.sole.push?).to be(false)
     end
 
+    it "keeps going when one person's suggestions fail, and reports it" do
+      other = create(:user, household:, households: [ household ], created_at: now - 10.weeks)
+      struggling_task
+      create(:timeline_item, household:, user: other, title: "Plants", assignee: other, frequency_value: 1,
+        frequency_unit: :weeks, last_completed_at: now - 3.days, next_due_at: now + 4.days).tap do |item|
+        [ 7, 4, 1 ].each { |weeks| done(item, at: now - weeks.weeks, by: other) }
+        [ 6, 5, 3 ].each { |weeks| snoozed(item, at: now - weeks.weeks, by: other) }
+      end
+      allow(Suggestions::Context).to receive(:new).and_call_original
+      allow(Suggestions::Context).to receive(:new).with(have_attributes(id: user.id), any_args).and_raise("boom")
+      allow(Sentry).to receive(:capture_exception)
+
+      expect(described_class.run![:offered]).to eq(1)
+      expect(other.suggestions.count).to eq(1)
+      expect(Sentry).to have_received(:capture_exception).with(an_instance_of(RuntimeError), extra: { user_id: user.id })
+    end
+
     it "offers at most one a week" do
       struggling_task
       described_class.run!

@@ -186,7 +186,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_100100) do
     t.boolean "notify_overdue_1_day", default: true, null: false
     t.boolean "notify_overdue_5_days", default: true, null: false
     t.boolean "time_zone_manual", default: false, null: false
-    t.datetime "reminders_prompt_dismissed_at"
     t.datetime "last_seen_at"
     t.boolean "suggestions_enabled", default: true, null: false
     t.index ["email"], name: "index_users_on_email", unique: true

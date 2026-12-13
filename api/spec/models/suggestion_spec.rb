@@ -136,12 +136,67 @@ RSpec.describe Suggestion, type: :model do
       expect(overdue.first.reload.next_due_at).to eq(now - 1.day)
     end
 
-    it "marks turning on push as applied, but leaves undoing it to the device" do
+    it "marks turning on push as applied once the device has turned it on, but leaves undoing it to the device" do
       suggestion = offer("turn_on_reminders", evidence: { "late_tasks" => 2 }, change: { "push" => true })
+      # As the app does: subscribe this device first, then apply
+      user.push_subscriptions.create!(endpoint: "https://fcm.googleapis.com/fcm/send/1", p256dh: "key", auth: "auth")
       suggestion.apply!
 
       expect(suggestion.reload.status).to eq("applied")
       expect { suggestion.undo! }.to raise_error(Suggestion::NotPending)
+    end
+
+    it "won't mark turning on push as applied before the device has turned it on" do
+      suggestion = offer("turn_on_reminders", evidence: { "late_tasks" => 2 }, change: { "push" => true })
+
+      expect { suggestion.apply! }.to raise_error(Suggestions::Change::NotApplicable)
+      expect(suggestion.reload.status).to eq("expired")
+    end
+
+    it "takes the suggestion back when it's refused as out of date" do
+      suggestion = repeat_less_often
+      item.update!(frequency_value: 3)
+
+      expect { suggestion.apply! }.to raise_error(Suggestions::Change::NotApplicable)
+      expect(suggestion.reload.status).to eq("expired")
+    end
+
+    it "refuses a skip that's become impossible, rather than failing" do
+      task = create(:timeline_item, household:, user:, assignee: user, frequency_value: 1, frequency_unit: :weeks,
+        next_due_at: now - 1.day)
+      suggestion = offer("catch_up", evidence: { "tasks" => 1 },
+        change: { "skip" => [ { "id" => task.id, "next_due_at" => task.next_due_at.utc.iso8601 } ] })
+      allow_any_instance_of(TimelineItem).to receive(:skip!).and_raise(TimelineItem::CannotSkip, "It has no due date to skip")
+
+      expect { suggestion.apply! }.to raise_error(Suggestions::Change::NotApplicable, "It has no due date to skip")
+      expect(suggestion.reload.status).to eq("expired")
+    end
+
+    it "can't be undone once a setting it changed has been changed again" do
+      suggestion = offer("reminder_hour", evidence: { "usual_hour" => 18 }, change: { "user" => { "notification_hour" => 17 } })
+      suggestion.apply!
+      user.reload.update!(notification_hour: 19)
+
+      expect { suggestion.reload.undo! }.to raise_error(Suggestions::Change::NotApplicable, "It's been changed again since")
+      expect(user.reload.notification_hour).to eq(19)
+    end
+
+    it "can't be undone once a household's reminders have been muted or unmuted again" do
+      user.household_memberships.update_all(reminders_muted: true)
+      suggestion = offer("unmute_household", evidence: { "late_tasks" => 2 }, change: { "membership" => { "reminders_muted" => false } })
+      suggestion.apply!
+      user.household_memberships.update_all(reminders_muted: true)
+
+      expect { suggestion.reload.undo! }.to raise_error(Suggestions::Change::NotApplicable)
+    end
+
+    it "checks it's still pending against the saved row, not a stale copy" do
+      suggestion = repeat_less_often
+      stale = described_class.find(suggestion.id)
+      suggestion.apply!
+
+      expect { stale.apply! }.to raise_error(Suggestion::NotPending)
+      expect(item.reload.frequency_value).to eq(2)
     end
   end
 
@@ -156,6 +211,16 @@ RSpec.describe Suggestion, type: :model do
     end
   end
 
+  describe "#shown!" do
+    it "notes the first time it's on screen, and only the first" do
+      suggestion = repeat_less_often
+      suggestion.shown!
+      suggestion.shown!(now: now + 1.day)
+
+      expect(suggestion.reload.shown_at).to eq(now)
+    end
+  end
+
   describe ".next_for" do
     it "shows the best one that still applies, taking back the rest" do
       stale = repeat_less_often(score: 0.9)
@@ -164,7 +229,19 @@ RSpec.describe Suggestion, type: :model do
 
       expect(described_class.next_for(user)).to eq(best)
       expect(stale.reload.status).to eq("expired")
-      expect(best.reload.shown_at).to eq(now)
+      # Fetching it isn't seeing it: the app marks it shown (#shown!)
+      expect(best.reload.shown_at).to be_nil
+    end
+
+    it "passes over one it fails to take back, and reports it" do
+      stale = repeat_less_often(score: 0.9)
+      item.update!(frequency_value: 3)
+      best = offer("reminder_hour", evidence: { "usual_hour" => 18 }, change: { "user" => { "notification_hour" => 17 } })
+      allow_any_instance_of(described_class).to receive(:expire!).and_raise("boom")
+      allow(Sentry).to receive(:capture_exception)
+
+      expect(described_class.next_for(user)).to eq(best)
+      expect(Sentry).to have_received(:capture_exception).with(an_instance_of(RuntimeError), extra: { suggestion_id: stale.id })
     end
 
     it "lets them go unanswered for two weeks at most" do
@@ -191,6 +268,14 @@ RSpec.describe Suggestion, type: :model do
       household.users.delete(user)
 
       expect(user.suggestions).to be_empty
+    end
+
+    it "clears their notes about it from the bell" do
+      Notification.suggestion!(repeat_less_often)
+      household.update!(owner: housemate)
+      household.users.delete(user)
+
+      expect(user.notifications.where(kind: "suggestion")).to be_empty
     end
   end
 end

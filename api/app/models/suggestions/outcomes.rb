@@ -7,11 +7,13 @@ module Suggestions
 
     def record!(now: Time.current)
       Suggestion.where(status: "applied", outcome: nil, acted_at: ..now - OUTCOME_AFTER).find_each.count do |suggestion|
-        at = suggestion.acted_at
-        suggestion.update!(outcome: {
-          "before" => measure(suggestion, (at - OUTCOME_AFTER)...at),
-          "after" => measure(suggestion, at...(at + OUTCOME_AFTER))
-        })
+        Suggestions.safely(suggestion_id: suggestion.id) do
+          at = suggestion.acted_at
+          suggestion.update!(outcome: {
+            "before" => measure(suggestion, (at - OUTCOME_AFTER)...at),
+            "after" => measure(suggestion, at...(at + OUTCOME_AFTER))
+          })
+        end
       end
     end
 

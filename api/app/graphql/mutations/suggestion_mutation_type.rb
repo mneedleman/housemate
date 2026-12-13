@@ -15,6 +15,12 @@ module Mutations
         argument :forever, GraphQL::Types::Boolean, required: false, default_value: false
       end
 
+      authed_field :mark_suggestion_shown, GraphQL::Types::Boolean, null: false,
+        description: "Notes that a suggestion is on screen, in the timeline's card or a toast. Only the first time " \
+          "counts (what deploy/report.sql counts as seen), so calling it again is harmless." do
+        argument :id, GraphQL::Types::ID
+      end
+
       authed_field :undo_suggestion, Types::SuggestionType, null: false,
         description: "Takes back an applied suggestion, putting things back as they were. Refused once what it " \
           "changed has changed again (or its task has been done, skipped or snoozed) since." do
@@ -22,15 +28,13 @@ module Mutations
       end
     end
 
-    # Only ever your own: scoped through current_user, so other ids are "Not found"
+    # Only ever your own: scoped through current_user, so other ids are "Not found". Refused as out
+    # of date, Suggestion#apply! has already taken it back.
     def apply_suggestion(id:)
       suggestion = current_user.suggestions.find(id)
       suggestion.apply!
       suggestion
-    rescue Suggestions::Change::NotApplicable => e
-      suggestion.expire!
-      raise GraphQL::ExecutionError, e.message
-    rescue Suggestion::NotPending => e
+    rescue Suggestions::Change::NotApplicable, Suggestion::NotPending => e
       raise GraphQL::ExecutionError, e.message
     end
 
@@ -39,6 +43,11 @@ module Mutations
       true
     rescue Suggestion::NotPending => e
       raise GraphQL::ExecutionError, e.message
+    end
+
+    def mark_suggestion_shown(id:)
+      current_user.suggestions.find(id).shown!
+      true
     end
 
     def undo_suggestion(id:)

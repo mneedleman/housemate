@@ -10,7 +10,10 @@ module Suggestions
 
     def self.call(_context) = raise(NotImplementedError)
 
-    def self.candidate(context, change:, evidence:, score:, item: nil, household: item&.household || context.user.household)
+    # Without a task, it's filed under their current household, or any of theirs without one
+    # (User#household is optional)
+    def self.candidate(context, change:, evidence:, score:, item: nil, household: nil)
+      household ||= item&.household || context.user.household || context.user.households.order(:id).first
       Candidate.new(kind:, household:, item:, change:, evidence:, score:)
     end
 

@@ -58,7 +58,9 @@ class Household < ApplicationRecord
       .find_each { |rotation| rotation.remove_member!(user) }
     timeline_items.assigned_to(user).find_each { |item| item.unassign!(user) }
     timeline_items.with_deleted.where(user:, private: true).find_each(&:really_destroy!)
-    # Suggestions about a household they've left no longer apply
+    # Suggestions about a household they've left no longer apply, nor do their notes in the bell
+    # (one at a time, so their bell refreshes; the suggestions go directly, without clear_notification)
+    Notification.where(user:, household: self, kind: "suggestion").destroy_all
     Suggestion.where(user:, household: self).delete_all
   end
 end

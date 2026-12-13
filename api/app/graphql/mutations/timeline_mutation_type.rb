@@ -184,8 +184,9 @@ module Mutations
     def snooze_timeline_item(id:, snoozed_until:)
       item = current_user.household_timeline_items.find(id)
       item.snooze!(to: snoozed_until, by: current_user)
-      # Snoozed again and again, it may be time to offer a change on the spot (item.suggestion)
-      Suggestions::OnTheSpot.check!(item, current_user)
+      # Snoozed again and again, it may be time to offer a change on the spot (item.suggestion). The
+      # snooze is saved by now, so a failure here is reported, never returned as the snooze's.
+      Suggestions.safely(timeline_item_id: item.id) { Suggestions::OnTheSpot.check!(item, current_user) }
       item
     rescue TimelineItem::CannotSnooze => e
       raise GraphQL::ExecutionError, e.message
@@ -202,7 +203,7 @@ module Mutations
     def skip_timeline_item(id:)
       item = current_user.household_timeline_items.find(id)
       item.skip!(by: current_user)
-      Suggestions::OnTheSpot.check!(item, current_user)
+      Suggestions.safely(timeline_item_id: item.id) { Suggestions::OnTheSpot.check!(item, current_user) }
       item
     rescue TimelineItem::CannotSkip => e
       raise GraphQL::ExecutionError, e.message

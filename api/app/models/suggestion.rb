@@ -22,16 +22,13 @@ class Suggestion < ApplicationRecord
   delegate :title, :detail, :action, :applied, to: :text
 
   # The one to show them now: the best pending one that still applies (any that don't are taken
-  # back on the way). Marked as shown the first time.
+  # back on the way; a failure taking one back is reported and passed over). It's marked as shown
+  # by the app once it's on screen (#shown!), not here: fetching it isn't seeing it.
   def self.next_for(user, now: Time.current)
     user.suggestions.pending.order(score: :desc, created_at: :asc, id: :asc).each do |suggestion|
-      unless suggestion.applicable?(now:)
-        suggestion.expire!
-        next
-      end
+      return suggestion if suggestion.applicable?(now:)
 
-      suggestion.update!(shown_at: now) unless suggestion.shown_at
-      return suggestion
+      Suggestions.safely(suggestion_id: suggestion.id) { suggestion.expire! }
     end
     nil
   end
@@ -44,22 +41,30 @@ class Suggestion < ApplicationRecord
     pending? && created_at > now - Suggestions::PENDING_FOR && Suggestions::Change.applicable?(self, now:)
   end
 
-  # Applying it again, or one that's been answered, is refused rather than repeated
+  # Applying it again, or one that's been answered, is refused rather than repeated. The row is
+  # locked first, so two requests at once (a double tap, or the toast and the card) can't both
+  # apply it. Refused because things changed since it was offered, it's taken back.
   def apply!(now: Time.current)
-    raise NotPending, "That suggestion has already been answered" unless pending?
-
     transaction do
+      lock!
+      raise NotPending, "That suggestion has already been answered" unless pending?
+
       Suggestions::Change.apply!(self, now:)
       update!(status: "applied", acted_at: now)
     end
     clear_notification
+  rescue Suggestions::Change::NotApplicable
+    # A failure here mustn't hide why it was refused
+    Suggestions.safely(suggestion_id: id) { expire! if reload.pending? }
+    raise
   end
 
   def undo!
-    raise NotPending, "Only a suggestion that's been applied can be undone" unless applied?
-    raise NotPending, "That can't be undone here" unless undoable?
-
     transaction do
+      lock!
+      raise NotPending, "Only a suggestion that's been applied can be undone" unless applied?
+      raise NotPending, "That can't be undone here" unless undoable?
+
       Suggestions::Change.revert!(self)
       update!(status: "undone")
     end
@@ -67,10 +72,19 @@ class Suggestion < ApplicationRecord
 
   # Not now, or (forever) don't suggest this kind again
   def dismiss!(forever: false, now: Time.current)
-    raise NotPending, "That suggestion has already been answered" unless pending?
+    transaction do
+      lock!
+      raise NotPending, "That suggestion has already been answered" unless pending?
 
-    update!(status: forever ? "declined" : "dismissed", acted_at: now)
+      update!(status: forever ? "declined" : "dismissed", acted_at: now)
+    end
     clear_notification
+  end
+
+  # On screen for the first time, in the card or a toast: what deploy/report.sql counts as seen.
+  # Only the first time counts, so it's safe to call again.
+  def shown!(now: Time.current)
+    self.class.where(id:, shown_at: nil).update_all(shown_at: now, updated_at: now)
   end
 
   def expire!

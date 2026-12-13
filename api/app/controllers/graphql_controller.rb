@@ -32,11 +32,14 @@ class GraphqlController < ApplicationController
 
   # Keeps last_seen_at roughly current. Back after being away, they're offered a fresh start if
   # tasks piled up meanwhile (Suggestions::Generator.welcome_back!), which the timeline then shows.
+  # Never fails the request it's part of: a failure is reported instead.
   def note_visit
-    return unless current_user && (last_seen_at = current_user.seen!)
-    return unless last_seen_at < Suggestions::AWAY_FOR.ago
+    return unless current_user
 
-    Suggestions::Generator.welcome_back!(current_user, last_seen_at:)
+    Suggestions.safely(user_id: current_user.id) do
+      last_seen_at = current_user.seen!
+      Suggestions::Generator.welcome_back!(current_user, last_seen_at:) if last_seen_at && last_seen_at < Suggestions::AWAY_FOR.ago
+    end
   end
 
   def current_user

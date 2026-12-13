@@ -64,6 +64,24 @@ RSpec.describe "GraphQL suggestions", type: :request do
     end
   end
 
+  describe "markSuggestionShown" do
+    let(:mark) { "mutation($id: ID!) { markSuggestionShown(id: $id) }" }
+
+    it "notes when it's first on screen" do
+      suggestion = offer_repeat_less_often
+
+      expect(gql(mark, id: suggestion.id).dig("data", "markSuggestionShown")).to be(true)
+      expect(suggestion.reload.shown_at).to eq(now)
+    end
+
+    it "keeps other people's suggestions out of reach" do
+      suggestion = offer_repeat_less_often
+
+      expect(gql(mark, as: housemate, id: suggestion.id).dig("errors", 0, "message")).to eq("Not found")
+      expect(suggestion.reload.shown_at).to be_nil
+    end
+  end
+
   describe "applySuggestion" do
     it "makes the change and can be undone" do
       suggestion = offer_repeat_less_often
@@ -116,12 +134,31 @@ RSpec.describe "GraphQL suggestions", type: :request do
         "detail" => "That's 3 times in a row it's been put off. Repeating it less often may fit better.")
     end
 
+    it "is only in a mutation's response, never in a query" do
+      [ 3, 2 ].each { |weeks| snoozed(item, at: now - weeks.weeks) }
+      gql(snooze, id: item.id, to: (now + 6.days).iso8601)
+
+      expect(Suggestion.pending.where(timeline_item: item)).to exist
+      expect(gql("{ timelineItems { id suggestion { id } } }").dig("data", "timelineItems", 0, "suggestion")).to be_nil
+    end
+
     it "offers nothing when it was done in between" do
       snoozed(item, at: now - 3.weeks)
       done(item, at: now - 2.weeks)
       snoozed(item, at: now - 1.week)
 
       expect(gql(snooze, id: item.id, to: (now + 6.days).iso8601).dig("data", "snoozeTimelineItem", "suggestion")).to be_nil
+    end
+
+    it "still snoozes the task when offering a change fails" do
+      [ 3, 2 ].each { |weeks| snoozed(item, at: now - weeks.weeks) }
+      allow(Suggestions::OnTheSpot).to receive(:check!).and_raise("boom")
+      allow(Sentry).to receive(:capture_exception)
+
+      body = gql(snooze, id: item.id, to: (now + 6.days).iso8601)
+      expect(body["errors"]).to be_nil
+      expect(item.reload.next_due_at).to eq(now + 6.days)
+      expect(Sentry).to have_received(:capture_exception)
     end
 
     it "offers nothing about someone else's task" do
@@ -144,6 +181,19 @@ RSpec.describe "GraphQL suggestions", type: :request do
       title = gql("{ suggestion { title detail } }").dig("data", "suggestion", "title")
       expect(title).to eq("Skip 3 tasks and start fresh?")
       expect(user.reload.last_seen_at).to eq(now)
+    end
+  end
+
+  describe "coming back, when offering a fresh start fails" do
+    it "still answers the request, and reports it" do
+      user.update!(last_seen_at: now - 20.days)
+      allow(Suggestions::Generator).to receive(:welcome_back!).and_raise("boom")
+      allow(Sentry).to receive(:capture_exception)
+
+      body = gql("{ currentUser { id } }")
+      expect(body["errors"]).to be_nil
+      expect(body.dig("data", "currentUser", "id")).to eq(user.id.to_s)
+      expect(Sentry).to have_received(:capture_exception)
     end
   end
 

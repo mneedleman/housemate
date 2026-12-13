@@ -48,6 +48,13 @@ module Suggestions
     end
 
     def apply!(suggestion, now: Time.current)
+      # The device turns push on itself before applying it (Types::SuggestionType#turns_on_push), so
+      # by now it has a subscription: that's what makes it applied, not what makes it out of date
+      if suggestion.change.key?("push")
+        return if suggestion.user.push_subscriptions.exists?
+
+        raise NotApplicable, "Push notifications aren't on for this device yet"
+      end
       raise NotApplicable, "That task isn't there anymore" if suggestion.timeline_item_id && task_of(suggestion).nil?
       raise NotApplicable, "That's changed since it was suggested" unless applicable?(suggestion, now:)
 
@@ -66,15 +73,17 @@ module Suggestions
       end
     rescue ActiveRecord::RecordInvalid => e
       raise NotApplicable, e.record.errors.full_messages.to_sentence
+    rescue TimelineItem::CannotSkip => e
+      raise NotApplicable, e.message
     end
 
     # Puts back how things were. Refused once the task has been done, skipped or snoozed since, or
-    # changed again, so nobody's change is lost.
+    # anything it changed has been changed again, so nobody's change is lost.
     def revert!(suggestion)
       user, item = suggestion.user, task_of(suggestion)
-      if item && (item.timeline_item_instances.where("created_at > ?", suggestion.acted_at).exists? || !still_applied?(suggestion, item))
-        raise NotApplicable, "It's been changed again since"
-      end
+      raise NotApplicable, "That task isn't there anymore" if suggestion.timeline_item_id && item.nil?
+      acted_on_since = item && item.timeline_item_instances.where("created_at > ?", suggestion.acted_at).exists?
+      raise NotApplicable, "It's been changed again since" if acted_on_since || !still_applied?(suggestion, item)
 
       ActiveRecord::Base.transaction do
         suggestion.previous.each do |key, value|
@@ -118,6 +127,9 @@ module Suggestions
         case key
         when "task" then value.all? { |attribute, set| json(item.public_send(attribute)) == set }
         when "rotation" then item.rotation&.user_ids == value["user_ids"]
+        when "user" then value.all? { |setting, set| suggestion.user.public_send(setting) == set }
+        when "membership" then muted?(suggestion.user, suggestion.household) == value["reminders_muted"]
+        # Skips are checked one task at a time as they're put back (unskip!)
         else true
         end
       end

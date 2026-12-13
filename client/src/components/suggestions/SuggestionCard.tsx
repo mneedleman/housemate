@@ -3,6 +3,7 @@ import { MagicWandIcon } from "@radix-ui/react-icons"
 import { SuggestionDocument } from "src/__generated__/types"
 import Button from "../ui/Button"
 import Card from "../ui/Card"
+import useMarkSuggestionShown from "./useMarkSuggestionShown"
 import useSuggestionActions from "./useSuggestionActions"
 
 /**
@@ -15,6 +16,7 @@ const SuggestionCard = () => {
   const { data } = useQuery(SuggestionDocument, { fetchPolicy: "cache-and-network" })
   const { apply, dismiss, busy } = useSuggestionActions()
   const suggestion = data?.suggestion
+  useMarkSuggestionShown(suggestion?.id)
 
   if (!suggestion) return null
 

@@ -1,4 +1,5 @@
 import type { SuggestionFragment } from "src/__generated__/types"
+import useMarkSuggestionShown from "./useMarkSuggestionShown"
 import useSuggestionActions from "./useSuggestionActions"
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
  */
 const SuggestionToast = ({ suggestion, closeToast }: Props) => {
   const { apply, dismiss, busy } = useSuggestionActions()
+  useMarkSuggestionShown(suggestion.id)
   const answer = (action: Promise<unknown>) => action.finally(closeToast)
 
   return (

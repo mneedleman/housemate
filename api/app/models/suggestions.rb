@@ -38,9 +38,24 @@ module Suggestions
 
   MODES = %w[on shadow off].freeze
 
+  # Case and spaces don't matter. Anything else unknown is treated as shadow (nobody sees them by
+  # mistake), and warned about at boot (config/initializers/suggestions.rb).
   def self.mode
-    value = ENV["SUGGESTIONS"].presence || (Rails.env.production? ? "shadow" : "on")
+    value = configured_mode || (Rails.env.production? ? "shadow" : "on")
     MODES.include?(value) ? value : "shadow"
+  end
+
+  def self.configured_mode = ENV["SUGGESTIONS"].to_s.strip.downcase.presence
+
+  # Says so if SUGGESTIONS is set to something it doesn't know, which would otherwise only show as
+  # suggestions quietly staying hidden
+  def self.warn_if_unknown_mode
+    value = configured_mode
+    return if value.nil? || MODES.include?(value)
+
+    message = "SUGGESTIONS=#{ENV['SUGGESTIONS'].inspect} isn't one of #{MODES.join(', ')}: treating it as shadow"
+    Rails.logger.warn(message)
+    Sentry.capture_message(message, level: :warning)
   end
 
   # Whether people see them
@@ -69,6 +84,17 @@ module Suggestions
     lower = sorted[position.floor]
     upper = sorted[position.ceil]
     lower + (upper - lower) * (position - position.floor)
+  end
+
+  # Runs work that's extra to what someone asked for (offering or taking back a suggestion), so a
+  # failure in it is reported rather than failing the request or the weekly run it's part of.
+  # Nil when it fails.
+  def self.safely(**context)
+    yield
+  rescue StandardError => e
+    Rails.logger.error("Suggestions: #{e.class}: #{e.message} #{context.inspect}")
+    Sentry.capture_exception(e, extra: context)
+    nil
   end
 
   # A change worth offering one person, found by a rule
