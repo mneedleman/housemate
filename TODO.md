@@ -75,6 +75,10 @@ Ideas that haven't been planned yet. Move an entry up to Outstanding features on
   turns out to need doing again: it picks a repeat and puts the task back on the timeline,
   scheduled from when it was done. Could share a screen with the per-task completion history.
 - **Pet care.** Keep track of the household's pets: feeding, walks, medication and vet visits.
+- **Child care.** Like the Pets page, for the household's kids: routines (meals, naps, bedtime),
+  allergies and medications, doctor and emergency contacts, school and pickup details, and house
+  rules. A babysitter gets a read-only care sheet link for the evening or trip, as pet sitters do
+  now. Needs more care with privacy than pets: what a sitter's link shows, and for how long.
 - **Disaster prep.** Help a household get and stay ready for emergencies: an emergency kit and
   supplies to keep stocked and replace before they expire, and a shared plan for what to do.
 
