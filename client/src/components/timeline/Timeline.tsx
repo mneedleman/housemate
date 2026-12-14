@@ -1,9 +1,12 @@
 import { useQuery } from "@apollo/client/react"
-import { LoopIcon, PlusIcon } from '@radix-ui/react-icons'
+import { CheckboxIcon, LoopIcon, PlusIcon } from '@radix-ui/react-icons'
+import { useState } from 'react'
 import { TimelineItemsDocument } from 'src/__generated__/types'
 import { useCreate } from '../layout/CreateContext'
 import Button from '../ui/Button'
 import EmptyState from '../ui/EmptyState'
+import Modal from '../modal/Modal'
+import AddTemplatesForm from './templates/AddTemplatesForm'
 import HouseholdFilter from './HouseholdFilter'
 import { ALL_HOUSEHOLDS, useHouseholdSelection } from './useHouseholdSelection'
 import { SkeletonList } from '../ui/Skeleton'
@@ -27,6 +30,7 @@ const Timeline = () => {
     fetchPolicy: "cache-and-network",
   })
   const { openCreate } = useCreate()
+  const [pickingTemplates, setPickingTemplates] = useState(false)
   const showingAll = selection.value === ALL_HOUSEHOLDS
 
   const filter = <HouseholdFilter {...selection} />
@@ -42,14 +46,34 @@ const Timeline = () => {
     const emptyState = selection.isCurrent || !selection.value
       ? {
         title: "No tasks yet",
-        description: "Add the chores that keep coming back — bins, laundry, watering plants — and see what's due at a glance.",
-        action: <Button icon={<PlusIcon />} onClick={openCreate}>New task</Button>,
+        description: "Add the chores that keep coming back — trash, laundry, watering plants — and see what's due at a glance.",
+        action: (
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button icon={<CheckboxIcon />} onClick={() => setPickingTemplates(true)}>Pick common tasks</Button>
+            <Button variant="secondary" icon={<PlusIcon />} onClick={openCreate}>New task</Button>
+          </div>
+        ),
       }
       : {
         title: showingAll ? "No tasks in any household" : `No tasks in ${selection.selected?.name ?? "this household"}`,
         description: "Tasks you add go into your current household.",
       }
-    return <div className="space-y-6">{filter}<SuggestionCard /><EmptyState icon={<LoopIcon />} {...emptyState} /></div>
+    return (
+      <div className="space-y-6">
+        {filter}
+        <SuggestionCard />
+        <EmptyState icon={<LoopIcon />} {...emptyState} />
+        <Modal
+          open={pickingTemplates}
+          onClose={() => setPickingTemplates(false)}
+          title="Pick common tasks"
+          description="Choose the ones your household needs. Each comes with a sensible repeat."
+        >
+          {/* Unmounted when closed, so it starts with nothing chosen each time */}
+          {pickingTemplates && <AddTemplatesForm />}
+        </Modal>
+      </div>
+    )
   }
 
   return (

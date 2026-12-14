@@ -11,6 +11,7 @@ module Types
     include Mutations::NotificationMutationType
     include Mutations::RecoveryBinMutationType
     include Mutations::SuggestionMutationType
+    include Mutations::TaskTemplateMutationType
 
     field :test_field, String, null: false, description: "An example field added by the generator"
 

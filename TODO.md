@@ -32,7 +32,8 @@ Features that have been planned but not built yet. Remove an entry once it ships
   rules have been checked against real households: watch `deploy/prod.sh report` for a few weeks,
   adjust thresholds in `Suggestions` and the rules, then set `SUGGESTIONS=on`. Remaining patterns
   from the spike that need other features first: holiday pause, snooze reasons, flexible due dates,
-  effort weighting, templates and a heads-up the day before.
+  effort weighting and a heads-up the day before. Templates now exist (`TaskTemplates`), so
+  "only 1 or 2 tasks after the first week → add common ones" could be built.
 - **Offline editing.** The installed app opens offline, but nothing can be changed without a
   connection. Keep the Apollo cache between sessions and queue changes made offline (complete,
   undo, add or edit a task or leftover), then send them once the device is back online. Work out
@@ -64,11 +65,6 @@ Ideas that haven't been planned yet. Move an entry up to Outstanding features on
 - **Link the shopping list to leftovers.** For example, add something to the shopping list once a
   leftover is used up.
 - **Rooms.** Group tasks by room or area.
-- **Templates.** Ready-made tasks for the things most households need to do, such as vacuuming,
-  cleaning the bathroom, changing bed sheets and replacing household filters (HVAC, water,
-  extractor hood), each with a sensible repeat already filled in. Pick from them when adding a
-  task, or choose a few at once when setting up a new household, so it doesn't start from an
-  empty timeline.
 - **One-off completion history, with "Make recurring".** Done one-offs leave the timeline and
   can only be brought back with the undo right after. Keep a list of them (the rows stay, done =
   a last-done date and no next due date), and offer "Make recurring" on each, for a job that

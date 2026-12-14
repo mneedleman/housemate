@@ -5,6 +5,11 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-14
 
+- **Templates.** Ready-made tasks for the things most households need to do (vacuuming, cleaning
+  the bathroom, changing the sheets, replacing the HVAC and water filters, testing the smoke
+  detectors and more), each with a sensible repeat already filled in. Start a new task from one,
+  or, on an empty timeline (such as a new household's), tick several and add them all at once.
+  Any the household already has are left out.
 - **Pets.** A new Pets page (in the menu) keeps each pet's care info in one place for the whole
   household: feeding, medications, daily routine, vet and emergency contacts, where things are, and
   notes a sitter should know, along with breed, birthday, weight, allergies and microchip number.

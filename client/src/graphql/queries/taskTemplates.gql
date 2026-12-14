@@ -1,0 +1,11 @@
+query taskTemplates {
+  taskTemplates {
+    id
+    category
+    title
+    frequencyValue
+    frequencyUnit
+    body
+    inHousehold
+  }
+}

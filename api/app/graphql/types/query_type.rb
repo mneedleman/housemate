@@ -11,6 +11,7 @@ module Types
     include Queries::NotificationQueryType
     include Queries::RecoveryBinQueryType
     include Queries::SuggestionQueryType
+    include Queries::TaskTemplateQueryType
 
     field :test_field, String, null: false, description: "An example field added by the generator"
 
