@@ -1,0 +1,16 @@
+fragment Pet on Pet {
+  id
+  name
+  species
+  breed
+  birthday
+  weight
+  allergies
+  microchip
+  feeding { food time amount notes }
+  medications { name dose schedule notes }
+  routine { task time }
+  contacts { name role phone notes }
+  supplies { item where }
+  notes
+}

@@ -1,0 +1,10 @@
+fragment CareTrip on CareTrip {
+  id
+  sitterName
+  sitterPhone
+  startsOn
+  endsOn
+  message
+  shareToken
+  pets { id name }
+}

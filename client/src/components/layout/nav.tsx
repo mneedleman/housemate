@@ -1,7 +1,8 @@
-import { CookieIcon, CounterClockwiseClockIcon, DashboardIcon, HomeIcon, LoopIcon } from "@radix-ui/react-icons"
+import { CookieIcon, CounterClockwiseClockIcon, DashboardIcon, HeartIcon, HomeIcon, LoopIcon } from "@radix-ui/react-icons"
 import type { ComponentType, ReactNode } from "react"
 import CreateHouseholdForm from "../households/CreateHouseholdForm"
 import CreateLeftoverForm from "../leftovers/CreateLeftoverForm"
+import CreatePetForm from "../pets/CreatePetForm"
 import CreateItemForm from "../timeline/forms/CreateItemForm"
 
 export type NavItem = {
@@ -48,6 +49,19 @@ export const NAV_ITEMS: NavItem[] = [
       title: "Add leftover",
       description: "Log it now so nothing gets forgotten at the back of the fridge.",
       Form: CreateLeftoverForm,
+    },
+  },
+  {
+    to: "/pets",
+    label: "Pets",
+    description: "Care info for whoever's looking after them",
+    icon: <HeartIcon />,
+    inMenu: true,
+    create: {
+      label: "Add pet",
+      title: "Add pet",
+      description: "Start with the basics; feeding, meds and contacts go on their page.",
+      Form: CreatePetForm,
     },
   },
   {

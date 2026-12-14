@@ -1,0 +1,15 @@
+# import Pet from "../fragments/pet.gql"
+
+query careSheet($token: String!) {
+  careSheet(token: $token) {
+    sitterName
+    startsOn
+    endsOn
+    message
+    householdName
+    plannedBy
+    pets {
+      ...Pet
+    }
+  }
+}

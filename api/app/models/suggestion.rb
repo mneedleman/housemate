@@ -1,3 +1,36 @@
+# == Schema Information
+#
+# Table name: suggestions
+#
+#  id               :bigint           not null, primary key
+#  acted_at         :datetime
+#  change           :jsonb            not null
+#  evidence         :jsonb            not null
+#  kind             :string           not null
+#  outcome          :jsonb
+#  previous         :jsonb            not null
+#  score            :float            default(0.0), not null
+#  shown_at         :datetime
+#  status           :string           default("pending"), not null
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  household_id     :bigint           not null
+#  timeline_item_id :bigint
+#  user_id          :bigint           not null
+#
+# Indexes
+#
+#  index_suggestions_on_household_id        (household_id)
+#  index_suggestions_on_timeline_item_id    (timeline_item_id)
+#  index_suggestions_on_user_id_and_status  (user_id,status)
+#  index_suggestions_one_pending            (user_id, kind, COALESCE(timeline_item_id, (0)::bigint)) UNIQUE WHERE ((status)::text = 'pending'::text)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (household_id => households.id) ON DELETE => cascade
+#  fk_rails_...  (timeline_item_id => timeline_items.id) ON DELETE => cascade
+#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
+#
 # A change offered to one person to make a task or a setting fit how they actually get on, such as
 # repeating a task less often or getting reminders at a different hour. See Suggestions for how
 # they're found, and Suggestions::Change for what each one changes.

@@ -18,6 +18,8 @@ const config: CodegenConfig = {
                 enumsAsTypes: true,
                 scalars: {
                     ISO8601DateTime: "string",
+                    // Calendar dates, "2026-12-20"
+                    ISO8601Date: "string",
                     // The API's JSON fields are the auth mutations, which return { token } (signup without an
                     // invitation returns { verificationSent: true } instead)
                     JSON: "{ token?: string | null, verificationSent?: boolean | null }",

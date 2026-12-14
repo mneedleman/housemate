@@ -5,6 +5,7 @@ module Types
     include Mutations::UserMutationType
     include Mutations::TimelineMutationType
     include Mutations::LeftoverMutationType
+    include Mutations::PetMutationType
     include Mutations::HouseholdMutationType
     include Mutations::InvitationMutationType
     include Mutations::NotificationMutationType
