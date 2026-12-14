@@ -51,7 +51,15 @@ Ideas that haven't been planned yet. Move an entry up to Outstanding features on
   for more than watering a plant, with points or other rewards for doing them.
 - **Calendar sync.** Show tasks' due dates in people's calendars, e.g. an iCal feed or Google Calendar.
 - **Holiday pause.** Pause tasks (for the household or one person) while away, so they don't pile
-  up as overdue.
+  up as overdue. See project-spikes.md, "Holiday pause".
+- **Pausing a single task.** Pause one repeating task until a date, or until it's resumed, for
+  seasonal jobs such as watering the garden or clearing gutters. While paused it isn't due, sends no
+  reminders, and isn't counted as skipped in stats or suggestions; resuming schedules it from that
+  day. Could share its data and rules with holiday pause.
+- **Housesitting.** Like the pet sitter's care sheet from "Going away", for someone looking after
+  the house: plants, mail, bins, alarms, where things are. Pick the tasks they'll cover while
+  you're away, and share a read-only link that shows those tasks and what's due during the trip.
+  Pairs with holiday pause: the tasks the sitter covers carry on, and the rest are paused.
 - **Checklists inside a task.** Steps within a task, e.g. "Deep clean the kitchen" broken into its parts.
 - **Link the shopping list to leftovers.** For example, add something to the shopping list once a
   leftover is used up.

@@ -824,3 +824,79 @@ to beat the fixed text on acceptance, and keep the decisions in the rules.
   individuals.
 - If an LLM is added, should it be opt-in, or on by default with a setting to turn it off?
 - Should a monthly summary replace the weekly suggestion for people who'd rather hear less?
+
+## Holiday pause
+
+*Written 2026-12-14.*
+
+Say you're away for a set of dates, and while you're gone your tasks don't go overdue, don't send
+reminders, and aren't waiting for you as a pile when you get back. It's the answer to "everything
+went overdue while I was away", and a better suggestion than skipping tasks one by one (see
+"Features that help" under Suggestions). Roughly 2 to 3 days.
+
+### Scope
+
+- **Whole household:** pauses every shared task, plus each member's private tasks.
+- **One person:** pauses only that person's tasks:
+  - A task assigned only to them is paused.
+  - A task with several people assigned stays active for the others.
+  - Unassigned tasks aren't affected.
+  - On a rotating task, their turns pass to the next person while they're away. The rotation order
+    stays the same, so they're back in line when they return.
+- Pausing a single task (e.g. watering the garden over winter) is a separate entry in TODO.md. It
+  could share the data and rules below.
+
+### Data and rules
+
+- A new `pauses` table: `household_id`, `user_id` (blank means the whole household), `starts_on`,
+  `ends_on`, `created_by`. It broadcasts changes the same way `CareTrip` does
+  (`BroadcastsHouseholdChanges`).
+- Pauses can be planned ahead, ended early or extended. They have a maximum length, maybe 3 months.
+- Anyone can pause themselves. Any member can pause the whole household, and everyone can see it.
+
+### What happens to due dates
+
+- **Repeating tasks:** any due date that falls in the pause is dropped. The next due date is the
+  first one on or after the return day, using `repeat_days` and the task's time zone. Without this,
+  everything would be due the day you get back.
+- **One-offs:** a due date inside the pause moves to the return day. Tasks with no due date aren't
+  affected.
+- **Recording:** `timeline_item_instances` marks these as *paused*, not as skips. Otherwise
+  per-person stats would look worse, and the suggestion rules that look for skipped tasks would be
+  triggered by the trip.
+
+### Reminders and notifications
+
+- `TaskReminder.send_due!` skips paused tasks, including overdue notices.
+- A heads-up the day before you're back: "Back tomorrow: 4 tasks due this week."
+- When someone's pause starts, housemates are told only about turns that now fall to them. Nobody
+  gets a "Sam is away" message.
+
+### Interface
+
+- A "Going away" option in the account menu and in the household settings.
+- A banner on the timeline ("Paused until Dec 28"), and a small "away" badge next to that person's
+  name in assignee lists.
+- Paused tasks are dimmed, not hidden.
+- In the UI, call it "Away" or "Pause while away" rather than "holiday", since the app is written
+  for US users first.
+
+### Links to existing features
+
+- **Pet trips:** planning a pet-care trip in "Going away" offers "Pause tasks for these dates
+  too?", and pausing offers the pet trip the other way round. Housesitting (TODO.md) would fit
+  the same flow: the tasks the sitter covers carry on, and the rest are paused.
+- **Suggestions:**
+  - The "coming back" fresh start (`Suggestions::AWAY_FOR`) isn't offered if a pause covered the
+    time away.
+  - It enables the two planned patterns that are waiting for this feature: "Pause it while you're
+    away" and "Next time, pause while you're away".
+- **Snooze reasons:** if those get built, choosing "Away" offers a pause.
+
+### Open questions
+
+1. When a pause ends early, should the dropped due dates come back, or does it simply start from
+   that day? Starting from that day is simpler and probably what people expect.
+2. Should a person's pause also pause tasks that are assigned to them and others? Probably not:
+   keep those active for the others.
+3. Should a household pause also pause leftovers' expiry reminders?
