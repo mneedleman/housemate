@@ -7,11 +7,13 @@
 #  dynamic_item_colors   :boolean          default(FALSE), not null
 #  email                 :string           not null
 #  email_verified_at     :datetime
+#  last_seen_at          :datetime
 #  name                  :string
 #  notification_hour     :integer          default(9), not null
 #  notify_overdue_1_day  :boolean          default(TRUE), not null
 #  notify_overdue_5_days :boolean          default(TRUE), not null
 #  password_digest       :string           not null
+#  suggestions_enabled   :boolean          default(TRUE), not null
 #  time_zone             :string
 #  time_zone_manual      :boolean          default(FALSE), not null
 #  tokens                :json

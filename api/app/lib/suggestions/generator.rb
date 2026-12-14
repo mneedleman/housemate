@@ -1,0 +1,108 @@
+module Suggestions
+  # Finds and offers suggestions. Run weekly (lib/tasks/suggestions.rake): each person gets at most
+  # one new suggestion, the best-scoring one they haven't turned down or been offered recently.
+  module Generator
+    RULES = [
+      ScheduleRules::RepeatLessOften,
+      ScheduleRules::MatchHowOftenDone,
+      ScheduleRules::RepeatMoreOften,
+      ScheduleRules::StopRepeating,
+      ScheduleRules::MoveToDay,
+      ScheduleRules::DropDays,
+      ScheduleRules::MoveDueTime,
+      ScheduleRules::RemoveDueTime,
+      ScheduleRules::UndateOneOff,
+      ReminderRules::TurnOnReminders,
+      ReminderRules::UnmuteHousehold,
+      ReminderRules::OverdueNoticesOn,
+      ReminderRules::ReminderHour,
+      SharingRules::HandOver,
+      SharingRules::ShareTurns,
+      SharingRules::ClaimUnassigned,
+      SharingRules::TakeTurnsInstead,
+      LoadRules::SpreadOut,
+      LoadRules::CatchUp
+    ].freeze
+
+    module_function
+
+    def kinds = RULES.map(&:kind)
+
+    def rule(kind) = RULES.find { |candidate| candidate.kind == kind }
+
+    # The weekly run: takes back suggestions that no longer apply, offers new ones, and measures
+    # the ones applied a while ago. Returns what it did, for the log. A failure for one person (or
+    # one suggestion) is reported and passed over, so everyone else still gets theirs.
+    def run!(now: Time.current)
+      return { expired: 0, offered: 0, measured: 0 } unless Suggestions.running?
+
+      expired = expire_stale!(now:)
+      offered = people(now:).count { |user| Suggestions.safely(user_id: user.id) { offer_to!(user, now:) } }
+      { expired:, offered:, measured: Outcomes.record!(now:) }
+    end
+
+    # Everyone in a household who can be offered one
+    def people(now:)
+      User.where(id: HouseholdMembership.select(:user_id), suggestions_enabled: true)
+        .where(created_at: ..now - NEW_USER_GRACE).find_each
+    end
+
+    # Offers them the best suggestion there is, unless they've had one this week. Someone who's
+    # been away (and has a pile of overdue tasks) also gets a push notification about it.
+    def offer_to!(user, now: Time.current)
+      return false if !Suggestions.for?(user, now:) || Suggestions.recently_suggested?(user, now:)
+
+      context = Context.new(user, now:)
+      best = RULES.flat_map { |rule| rule.call(context) }.reject { |candidate| context.suppressed?(candidate) }
+        .max_by(&:score)
+      return false unless best && (suggestion = offer!(context, best))
+
+      notify(suggestion, push: suggestion.evidence.key?("away_days"))
+      true
+    end
+
+    # Coming back after being away: offers a fresh start straight away, if there's a pile of
+    # overdue tasks. last_seen_at is when they were last here before this visit.
+    #
+    # Deliberately not held to one a week (recently_suggested?): that limit is there so people
+    # aren't nagged, and someone back to a pile of overdue tasks is who a fresh start helps most,
+    # while they're here to see it. It can't double up: if the weekly run already offered them one
+    # while they were away, the unique index makes offer! return nil.
+    def welcome_back!(user, last_seen_at:, now: Time.current)
+      return unless Suggestions.for?(user, now:)
+
+      context = Context.new(user, now:, last_seen_at:)
+      candidate = LoadRules::CatchUp.call(context).find { |found| !context.suppressed?(found) }
+      candidate && offer!(context, candidate)
+    end
+
+    # Saves it, with how things are now. Nil if the same one is already pending.
+    def offer!(context, candidate)
+      Suggestion.create!(
+        user: context.user, household: candidate.household, timeline_item: candidate.item,
+        kind: candidate.kind, change: candidate.change, evidence: candidate.evidence, score: candidate.score,
+        previous: Change.snapshot(user: context.user, household: candidate.household, item: candidate.item,
+          change: candidate.change)
+      )
+    rescue ActiveRecord::RecordNotUnique
+      nil
+    end
+
+    # In the bell, while it's pending (and on their devices too, if push). Nobody's told in shadow mode.
+    def notify(suggestion, push: false)
+      Notification.suggestion!(suggestion, push:) if Suggestions.shown?
+    end
+
+    # Takes back pending suggestions that have waited too long or no longer apply
+    def expire_stale!(now: Time.current)
+      Suggestion.pending.includes(:user, :household).find_each.count do |suggestion|
+        Suggestions.safely(suggestion_id: suggestion.id) do
+          next false if suggestion.applicable?(now:)
+
+          suggestion.expire!
+          true
+        end
+      end
+    end
+  end
+end

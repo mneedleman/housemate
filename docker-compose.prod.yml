@@ -51,6 +51,8 @@ services:
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      # Suggestions (see deploy/README.md): shadow works them out without showing anyone; on shows them; off stops them
+      SUGGESTIONS: ${SUGGESTIONS:-shadow}
     # The entrypoint runs db:prepare (create + migrate) before starting the server
     depends_on:
       db:

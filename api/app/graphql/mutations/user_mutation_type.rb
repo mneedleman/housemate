@@ -62,6 +62,8 @@ module Mutations
           description: "The time zone of the device the app is open on: applied unless they've chosen one by hand"
         argument :notify_overdue_1_day, GraphQL::Types::Boolean, required: false
         argument :notify_overdue_5_days, GraphQL::Types::Boolean, required: false
+        argument :suggestions_enabled, GraphQL::Types::Boolean, required: false,
+          description: "Offer suggestions when a task or a setting doesn't seem to fit. Turning them off takes back any waiting."
       end
     end
 

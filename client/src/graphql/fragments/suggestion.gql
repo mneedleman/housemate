@@ -1,0 +1,11 @@
+fragment Suggestion on Suggestion {
+  id
+  kind
+  title
+  detail
+  actionLabel
+  appliedMessage
+  undoable
+  turnsOnPush
+  householdId
+}

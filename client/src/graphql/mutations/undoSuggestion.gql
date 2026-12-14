@@ -1,0 +1,11 @@
+# import TimelineItem from "../fragments/timelineItem.gql"
+
+mutation undoSuggestion($id: ID!) {
+  undoSuggestion(id: $id) {
+    id
+    status
+    timelineItem {
+      ...TimelineItem
+    }
+  }
+}

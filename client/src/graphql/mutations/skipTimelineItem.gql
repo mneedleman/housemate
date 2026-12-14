@@ -1,7 +1,12 @@
 # import TimelineItem from "../fragments/timelineItem.gql"
+# import Suggestion from "../fragments/suggestion.gql"
 
 mutation skipTimelineItem($id: ID!) {
   skipTimelineItem(id: $id) {
     ...TimelineItem
+    # Skipped several times in a row, a change may be offered on the spot
+    suggestion {
+      ...Suggestion
+    }
   }
 }

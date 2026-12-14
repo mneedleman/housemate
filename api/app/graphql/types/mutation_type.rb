@@ -9,6 +9,7 @@ module Types
     include Mutations::InvitationMutationType
     include Mutations::NotificationMutationType
     include Mutations::RecoveryBinMutationType
+    include Mutations::SuggestionMutationType
 
     field :test_field, String, null: false, description: "An example field added by the generator"
 

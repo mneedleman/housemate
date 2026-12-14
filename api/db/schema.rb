@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_100100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -101,6 +101,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210000) do
     t.index ["user_ids"], name: "index_rotations_on_user_ids", using: :gin
   end
 
+  create_table "suggestions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "household_id", null: false
+    t.bigint "timeline_item_id"
+    t.string "kind", null: false
+    t.string "status", default: "pending", null: false
+    t.jsonb "change", default: {}, null: false
+    t.jsonb "previous", default: {}, null: false
+    t.jsonb "evidence", default: {}, null: false
+    t.float "score", default: 0.0, null: false
+    t.datetime "shown_at"
+    t.datetime "acted_at"
+    t.jsonb "outcome"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "user_id, kind, COALESCE(timeline_item_id, (0)::bigint)", name: "index_suggestions_one_pending", unique: true, where: "((status)::text = 'pending'::text)"
+    t.index ["household_id"], name: "index_suggestions_on_household_id"
+    t.index ["timeline_item_id"], name: "index_suggestions_on_timeline_item_id"
+    t.index ["user_id", "status"], name: "index_suggestions_on_user_id_and_status"
+  end
+
   create_table "task_reminders", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "timeline_item_id", null: false
@@ -118,7 +139,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210000) do
     t.datetime "skipped_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["timeline_item_id"], name: "index_timeline_item_instances_on_timeline_item_id"
+    t.bigint "user_id"
+    t.datetime "snoozed_at"
+    t.datetime "snoozed_until"
+    t.integer "assignee_ids", default: [], null: false, array: true
+    t.index ["timeline_item_id", "scheduled_for"], name: "idx_on_timeline_item_id_scheduled_for_0662a50ee2"
+    t.index ["user_id", "created_at"], name: "index_timeline_item_instances_on_user_id_and_created_at"
   end
 
   create_table "timeline_items", force: :cascade do |t|
@@ -160,6 +186,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210000) do
     t.boolean "notify_overdue_1_day", default: true, null: false
     t.boolean "notify_overdue_5_days", default: true, null: false
     t.boolean "time_zone_manual", default: false, null: false
+    t.datetime "last_seen_at"
+    t.boolean "suggestions_enabled", default: true, null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["household_id"], name: "index_users_on_household_id"
   end
@@ -175,9 +203,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210000) do
   add_foreign_key "notifications", "users", column: "actor_id"
   add_foreign_key "push_subscriptions", "users", on_delete: :cascade
   add_foreign_key "rotations", "timeline_items", on_delete: :cascade
+  add_foreign_key "suggestions", "households", on_delete: :cascade
+  add_foreign_key "suggestions", "timeline_items", on_delete: :cascade
+  add_foreign_key "suggestions", "users", on_delete: :cascade
   add_foreign_key "task_reminders", "timeline_items", on_delete: :cascade
   add_foreign_key "task_reminders", "users", on_delete: :cascade
   add_foreign_key "timeline_item_instances", "timeline_items"
+  add_foreign_key "timeline_item_instances", "users", on_delete: :nullify
   add_foreign_key "timeline_items", "households"
   add_foreign_key "timeline_items", "users"
   add_foreign_key "users", "households"

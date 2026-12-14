@@ -90,6 +90,36 @@ FROM (
 ) AS stats
 ORDER BY sort;
 
+-- Suggestions (Suggestions::Generator) by kind: how many were offered and how people answered.
+-- "Helped" compares, for the applied ones measured so far, the 4 weeks after with the 4 before:
+-- how many times things were done late, snoozed or skipped (fewer is better).
+SELECT count(*) > 0 AS has_suggestions FROM suggestions \gset
+
+\if :has_suggestions
+\echo
+\echo 'Suggestions by kind (all time; last 7 days in brackets)'
+
+SELECT
+  kind AS "Kind",
+  count(*) || ' (' || count(*) FILTER (WHERE created_at >= now() - interval '7 days') || ')' AS "Offered",
+  count(*) FILTER (WHERE shown_at IS NOT NULL) AS "Seen",
+  count(*) FILTER (WHERE status = 'applied') AS "Applied",
+  count(*) FILTER (WHERE status = 'undone') AS "Undone",
+  count(*) FILTER (WHERE status = 'dismissed') AS "Not now",
+  count(*) FILTER (WHERE status = 'declined') AS "Never",
+  count(*) FILTER (WHERE status = 'expired') AS "Expired",
+  count(*) FILTER (WHERE status = 'pending') AS "Waiting",
+  CASE WHEN count(outcome) = 0 THEN NULL ELSE
+    sum((outcome->'before'->>'late')::int + (outcome->'before'->>'snoozes')::int + (outcome->'before'->>'skips')::int)
+      || ' → ' ||
+    sum((outcome->'after'->>'late')::int + (outcome->'after'->>'snoozes')::int + (outcome->'after'->>'skips')::int)
+      || ' (' || count(outcome) || ' measured)'
+  END AS "Helped"
+FROM suggestions
+GROUP BY kind
+ORDER BY count(*) DESC, kind;
+\endif
+
 -- New users with a verified email: one record each, saying how they've got started. Only
 -- shown when there are any. Private tasks are counted but not named: only their owner sees them.
 SELECT count(*) > 0 AS has_new_users

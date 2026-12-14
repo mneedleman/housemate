@@ -7,6 +7,7 @@ import EmptyState from '../ui/EmptyState'
 import HouseholdFilter from './HouseholdFilter'
 import { ALL_HOUSEHOLDS, useHouseholdSelection } from './useHouseholdSelection'
 import { SkeletonList } from '../ui/Skeleton'
+import SuggestionCard from '../suggestions/SuggestionCard'
 import Item from './Item'
 import { byDueDate, statusOf, type TimelineStatus } from './timelineUtils'
 
@@ -48,12 +49,13 @@ const Timeline = () => {
         title: showingAll ? "No tasks in any household" : `No tasks in ${selection.selected?.name ?? "this household"}`,
         description: "Tasks you add go into your current household.",
       }
-    return <div className="space-y-6">{filter}<EmptyState icon={<LoopIcon />} {...emptyState} /></div>
+    return <div className="space-y-6">{filter}<SuggestionCard /><EmptyState icon={<LoopIcon />} {...emptyState} /></div>
   }
 
   return (
     <div className="space-y-8">
       {filter}
+      <SuggestionCard />
       {SECTIONS.map(({ status, label }) => {
         const group = items.filter((item) => statusOf(item) === status)
         if (!group.length) return null

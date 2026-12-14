@@ -26,6 +26,9 @@ module Types
     field :deleted_at, GraphQL::Types::ISO8601DateTime, description: "When it went to the recovery bin; null unless it's there"
     field :rotation, [ Types::UserType ],
       description: "Who takes turns at it, in order; completing it passes it to the next. Null unless it rotates."
+    field :suggestion, Types::SuggestionType,
+      description: "A suggestion for you about this task, waiting for an answer: offered on the spot when it's been " \
+        "snoozed or skipped several times in a row. Only in those mutations' responses; null in queries."
 
     def rotation
       return unless (rotation = object.rotation)
@@ -39,6 +42,20 @@ module Types
 
     def assignee
       object.assignee_id && dataload_record(User, object.assignee_id)
+    end
+
+    # Only in a mutation's response: it costs a few queries per task, so in a list (the timeline)
+    # it would cost that for every task. A plain list's complexity isn't multiplied by its length,
+    # so max_complexity can't limit it; this does. The timeline shows suggestions through the
+    # suggestion query instead.
+    def suggestion
+      return unless context.query.mutation?
+
+      user = context[:current_user]
+      return unless user && Suggestions.shown? && user.suggestions_enabled?
+
+      found = user.suggestions.pending.find_by(timeline_item_id: object.id)
+      found if found&.applicable?
     end
 
     def added_by_me

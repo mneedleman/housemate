@@ -132,6 +132,13 @@ Push to `master`. The first deploy builds every image on the server, which takes
   `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails web_push:generate_keys`.
   Keep the keys: changing them stops push on every device until each turns it back on. On iPhones, push only works once
   Housemate is added to the Home Screen.
+- **Suggestions:** a weekly cron job (`generate-suggestions.sh`, Mondays at 06:00 UTC, logged to
+  `/opt/housemate/suggestions.log`) offers people changes for tasks and settings that don't seem to fit, such as
+  repeating a task less often. On a server set up before this existed, rerun `sudo bash setup-server.sh YOUR_DOMAIN`
+  to install it. `SUGGESTIONS` in `/opt/housemate/.env` decides whether anyone sees them: `shadow` (the default in
+  production) works them out and stores them without showing anyone, to check the rules against real households
+  first; `on` shows them; `off` stops them. `deploy/prod.sh report` shows what's been suggested and how it went.
+  Run it by hand with `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails suggestions:generate`.
 - **Failed deploy:** the workflow fails and GitHub emails you. If the new API container won't start,
   fix the problem and push again, or revert the bad commit and push.
 - **Email problems:** emails send in the background, so a failure shows up in the API logs rather than in the app:

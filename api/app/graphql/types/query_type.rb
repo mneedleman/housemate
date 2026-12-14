@@ -9,6 +9,7 @@ module Types
     include Queries::InvitationQueryType
     include Queries::NotificationQueryType
     include Queries::RecoveryBinQueryType
+    include Queries::SuggestionQueryType
 
     field :test_field, String, null: false, description: "An example field added by the generator"
 

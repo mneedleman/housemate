@@ -328,7 +328,7 @@ RSpec.describe TimelineItem, type: :model do
 
       expect { item.undo_skip!(skipped_until: Time.utc(2026, 1, 19), next_due_at: Time.utc(2026, 1, 12)) }
         .to raise_error(TimelineItem::ChangedSince)
-      expect(item.timeline_item_instances.count).to eq(1)
+      expect(item.timeline_item_instances.skips.count).to eq(1)
     end
   end
 

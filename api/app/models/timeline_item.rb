@@ -73,9 +73,12 @@ class TimelineItem < ApplicationRecord
   # Which reminders went out; deleted with it (by the database, so also on purge)
   has_many :task_reminders, dependent: nil
 
-  # Kept while it's in the recovery bin (a soft delete runs dependent: :destroy, so that's not
-  # used here); deleted only with the item itself, for good
+  # What happened each time it was due (TimelineItemInstance). Kept while it's in the recovery bin
+  # (a soft delete runs dependent: :destroy, so that's not used here); deleted only with the item
+  # itself, for good
   has_many :timeline_item_instances
+  # Suggestions about it; the database deletes them with it for good
+  has_many :suggestions, dependent: nil
   before_real_destroy { timeline_item_instances.delete_all(:delete_all) }
 
   # Optional: people who take turns at it (Rotation). Kept while it's in the recovery bin, like
@@ -196,14 +199,15 @@ class TimelineItem < ApplicationRecord
   before_save :schedule_next_due
 
   # Taking turns, it then passes to whoever's next. A one-off is then done: it has no next due
-  # date, and leaves the timeline.
-  def complete!(at: Time.current)
-    return update!(last_completed_at: at, next_due_at: nil) if one_off?
-
-    # Done ahead of time, the next chosen day comes after the one it was due on, not the one
-    # it was done on, so it isn't due again for the same day
-    from = repeat_days.any? && next_due_at && next_due_at > at ? next_due_at : at
+  # date, and leaves the timeline. `by` is who did it, for its history.
+  def complete!(at: Time.current, by: nil)
     transaction do
+      record_instance!(by:, completed_at: at)
+      next update!(last_completed_at: at, next_due_at: nil) if one_off?
+
+      # Done ahead of time, the next chosen day comes after the one it was due on, not the one
+      # it was done on, so it isn't due again for the same day
+      from = repeat_days.any? && next_due_at && next_due_at > at ? next_due_at : at
       update!(last_completed_at: at, next_due_at: next_due_after(from))
       rotation&.advance!
     end
@@ -220,6 +224,7 @@ class TimelineItem < ApplicationRecord
     end
 
     transaction do
+      instances_near(:completed_at, completed_at).last&.destroy!
       update!(last_completed_at:, next_due_at:)
       # Completing passed it on, so it goes back to whoever had it
       rotation&.step_back!
@@ -259,13 +264,17 @@ class TimelineItem < ApplicationRecord
 
   # Puts it off until `to` without marking it done: only the due date moves, so the next completion
   # still schedules from when it's actually done. Reminders follow the new date, since they're
-  # recorded per due date (TaskReminder). Never brings a task forward.
-  def snooze!(to:, now: Time.current)
+  # recorded per due date (TaskReminder). Never brings a task forward. `by` is who snoozed it,
+  # for its history.
+  def snooze!(to:, now: Time.current, by: nil)
     raise CannotSnooze, "It has no due date to put off" if next_due_at.nil?
     raise CannotSnooze, "Pick a date after it's due" if to <= [ now, next_due_at ].max
     raise CannotSnooze, "It can be put off a year at most" if to > now + MAX_SNOOZE
 
-    update!(next_due_at: to)
+    transaction do
+      record_instance!(by:, snoozed_at: now, snoozed_until: to)
+      update!(next_due_at: to)
+    end
   end
 
   # Takes back the snooze to snoozed_until, putting back the due date it had before. Refused once
@@ -276,7 +285,11 @@ class TimelineItem < ApplicationRecord
       raise ChangedSince, "Its due date has changed since"
     end
 
-    update!(next_due_at:)
+    transaction do
+      instances_near(:snoozed_until, snoozed_until).where(scheduled_for: (next_due_at - 1)..(next_due_at + 1))
+        .last&.destroy!
+      update!(next_due_at:)
+    end
   end
 
   class CannotSkip < StandardError; end
@@ -284,8 +297,8 @@ class TimelineItem < ApplicationRecord
   # Passes over the time it's due without doing it: it moves on to the due date after, and the
   # skipped one is recorded (timeline_item_instances). Like snoozing, it isn't marked done, so
   # last_completed_at stays, and taking turns, whoever has it keeps it. Overdue by more than
-  # one interval, it moves on until it's due in the future again.
-  def skip!(now: Time.current)
+  # one interval, it moves on until it's due in the future again. `by` is who skipped it.
+  def skip!(now: Time.current, by: nil)
     raise CannotSkip, "It has no due date to skip" if next_due_at.nil?
     raise CannotSkip, "A one-off can't be skipped: it isn't due again" if one_off?
     raise CannotSkip, "It doesn't repeat, so there's no next time to skip to" if interval.nil?
@@ -294,7 +307,7 @@ class TimelineItem < ApplicationRecord
     due = next_due_after(skipped)
     due = next_due_after(due) until due > now
     transaction do
-      timeline_item_instances.create!(scheduled_for: skipped, skipped_at: now)
+      record_instance!(by:, skipped_at: now)
       update!(next_due_at: due)
     end
   end
@@ -308,8 +321,7 @@ class TimelineItem < ApplicationRecord
     end
 
     transaction do
-      timeline_item_instances.where.not(skipped_at: nil)
-        .where(scheduled_for: (next_due_at - 1)..(next_due_at + 1))
+      timeline_item_instances.skips.where(scheduled_for: (next_due_at - 1)..(next_due_at + 1))
         .order(:skipped_at).last&.destroy!
       update!(next_due_at:)
     end
@@ -333,6 +345,18 @@ class TimelineItem < ApplicationRecord
   end
 
   private
+
+  # A row of its history (TimelineItemInstance) for what's being done to it now, at the due date
+  # and with the assignees it has before the change
+  def record_instance!(by:, **attributes)
+    timeline_item_instances.create!(user: by, scheduled_for: next_due_at, assignee_ids:, **attributes)
+  end
+
+  # Its history rows whose `column` is `time`. Timestamps reach the client to the second, hence
+  # the leeway, as in the undos.
+  def instances_near(column, time)
+    timeline_item_instances.where(column => (time - 1)..(time + 1)).order(:created_at)
+  end
 
   # While it rotates, it's always someone's turn: assigning it to someone in the rotation makes
   # it theirs (see follow_assignee_in_rotation), but it can't go to anyone else or to nobody
