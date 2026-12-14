@@ -41,7 +41,7 @@ class Pet < ApplicationRecord
     feeding: %w[food time amount notes],
     medications: %w[name dose schedule notes],
     routine: %w[task time],
-    contacts: %w[name role phone notes],
+    contacts: %w[name role phone address notes],
     supplies: %w[item where]
   }.freeze
   MAX_ENTRIES = 30

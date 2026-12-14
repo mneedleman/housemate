@@ -10,7 +10,7 @@ fragment Pet on Pet {
   feeding { food time amount notes }
   medications { name dose schedule notes }
   routine { task time }
-  contacts { name role phone notes }
+  contacts { name role phone address notes }
   supplies { item where }
   notes
 }

@@ -31,7 +31,11 @@ export const ageFrom = (birthday?: string | null) => {
 export const petSummary = ({ species, breed, birthday }: { species: Species, breed?: string | null, birthday?: string | null }) =>
   [breed || speciesInfo(species).label, ageFrom(birthday)].filter(Boolean).join(" · ")
 
-export const careSheetUrl = (shareToken: string) => `${window.location.origin}/care/${shareToken}`
+/** Directions to an address: opens the maps app on phones, Google Maps in a browser */
+export const mapsUrl = (address: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
+
+export const careSheetUrl =(shareToken: string) => `${window.location.origin}/care/${shareToken}`
 
 export type PetValues = CreatePetMutationVariables
 

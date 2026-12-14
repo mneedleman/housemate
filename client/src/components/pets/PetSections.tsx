@@ -6,7 +6,7 @@ import Button from "../ui/Button"
 import Card from "../ui/Card"
 import { CARE_LISTS, type CareListKey } from "./careLists"
 import PetAvatar from "./PetAvatar"
-import { ageFrom, petSummary, speciesInfo } from "./petUtils"
+import { ageFrom, mapsUrl, petSummary, speciesInfo } from "./petUtils"
 
 type SectionProps = {
   icon: ReactNode
@@ -64,6 +64,16 @@ const listBody = (pet: PetFragment, key: CareListKey) => {
           <div className="min-w-0 flex-1">
             {c.role && <p className="text-xs font-medium text-muted">{c.role}</p>}
             <p className="text-sm font-medium">{c.name}</p>
+            {c.address && (
+              <a
+                href={mapsUrl(c.address)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-0.5 block text-xs text-accent hover:underline"
+              >
+                {c.address}
+              </a>
+            )}
             {c.notes && <p className="mt-0.5 text-xs text-muted">{c.notes}</p>}
           </div>
           {c.phone && (

@@ -5,6 +5,7 @@ module Types
     with_options required: false do
       argument :role, String
       argument :phone, String
+      argument :address, String
       argument :notes, String
     end
   end

@@ -68,6 +68,7 @@ export const CARE_LISTS: Record<CareListKey, CareList> = {
     fields: [
       { name: "role", label: "Who they are", placeholder: "Vet" },
       { name: "name", label: "Name", placeholder: "Maple Street Animal Hospital", required: true },
+      { name: "address", label: "Address", placeholder: "412 Maple St, Springfield", wide: true },
       { name: "phone", label: "Phone", placeholder: "(555) 214-8890", type: "tel" },
       { name: "notes", label: "Notes", placeholder: "Open Mon–Sat, 8am–6pm" },
     ],

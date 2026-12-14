@@ -22,8 +22,8 @@ const entryLine = (pet: PetFragment, key: CareListKey, index: number): string =>
       return parts(time, task).join(": ")
     }
     case "contacts": {
-      const { role, name, phone, notes } = pet.contacts[index]
-      return parts(role, name).join(": ") + (phone ? `, ${phone}` : "") + (notes ? ` (${notes})` : "")
+      const { role, name, phone, address, notes } = pet.contacts[index]
+      return parts(parts(role, name).join(": "), phone, address).join(", ") + (notes ? ` (${notes})` : "")
     }
     case "supplies": {
       const { item, where } = pet.supplies[index]

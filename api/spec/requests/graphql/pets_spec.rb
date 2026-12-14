@@ -93,6 +93,18 @@ RSpec.describe "GraphQL pets", type: :request do
       )
     end
 
+    it "saves a contact's address" do
+      body = gql(<<~GQL, id: pet.id, contacts: [ { name: "Maple Street Animal Hospital", role: "Vet", address: " 412 Maple St ", phone: "" } ])
+        mutation($id: ID!, $contacts: [ContactEntryInput!]) {
+          editPet(id: $id, contacts: $contacts) { contacts { name role phone address notes } }
+        }
+      GQL
+
+      expect(body.dig("data", "editPet", "contacts")).to eq([
+        { "name" => "Maple Street Animal Hospital", "role" => "Vet", "phone" => nil, "address" => "412 Maple St", "notes" => nil }
+      ])
+    end
+
     it "clears a field passed as null" do
       expect(gql(edit, id: pet.id, breed: nil).dig("data", "editPet", "breed")).to be_nil
     end
