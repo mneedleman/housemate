@@ -44,3 +44,6 @@ client/yarn-error.log*
 # SSH keys
 id_ed25519*
 *.pem
+
+# Private notes and reports, not for the repo
+private/
