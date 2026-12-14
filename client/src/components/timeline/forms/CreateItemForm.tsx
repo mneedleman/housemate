@@ -8,6 +8,7 @@ import { useModal } from "src/components/modal/modalContext";
 import { fromDateInput, localTimeZone } from "src/utils/dateUtils";
 import { type AssignmentValues, assignmentDefaults, assignmentVariables } from "./assignment";
 import ItemFields from "./ItemFields";
+import TemplatePicker from "../templates/TemplatePicker";
 
 
 type FormValues = Omit<CreateTimelineItemMutationVariables, keyof AssignmentValues> & AssignmentValues
@@ -43,6 +44,7 @@ const CreateItemForm = () => {
   return (
     <FormProvider {...formMethods}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+        <TemplatePicker />
         <ItemFields householdId={currentUser?.householdId} />
         <FormActions submitLabel="Add task" submitting={isSubmitting} />
       </form>
