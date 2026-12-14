@@ -1,10 +1,11 @@
 import { useApolloClient, useMutation } from "@apollo/client/react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { CheckIcon, ChevronDownIcon, ClockIcon, GroupIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TargetIcon, TimerIcon, TrackNextIcon, TrashIcon, UpdateIcon } from '@radix-ui/react-icons'
 import { toast } from 'react-toastify'
 import { CompleteTimelineItemDocument, SkipTimelineItemDocument, type TimelineItemFragment, UndoCompleteTimelineItemDocument, UndoSkipTimelineItemDocument } from 'src/__generated__/types'
 import { cn } from 'src/utils/cn'
 import { relativeDay, shortDate, toDate } from 'src/utils/dateUtils'
+import useIsTruncated from '../../hooks/useIsTruncated'
 import useToggle from '../../hooks/useToggle'
 import { useAuth } from '../auth/authContext'
 import DropMenu, { type Option } from '../dropdown/DropMenu'
@@ -53,6 +54,11 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const frequency = frequencyLabel(item)
   const lastDone = toDate(lastCompletedAt)
   const hasDetails = !!body || !!lastDone
+  // A title too long for one line ends in "…"; opening the item shows all of it, wrapped. Open,
+  // it isn't cut off anymore, so it stays openable (to close it) while it's open.
+  const titleRef = useRef<HTMLSpanElement>(null)
+  const titleCutOff = useIsTruncated(titleRef, title)
+  const canOpen = hasDetails || titleCutOff || showDetails
 
   // With dynamic colors on, the bar keeps its status color but shifts shade as the item
   // moves through that status (see statusShade)
@@ -159,13 +165,24 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
           className="min-w-0 flex-1 text-left"
           onClick={toggleShowDetails}
           aria-expanded={showDetails}
-          disabled={!hasDetails}
+          disabled={!canOpen}
+          title={titleCutOff && !showDetails ? title : undefined}
         >
-          <span className="flex items-center gap-1.5">
-            <span className="truncate text-[15px] font-medium">{title}</span>
-            {hasDetails && (
+          <span className={cn("flex gap-1.5", showDetails ? "items-start" : "items-center")}>
+            {/* min-w-0 lets it shrink below its text's width, so the "…" shows instead of it overflowing */}
+            <span
+              ref={titleRef}
+              className={cn(
+                "min-w-0 text-[15px] font-medium",
+                // Open, it wraps, breaking even a long unbroken word rather than overflowing
+                showDetails ? "wrap-anywhere" : "truncate",
+              )}
+            >
+              {title}
+            </span>
+            {canOpen && (
               <ChevronDownIcon
-                className={cn("h-4 w-4 shrink-0 text-muted transition-transform", showDetails && "rotate-180")}
+                className={cn("h-4 w-4 shrink-0 text-muted transition-transform", showDetails && "mt-0.75 rotate-180")}
               />
             )}
           </span>
@@ -196,7 +213,8 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
         </div>
       </div>
 
-      {showDetails && (
+      {/* Opened only to see the whole title, there's nothing more to show below */}
+      {showDetails && hasDetails && (
         <div className="animate-fade-in space-y-2 border-t border-line px-5 py-3 text-sm">
           {body && <p className="whitespace-pre-line text-ink/90">{body}</p>}
           {lastDone && (
