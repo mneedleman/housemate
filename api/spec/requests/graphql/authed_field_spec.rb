@@ -5,7 +5,7 @@ RSpec.describe "authed_field", type: :request do
   # so a new field is signed-in only unless it's deliberately added here.
   let(:public_fields) do
     {
-      "Query" => %w[currentUser invitation testField],
+      "Query" => %w[careSheet currentUser invitation testField],
       "Mutation" => %w[signup login verifyEmail requestPasswordReset resetPassword testField]
     }
   end

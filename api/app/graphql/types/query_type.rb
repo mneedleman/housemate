@@ -5,6 +5,7 @@ module Types
     include Queries::UserQueryType
     include Queries::TimelineQueryType
     include Queries::LeftoverQueryType
+    include Queries::PetQueryType
     include Queries::HouseholdQueryType
     include Queries::InvitationQueryType
     include Queries::NotificationQueryType

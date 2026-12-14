@@ -9,7 +9,7 @@ import { useAuth } from "src/components/auth/authContext"
 const CABLE_URL = `${import.meta.env.VITE_API_URL ?? ""}/cable`
 
 // What the server can announce, as the names of the queries to refetch
-const LIVE_QUERIES = ["timelineItems", "leftovers", "households"] as const
+const LIVE_QUERIES = ["timelineItems", "leftovers", "households", "pets", "careTrip"] as const
 type LiveQuery = (typeof LIVE_QUERIES)[number]
 const isLiveQuery = (value: unknown): value is LiveQuery => LIVE_QUERIES.includes(value as LiveQuery)
 
@@ -17,11 +17,13 @@ const isLiveQuery = (value: unknown): value is LiveQuery => LIVE_QUERIES.include
 const ALSO_REFETCH: Partial<Record<LiveQuery, string[]>> = {
   timelineItems: ["recoveryBin"],
   leftovers: ["recoveryBin"],
+  // A pet's own page, and the trip, which lists pets by name
+  pets: ["pet", "careTrip"],
 }
 const queriesFor = (changed: LiveQuery) => [changed, ...(ALSO_REFETCH[changed] ?? [])]
 
 // Everything that depends on which households you're in
-const MEMBERSHIP_QUERIES = ["households", "currentUser", "timelineItems", "leftovers", "recoveryBin"]
+const MEMBERSHIP_QUERIES = ["households", "currentUser", "timelineItems", "leftovers", "recoveryBin", "pets", "careTrip"]
 
 type UserMessage = { removedFrom?: { id: string, name: string }, changed?: "notifications" }
 

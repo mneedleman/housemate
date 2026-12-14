@@ -10,9 +10,33 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_100100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "care_trip_pets", force: :cascade do |t|
+    t.bigint "care_trip_id", null: false
+    t.bigint "pet_id", null: false
+    t.index ["care_trip_id", "pet_id"], name: "index_care_trip_pets_on_care_trip_id_and_pet_id", unique: true
+    t.index ["pet_id"], name: "index_care_trip_pets_on_pet_id"
+  end
+
+  create_table "care_trips", force: :cascade do |t|
+    t.bigint "household_id", null: false
+    t.bigint "user_id"
+    t.string "sitter_name", null: false
+    t.string "sitter_phone"
+    t.date "starts_on", null: false
+    t.date "ends_on", null: false
+    t.text "message"
+    t.string "share_token", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["household_id", "ends_on"], name: "index_care_trips_on_household_id_and_ends_on"
+    t.index ["household_id"], name: "index_care_trips_on_household_id"
+    t.index ["share_token"], name: "index_care_trips_on_share_token", unique: true
+    t.index ["user_id"], name: "index_care_trips_on_user_id"
+  end
 
   create_table "households", force: :cascade do |t|
     t.string "name", null: false
@@ -76,6 +100,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_100100) do
     t.index ["household_id"], name: "index_notifications_on_household_id"
     t.index ["user_id", "created_at"], name: "index_notifications_on_user_id_and_created_at"
     t.index ["user_id"], name: "index_notifications_on_user_id"
+  end
+
+  create_table "pets", force: :cascade do |t|
+    t.bigint "household_id", null: false
+    t.bigint "user_id"
+    t.string "name", null: false
+    t.string "species", null: false
+    t.string "breed"
+    t.date "birthday"
+    t.string "weight"
+    t.string "allergies"
+    t.string "microchip"
+    t.jsonb "feeding", default: [], null: false
+    t.jsonb "medications", default: [], null: false
+    t.jsonb "routine", default: [], null: false
+    t.jsonb "contacts", default: [], null: false
+    t.jsonb "supplies", default: [], null: false
+    t.jsonb "notes", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["household_id"], name: "index_pets_on_household_id"
+    t.index ["user_id"], name: "index_pets_on_user_id"
   end
 
   create_table "push_subscriptions", force: :cascade do |t|
@@ -186,12 +232,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_100100) do
     t.boolean "notify_overdue_1_day", default: true, null: false
     t.boolean "notify_overdue_5_days", default: true, null: false
     t.boolean "time_zone_manual", default: false, null: false
+    t.datetime "reminders_prompt_dismissed_at"
     t.datetime "last_seen_at"
     t.boolean "suggestions_enabled", default: true, null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["household_id"], name: "index_users_on_household_id"
   end
 
+  add_foreign_key "care_trip_pets", "care_trips", on_delete: :cascade
+  add_foreign_key "care_trip_pets", "pets", on_delete: :cascade
+  add_foreign_key "care_trips", "households", on_delete: :cascade
+  add_foreign_key "care_trips", "users", on_delete: :nullify
   add_foreign_key "households", "users", column: "owner_id"
   add_foreign_key "invitations", "households"
   add_foreign_key "invitations", "users", column: "accepted_by_id"
@@ -201,6 +252,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_100100) do
   add_foreign_key "notifications", "households"
   add_foreign_key "notifications", "users"
   add_foreign_key "notifications", "users", column: "actor_id"
+  add_foreign_key "pets", "households", on_delete: :cascade
+  add_foreign_key "pets", "users", on_delete: :nullify
   add_foreign_key "push_subscriptions", "users", on_delete: :cascade
   add_foreign_key "rotations", "timeline_items", on_delete: :cascade
   add_foreign_key "suggestions", "households", on_delete: :cascade

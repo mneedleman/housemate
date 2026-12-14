@@ -28,6 +28,9 @@ class Household < ApplicationRecord
   # at a household that no longer exists
   has_many :timeline_items
   has_many :leftovers
+  # The database deletes these with it (on_delete: :cascade)
+  has_many :pets
+  has_many :care_trips
   before_destroy :destroy_items_for_good
   has_many :invitations, dependent: :destroy
   # Kept after it's deleted; they carry its name

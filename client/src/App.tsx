@@ -11,6 +11,9 @@ import DashboardPage from './components/dashboard/DashboardPage';
 import HouseholdsPage from './components/households/HouseholdsPage';
 import InvitePage from './components/invitations/InvitePage';
 import LeftoversPage from './components/leftovers/LeftoversPage';
+import CareSheetPage from './components/pets/CareSheetPage';
+import PetDetailPage from './components/pets/PetDetailPage';
+import PetsPage from './components/pets/PetsPage';
 import RecoveryBinPage from './components/recoveryBin/RecoveryBinPage';
 import TestApi from './components/TestApi';
 import TimelinePage from './components/timeline/TimelinePage';
@@ -34,8 +37,12 @@ const App = () => {
         <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
         {/* Emailed invitation links; works signed in or out */}
         <Route path="/invite/:token" element={<InvitePage />} />
+        {/* Care sheet links sent to pet sitters; work signed in or out */}
+        <Route path="/care/:token" element={<CareSheetPage />} />
         <Route path={'/testApi'} element={<AuthedRoute><TestApi /></AuthedRoute>} />
         <Route path={'/leftovers'} element={<AuthedRoute><LeftoversPage /></AuthedRoute>} />
+        <Route path={'/pets'} element={<AuthedRoute><PetsPage /></AuthedRoute>} />
+        <Route path={'/pets/:id'} element={<AuthedRoute><PetDetailPage /></AuthedRoute>} />
         <Route path={'/households'} element={<AuthedRoute><HouseholdsPage /></AuthedRoute>} />
         <Route path={'/recovery-bin'} element={<AuthedRoute><RecoveryBinPage /></AuthedRoute>} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

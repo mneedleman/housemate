@@ -1,0 +1,38 @@
+# import Pet from "../fragments/pet.gql"
+
+# Only the variables given change; a list given replaces that whole list
+mutation editPet(
+  $id: ID!,
+  $name: String,
+  $species: Species,
+  $breed: String,
+  $birthday: ISO8601Date,
+  $weight: String,
+  $allergies: String,
+  $microchip: String,
+  $feeding: [FeedingEntryInput!],
+  $medications: [MedicationEntryInput!],
+  $routine: [RoutineEntryInput!],
+  $contacts: [ContactEntryInput!],
+  $supplies: [SupplyEntryInput!],
+  $notes: [String!]
+) {
+  editPet(
+    id: $id,
+    name: $name,
+    species: $species,
+    breed: $breed,
+    birthday: $birthday,
+    weight: $weight,
+    allergies: $allergies,
+    microchip: $microchip,
+    feeding: $feeding,
+    medications: $medications,
+    routine: $routine,
+    contacts: $contacts,
+    supplies: $supplies,
+    notes: $notes
+  ) {
+    ...Pet
+  }
+}

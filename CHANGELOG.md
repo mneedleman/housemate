@@ -3,6 +3,19 @@
 Features added to Housemate, newest first, by the date they were committed. Dependency updates and
 internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
+## 2026-12-14
+
+- **Pets.** A new Pets page (in the menu) keeps each pet's care info in one place for the whole
+  household: feeding, medications, daily routine, vet and emergency contacts, where things are, and
+  notes a sitter should know, along with breed, birthday, weight, allergies and microchip number.
+  Anyone in the household can add or edit pets, a section at a time.
+- **Going away.** Plan a trip with who's looking after which pets, and copy a care sheet link to
+  send them: a read-only page with everything about those pets, no account needed. The link stops
+  working the day after the trip ends, or as soon as it's ended or canceled.
+- **Share care info as text**, for a sitter who isn't on Housemate: "Share care info" on a pet's page,
+  or on the Pets page for every pet (just the trip's pets, with its dates and note, when one is
+  planned). Phones open the share sheet to send it by text or email; elsewhere it's copied.
+
 ## 2026-12-13
 
 - **Suggestions.** When a task isn't working out, Housemate suggests a change you can make in one

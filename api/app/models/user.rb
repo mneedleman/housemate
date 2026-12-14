@@ -3,24 +3,25 @@ require "bcrypt"
 #
 # Table name: users
 #
-#  id                    :bigint           not null, primary key
-#  auth_version          :integer          default(0), not null
-#  dynamic_item_colors   :boolean          default(FALSE), not null
-#  email                 :string           not null
-#  email_verified_at     :datetime
-#  last_seen_at          :datetime
-#  name                  :string
-#  notification_hour     :integer          default(9), not null
-#  notify_overdue_1_day  :boolean          default(TRUE), not null
-#  notify_overdue_5_days :boolean          default(TRUE), not null
-#  password_digest       :string           not null
-#  suggestions_enabled   :boolean          default(TRUE), not null
-#  time_zone             :string
-#  time_zone_manual      :boolean          default(FALSE), not null
-#  tokens                :json
-#  created_at            :datetime         not null
-#  updated_at            :datetime         not null
-#  household_id          :bigint
+#  id                            :bigint           not null, primary key
+#  auth_version                  :integer          default(0), not null
+#  dynamic_item_colors           :boolean          default(FALSE), not null
+#  email                         :string           not null
+#  email_verified_at             :datetime
+#  last_seen_at                  :datetime
+#  name                          :string
+#  notification_hour             :integer          default(9), not null
+#  notify_overdue_1_day          :boolean          default(TRUE), not null
+#  notify_overdue_5_days         :boolean          default(TRUE), not null
+#  password_digest               :string           not null
+#  reminders_prompt_dismissed_at :datetime
+#  suggestions_enabled           :boolean          default(TRUE), not null
+#  time_zone                     :string
+#  time_zone_manual              :boolean          default(FALSE), not null
+#  tokens                        :json
+#  created_at                    :datetime         not null
+#  updated_at                    :datetime         not null
+#  household_id                  :bigint
 #
 # Indexes
 #
@@ -153,6 +154,15 @@ class User < ApplicationRecord
 
   def household_leftovers
     Leftover.where(household_id: households.select(:id))
+  end
+
+  # Pets and care trips are shared the same way
+  def household_pets
+    Pet.where(household_id: households.select(:id))
+  end
+
+  def household_care_trips
+    CareTrip.where(household_id: households.select(:id))
   end
 
   # Deletes the account. Households they own with other members go to the member chosen in

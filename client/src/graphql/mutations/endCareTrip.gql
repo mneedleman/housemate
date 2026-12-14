@@ -1,0 +1,3 @@
+mutation endCareTrip($id: ID!) {
+  endCareTrip(id: $id)
+}
