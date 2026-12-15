@@ -149,8 +149,8 @@ Push to `master`. The first deploy builds every image on the server, which takes
 - **Suggestions:** a weekly cron job (`generate-suggestions.sh`, Mondays at 06:00 UTC, logged to
   `/opt/housemate/suggestions.log`) offers people changes for tasks and settings that don't seem to fit, such as
   repeating a task less often. On a server set up before this existed, rerun `sudo bash setup-server.sh YOUR_DOMAIN`
-  to install it. `SUGGESTIONS` in `/opt/housemate/.env` decides whether anyone sees them: `shadow` (the default in
-  production) works them out and stores them without showing anyone, to check the rules against real households
+  to install it. `SUGGESTIONS` in `/opt/housemate/.env` decides whether anyone sees them (production runs `on`):
+  `shadow` (the default when it isn't set) works them out and stores them without showing anyone, to check the rules against real households
   first; `on` shows them; `off` stops them. About 1 in 10 is held back at random and never shown, as a comparison
   group. `deploy/prod.sh report` shows what's been suggested and how it went, and once some held-back ones made
   while `on` have been measured (4 weeks on), how the people offered one did against those held back.
