@@ -125,7 +125,7 @@ const PushToggle = () => {
   let status: string | null = null
   if (!pushSupported() || needsHomeScreenInstall()) {
     status = needsHomeScreenInstall()
-      ? "To get push notifications on an iPhone or iPad, add Housemate to your Home Screen (Share → Add to Home Screen) and open it from there."
+      ? "To get push notifications on an iPhone or iPad, add No Butler to your Home Screen (Share → Add to Home Screen) and open it from there."
       : "This browser doesn't support push notifications."
   } else if (!loading && !publicKey) {
     status = "Push notifications aren't set up on this server."
@@ -135,7 +135,7 @@ const PushToggle = () => {
     <div>
       <p className={labelClass}>Push notifications</p>
       <span className={descriptionClass}>
-        Notifications also show on this device's lock screen, even when Housemate is closed.
+        Notifications also show on this device's lock screen, even when No Butler is closed.
       </span>
       {status ? (
         <p className="text-sm text-muted">{status}</p>

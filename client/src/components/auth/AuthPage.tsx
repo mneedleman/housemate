@@ -53,7 +53,7 @@ const AuthPage = ({ to }: Props) => {
 
       {/* A plain link, not a router <Link>: "/" is the separate landing page, not an app route */}
       <p className="mt-8 text-center text-sm text-muted">
-        New to Housemate? <a href="/" className="font-medium text-accent hover:underline">See what it does</a>
+        New to No Butler? <a href="/" className="font-medium text-accent hover:underline">See what it does</a>
       </p>
     </AuthLayout>
   )

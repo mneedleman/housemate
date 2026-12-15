@@ -42,7 +42,7 @@ const TimeZonePicker = ({ value, manual, deviceZone, onChoose }: Props) => {
         <div className="min-w-0">
           <p className="truncate text-sm">{current.label}</p>
           <p className="text-xs text-muted">
-            {manual ? "Chosen by you" : "Automatic, from the device you last opened Housemate on"}
+            {manual ? "Chosen by you" : "Automatic, from the device you last opened No Butler on"}
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => setOpen(!open)} aria-expanded={open}>

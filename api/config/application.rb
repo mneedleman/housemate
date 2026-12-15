@@ -50,7 +50,7 @@ module Api
     # Where links in emails point (the client app; same origin as the API in production)
     config.x.app_url = ENV.fetch("APP_URL", "http://localhost:8080")
     # Sender for outgoing email. In production this must be an SES-verified address/domain.
-    config.x.mail_from = ENV.fetch("MAIL_FROM", "Housemate <housemate@localhost>")
+    config.x.mail_from = ENV.fetch("MAIL_FROM", "No Butler <no-reply@localhost>")
 
     # Live updates connect to /cable from the client app's origin only
     config.action_cable.mount_path = "/cable"

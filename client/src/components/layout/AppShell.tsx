@@ -168,7 +168,7 @@ const AppShell = ({ children }: PropsWithChildren) => {
               </span>
               <div className="min-w-0 flex-1">
                 <h1 className="truncate text-xl font-semibold tracking-tight md:text-2xl">
-                  {item?.label ?? "Housemate"}
+                  {item?.label ?? "No Butler"}
                 </h1>
                 {item && (
                   <p className="hidden truncate text-sm text-muted sm:block">{item.description}</p>

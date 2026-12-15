@@ -30,7 +30,7 @@ const ForgotPasswordPage = () => {
       {sentTo ? (
         <div className="flex flex-col gap-4">
           <p className="text-[15px]">
-            If <span className="font-medium">{sentTo}</span> has a Housemate account, a reset link is on its way.
+            If <span className="font-medium">{sentTo}</span> has a No Butler account, a reset link is on its way.
           </p>
           <p className="text-sm text-muted">The link expires in 30 minutes. Not there? Check your spam folder.</p>
         </div>

@@ -21,7 +21,7 @@ const AuthLayout = ({ title, subtitle, children }: PropsWithChildren<Props>) => 
         <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10" aria-hidden />
         <div className="absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-white/5" aria-hidden />
         <div className="relative">
-          <span className="text-lg font-semibold tracking-tight">Housemate</span>
+          <span className="text-lg font-semibold tracking-tight">No Butler</span>
         </div>
         <div className="relative max-w-md">
           <h2 className="text-4xl font-semibold leading-tight tracking-tight">

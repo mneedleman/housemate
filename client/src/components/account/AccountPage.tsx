@@ -7,7 +7,7 @@ import Avatar from "../ui/Avatar"
 import Card from "../ui/Card"
 import useAccountActions from "./useAccountActions"
 
-const SUPPORT_EMAIL = "support@housemate.info"
+const SUPPORT_EMAIL = "support@nobutler.com"
 
 const rowClass =
   "flex min-h-13 w-full items-center gap-3 px-4 py-3 text-left text-[15px] transition-colors hover:bg-raised " +

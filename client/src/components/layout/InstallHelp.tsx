@@ -16,19 +16,19 @@ const STEPS: Record<Exclude<Platform, "other">, { title: string, steps: ReactNod
   ios: {
     title: "iPhone and iPad",
     steps: [
-      <>Open Housemate in <strong>Safari</strong>.</>,
+      <>Open No Butler in <strong>Safari</strong>.</>,
       <>Tap the <strong>Share</strong> button <Share2Icon className="inline h-4 w-4 align-text-bottom" aria-label="Share" /> in the toolbar.</>,
       <>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</>,
-      <>Open Housemate from its new icon on your Home Screen.</>,
+      <>Open No Butler from its new icon on your Home Screen.</>,
     ],
   },
   android: {
     title: "Android",
     steps: [
-      <>Open Housemate in <strong>Chrome</strong>.</>,
+      <>Open No Butler in <strong>Chrome</strong>.</>,
       <>Tap the menu <DotsVerticalIcon className="inline h-4 w-4 align-text-bottom" aria-label="menu" /> in the top corner.</>,
       <>Tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>), then <strong>Install</strong>.</>,
-      <>Open Housemate from its new icon on your Home Screen.</>,
+      <>Open No Butler from its new icon on your Home Screen.</>,
     ],
   },
 }
@@ -52,12 +52,12 @@ const InstallHelpContent = ({ onDone }: { onDone: () => void }) => {
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm text-muted">
-        Housemate opens full screen like any other app. On iPhone and iPad, it's also the only way to get push
+        No Butler opens full screen like any other app. On iPhone and iPad, it's also the only way to get push
         notifications.
       </p>
       {install && (
         <Button block onClick={() => install().then((installed) => installed && onDone())}>
-          Install Housemate
+          Install No Butler
         </Button>
       )}
       {order.map((key) => <Steps key={key} {...STEPS[key]} />)}
@@ -89,7 +89,7 @@ const InstallHelpContent = ({ onDone }: { onDone: () => void }) => {
 
 /** The steps, in a sheet; also opened from the account menu once the header button is hidden */
 export const InstallHelpSheet = ({ open, onClose }: { open: boolean, onClose: () => void }) => (
-  <Modal open={open} onClose={onClose} title="Add Housemate to your Home Screen">
+  <Modal open={open} onClose={onClose} title="Add No Butler to your Home Screen">
     <InstallHelpContent onDone={onClose} />
   </Modal>
 )

@@ -83,7 +83,7 @@ const RemindersPrompt = ({ taskCount }: { taskCount: number }) => {
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold tracking-tight">Get a heads-up for what's due?</h2>
           <p className="mt-0.5 text-sm text-muted">
-            Get a notification on this device when a task needs doing, even when Housemate is closed.
+            Get a notification on this device when a task needs doing, even when No Butler is closed.
           </p>
         </div>
         <Button className="self-start sm:self-auto" onClick={turnOn} loading={busy}>Turn on reminders</Button>
