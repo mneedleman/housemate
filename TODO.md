@@ -27,8 +27,8 @@ Features that have been planned but not built yet. Remove an entry once it ships
   fairly.
 - **The remaining suggestion patterns.** Suggestions are on in production; watch
   `deploy/prod.sh report` and adjust thresholds in `Suggestions` and the rules if a kind fires too
-  often or never. Patterns from the spike that need other features first: holiday pause, snooze
-  reasons, flexible due dates, effort weighting and a heads-up the day before. Templates now exist
+  often or never. Holiday pause is built, so "Pause it while you're away" and "Next time, pause
+  while you're away" can be now. Patterns that still need other features first: snooze reasons, flexible due dates, effort weighting and a heads-up the day before. Templates now exist
   (`TaskTemplates`), so "only 1 or 2 tasks after the first week → add common ones" could be built.
 - **Offline editing.** The installed app opens offline, but nothing can be changed without a
   connection. Keep the Apollo cache between sessions and queue changes made offline (complete,
@@ -47,12 +47,10 @@ Ideas that haven't been planned yet. Move an entry up to Outstanding features on
 - **Effort weighting, points and gamification.** Weight tasks by effort so a bathroom clean counts
   for more than watering a plant, with points or other rewards for doing them.
 - **Calendar sync.** Show tasks' due dates in people's calendars, e.g. an iCal feed or Google Calendar.
-- **Holiday pause.** Pause tasks (for the household or one person) while away, so they don't pile
-  up as overdue. See project-spikes.md, "Holiday pause".
 - **Pausing a single task.** Pause one repeating task until a date, or until it's resumed, for
   seasonal jobs such as watering the garden or clearing gutters. While paused it isn't due, sends no
   reminders, and isn't counted as skipped in stats or suggestions; resuming schedules it from that
-  day. Could share its data and rules with holiday pause.
+  day. Could share its data and rules with holiday pause (`Pause`, `PausedDueDate`).
 - **Housesitting.** Like the pet sitter's care sheet from "Going away", for someone looking after
   the house: plants, mail, bins, alarms, where things are. Pick the tasks they'll cover while
   you're away, and share a read-only link that shows those tasks and what's due during the trip.

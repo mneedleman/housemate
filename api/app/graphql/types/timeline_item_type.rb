@@ -22,6 +22,8 @@ module Types
       description: "Only the person who added it can see it"
     field :added_by_me, Boolean, null: false, description: "Whether you added it; only you can change who sees it"
     field :deleted_at, GraphQL::Types::ISO8601DateTime, description: "When it went to the recovery bin; null unless it's there"
+    field :paused_until, GraphQL::Types::ISO8601Date,
+      description: "While a pause covers it today: the pause's last day. It isn't due, and sends no reminders, until after."
     field :rotation, [ Types::UserType ],
       description: "Who takes turns at it, in order; completing it passes it to the next. Null unless it rotates."
     field :suggestion, Types::SuggestionType,
@@ -59,5 +61,7 @@ module Types
     def added_by_me
       object.user_id.present? && object.user_id == context[:current_user]&.id
     end
+
+    def paused_until = object.pause_today&.ends_on
   end
 end

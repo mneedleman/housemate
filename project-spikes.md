@@ -827,7 +827,11 @@ to beat the fixed text on acceptance, and keep the decisions in the rules.
 
 ## Holiday pause
 
-*Written 2026-12-14.*
+*Written 2026-12-14. Built 2026-12-15; see CHANGELOG. Decided: ended early, tasks carry on from
+that day; one person's pause leaves shared tasks active for the others; leftovers keep their expiry
+reminders. Built differently: moved due dates are recorded in `paused_due_dates` rather than as
+timeline_item_instances, so a task's history and the suggestion stats don't see them at all; and
+a person's pause covers them in every household they're in.*
 
 Say you're away for a set of dates, and while you're gone your tasks don't go overdue, don't send
 reminders, and aren't waiting for you as a pile when you get back. It's the answer to "everything

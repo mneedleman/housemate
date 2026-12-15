@@ -1,5 +1,5 @@
 import { useMutation } from "@apollo/client/react"
-import { BellIcon, CheckIcon, ChevronDownIcon, Cross2Icon, ExitIcon, TrashIcon } from "@radix-ui/react-icons"
+import { BellIcon, CheckIcon, PauseIcon, ChevronDownIcon, Cross2Icon, ExitIcon, TrashIcon } from "@radix-ui/react-icons"
 import { useState } from "react"
 import { toast } from "react-toastify"
 import { SetHouseholdDocument, SetHouseholdRemindersMutedDocument } from "src/__generated__/types"
@@ -15,6 +15,7 @@ import DeleteHouseholdForm from "./DeleteHouseholdForm"
 import HouseholdInvites, { type PendingInvitation } from "./HouseholdInvites"
 import LeaveHouseholdForm from "./LeaveHouseholdForm"
 import RemoveMemberForm from "./RemoveMemberForm"
+import PauseForm from "../pauses/PauseForm"
 
 type Member = { id: string, name?: string | null, email: string }
 
@@ -37,6 +38,7 @@ const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitation
   const [showMembers, toggleShowMembers] = useToggle()
   const [deleteOpen, toggleDelete, setDeleteOpen] = useToggle()
   const [leaveOpen, toggleLeave, setLeaveOpen] = useToggle()
+  const [pauseOpen, togglePause, setPauseOpen] = useToggle()
   const [removing, setRemoving] = useState<Member | null>(null)
   const { currentUser } = useAuth()
   const isCurrent = id === currentUser?.householdId
@@ -131,6 +133,14 @@ const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitation
               {remindersMuted ? "Unmute" : "Mute"}
             </Button>
           </div>
+          <div className="flex items-center gap-3 border-t border-line px-4 py-3">
+            <PauseIcon className="h-4 w-4 shrink-0 text-muted" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">Going away?</p>
+              <p className="text-xs text-muted">Pause tasks while you're away, so nothing piles up as overdue</p>
+            </div>
+            <Button variant="secondary" size="sm" onClick={togglePause}>Pause</Button>
+          </div>
           <div className="flex flex-col gap-2 border-t border-line p-4 sm:flex-row">
             {!isCurrent && (
               <Button variant="secondary" size="sm" block loading={loading} onClick={switchHere}>
@@ -160,6 +170,9 @@ const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitation
       </Modal>
       <Modal open={!!removing} onClose={() => setRemoving(null)} title={`Remove ${removing?.name || removing?.email}?`}>
         {removing && <RemoveMemberForm householdId={id} householdName={name} member={removing} />}
+      </Modal>
+      <Modal open={pauseOpen} onClose={() => setPauseOpen(false)} title="Going away" description="Tasks due while you're away move to when you're back.">
+        {pauseOpen && <PauseForm householdId={id} who="household" />}
       </Modal>
       <Modal open={leaveOpen} onClose={() => setLeaveOpen(false)} title={`Leave ${name}?`}>
         <LeaveHouseholdForm

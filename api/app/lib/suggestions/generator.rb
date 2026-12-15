@@ -72,6 +72,8 @@ module Suggestions
     # while they were away, the unique index makes offer! return nil.
     def welcome_back!(user, last_seen_at:, now: Time.current)
       return unless Suggestions.for?(user, now:)
+      # They paused while they were away, so there's nothing to catch up on
+      return if Pause.covered_absence?(user, from: last_seen_at, to: now)
 
       context = Context.new(user, now:, last_seen_at:)
       candidate = LoadRules::CatchUp.call(context).find { |found| !context.suppressed?(found) }

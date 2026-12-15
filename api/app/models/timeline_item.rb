@@ -169,6 +169,11 @@ class TimelineItem < ApplicationRecord
   # reschedules it from the last completion. Editing the last-done date on its own leaves it
   # alone. With a due time, every due date falls at that time.
   before_save :schedule_next_due
+  # Then, a due date that falls in a pause covering it moves past it (Pause)
+  before_save :keep_clear_of_pauses
+  after_save :record_pause_moves
+  # The due dates pauses moved; the database deletes them with it for good
+  has_many :paused_due_dates, dependent: nil
 
   # Taking turns, it then passes to whoever's next. A one-off is then done: it has no next due
   # date, and leaves the timeline. `by` is who did it, for its history.
@@ -245,7 +250,10 @@ class TimelineItem < ApplicationRecord
 
     transaction do
       record_instance!(by:, snoozed_at: now, snoozed_until: to)
+      self.keeping_due_date = true
       update!(next_due_at: to)
+    ensure
+      self.keeping_due_date = false
     end
   end
 
@@ -312,7 +320,70 @@ class TimelineItem < ApplicationRecord
 
   def interval = schedule&.interval
 
+  # Whose own pause would cover it: the owner of a private task, or the one person it's assigned
+  # to if it doesn't rotate. Nil when only a household pause would.
+  def paused_with_person_id
+    if private?
+      user_id
+    elsif assignee_ids.size == 1 && !rotation&.persisted?
+      assignee_ids.first
+    end
+  end
+
+  # The pause it's in today, in its own time zone, if any
+  def pause_today
+    today = Time.current.in_time_zone(zone).to_date
+    Pause.covering(self).on(today).order(ends_on: :desc).first
+  end
+
+  # Moves its due date past any pause it falls in, now (when a pause is planned or changed)
+  def keep_clear_of_pauses!
+    @check_pauses = true
+    save!
+  ensure
+    @check_pauses = false
+  end
+
+  # Snoozing to a date leaves it there, even in a pause: it was chosen
+  attr_accessor :keeping_due_date
+
   private
+
+  def keep_clear_of_pauses
+    @pause_moves = []
+    return if next_due_at.nil? || deleted_at || keeping_due_date
+    return unless @check_pauses || new_record? || will_save_change_to_next_due_at? ||
+      will_save_change_to_assignee_ids? || will_save_change_to_private?
+
+    pauses = Pause.covering(self).where(ends_on: (next_due_at.in_time_zone(zone).to_date - 1)..).to_a
+    return if pauses.empty?
+
+    due = next_due_at
+    # Pauses can follow one another, so it may take a few moves
+    10.times do
+      pause = pauses.find { |candidate| candidate.on?(due.in_time_zone(zone).to_date) } or break
+      moved_to = due_past(pause, due)
+      @pause_moves << [ pause, due, moved_to ]
+      due = moved_to
+    end
+    self.next_due_at = due
+  end
+
+  # The first due date on or after the day the pause ends; a one-off is due that day
+  def due_past(pause, due)
+    back = at_due_time(pause.resumes_on)
+    return back if one_off? || interval.nil?
+
+    due = next_due_after(due) while due < back
+    due
+  end
+
+  def record_pause_moves
+    @pause_moves&.each do |pause, due_at, moved_to|
+      paused_due_dates.create!(pause:, due_at:, moved_to:, created_at: Time.current)
+    end
+    @pause_moves = []
+  end
 
   # A row of its history (TimelineItemInstance) for what's being done to it now, at the due date
   # and with the assignees it has before the change

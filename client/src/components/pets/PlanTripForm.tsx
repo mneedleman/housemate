@@ -1,9 +1,11 @@
+import { CombinedGraphQLErrors } from "@apollo/client"
 import { useMutation } from "@apollo/client/react"
 import { type FieldError, FormProvider, type SubmitHandler, useForm } from "react-hook-form"
 import { toast } from "react-toastify"
 import {
   type CareTripFragment,
   CreateCareTripDocument,
+  CreatePauseDocument,
   EditCareTripDocument,
   type PetFragment,
 } from "src/__generated__/types"
@@ -14,6 +16,7 @@ import FormInput from "../forms/FormInput"
 import Label from "../forms/Label"
 import TextAreaInput from "../forms/TextAreaInput"
 import { useModal } from "../modal/modalContext"
+import { useAuth } from "../auth/authContext"
 import PetAvatar from "./PetAvatar"
 
 type Values = {
@@ -23,6 +26,8 @@ type Values = {
   endsOn: string
   message: string
   petIds: string[]
+  /** Planning one: pause the household's tasks for the same dates */
+  pauseTasks: boolean
 }
 
 type Props = {
@@ -35,6 +40,7 @@ type Props = {
 const PlanTripForm = ({ pets, trip }: Props) => {
   const [createTrip] = useMutation(CreateCareTripDocument)
   const [editTrip] = useMutation(EditCareTripDocument)
+  const [createPause] = useMutation(CreatePauseDocument, { refetchQueries: ["pauses", "timelineItems"] })
   const formMethods = useForm<Values>({
     defaultValues: {
       sitterName: trip?.sitterName ?? "",
@@ -44,20 +50,28 @@ const PlanTripForm = ({ pets, trip }: Props) => {
       message: trip?.message ?? "",
       // Usually it's all of them
       petIds: trip ? trip.pets.map((p) => p.id) : pets.map((p) => p.id),
+      pauseTasks: false,
     },
   })
   const { register, handleSubmit, formState: { errors, isSubmitting } } = formMethods
   const { close } = useModal()
+  const { currentUser } = useAuth()
 
-  const onSubmit: SubmitHandler<Values> = (values) => {
+  const onSubmit: SubmitHandler<Values> = ({ pauseTasks, ...values }) => {
     const variables = { ...values, sitterPhone: values.sitterPhone || null, message: values.message || null }
     const saved = trip
       ? editTrip({ variables: { id: trip.id, ...variables } })
       : createTrip({ variables, refetchQueries: ["careTrip"] })
 
     return saved
-      .then(() => {
+      .then(async () => {
         toast.success(trip ? "Trip updated" : `Trip planned. Copy the care sheet link for ${values.sitterName}`)
+        // Trips are planned in the current household, so the pause is for that one
+        if (!trip && pauseTasks) {
+          await createPause({ variables: { startsOn: values.startsOn, endsOn: values.endsOn, householdId: currentUser?.householdId } })
+            .then(() => toast.success("Tasks paused for those dates too"))
+            .catch((error) => toast.error(CombinedGraphQLErrors.is(error) ? `Couldn't pause tasks: ${error.message}` : "Couldn't pause tasks"))
+        }
         close()
       })
       .catch(() => toast.error(trip ? "Couldn't update the trip" : "Couldn't plan that trip"))
@@ -113,6 +127,15 @@ const PlanTripForm = ({ pets, trip }: Props) => {
           placeholder="Thanks so much! Help yourself to anything in the fridge."
           fieldName="message"
         />
+        {!trip && (
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" {...register("pauseTasks")} className="mt-0.5 h-4 w-4 accent-accent" />
+            <span>
+              <span className="font-medium">Pause the household's tasks for these dates too</span>
+              <span className="block text-muted">Tasks due while you're away move to when you're back, with no reminders.</span>
+            </span>
+          </label>
+        )}
         <FormActions submitLabel={trip ? "Save" : "Plan trip"} submitting={isSubmitting} />
       </form>
     </FormProvider>

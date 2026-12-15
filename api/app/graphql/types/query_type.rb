@@ -13,6 +13,7 @@ module Types
     include Queries::SuggestionQueryType
     include Queries::TaskTemplateQueryType
     include Queries::ScheduleQueryType
+    include Queries::PauseQueryType
 
     field :test_field, String, null: false, description: "An example field added by the generator"
 

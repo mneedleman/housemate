@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -100,6 +100,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_100000) do
     t.index ["household_id"], name: "index_notifications_on_household_id"
     t.index ["user_id", "created_at"], name: "index_notifications_on_user_id_and_created_at"
     t.index ["user_id"], name: "index_notifications_on_user_id"
+  end
+
+  create_table "paused_due_dates", force: :cascade do |t|
+    t.bigint "timeline_item_id", null: false
+    t.bigint "pause_id", null: false
+    t.datetime "due_at", null: false
+    t.datetime "moved_to", null: false
+    t.datetime "created_at", null: false
+    t.index ["pause_id"], name: "index_paused_due_dates_on_pause_id"
+    t.index ["timeline_item_id"], name: "index_paused_due_dates_on_timeline_item_id"
+  end
+
+  create_table "pauses", force: :cascade do |t|
+    t.bigint "household_id"
+    t.bigint "user_id"
+    t.bigint "created_by_id"
+    t.date "starts_on", null: false
+    t.date "ends_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_pauses_on_created_by_id"
+    t.index ["ends_on"], name: "index_pauses_on_ends_on"
+    t.index ["household_id"], name: "index_pauses_on_household_id"
+    t.index ["user_id"], name: "index_pauses_on_user_id"
+    t.check_constraint "num_nonnulls(household_id, user_id) = 1", name: "pauses_household_or_user"
   end
 
   create_table "pets", force: :cascade do |t|
@@ -253,6 +278,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_100000) do
   add_foreign_key "notifications", "households"
   add_foreign_key "notifications", "users"
   add_foreign_key "notifications", "users", column: "actor_id"
+  add_foreign_key "paused_due_dates", "pauses", on_delete: :cascade
+  add_foreign_key "paused_due_dates", "timeline_items", on_delete: :cascade
+  add_foreign_key "pauses", "households", on_delete: :cascade
+  add_foreign_key "pauses", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "pauses", "users", on_delete: :cascade
   add_foreign_key "pets", "households", on_delete: :cascade
   add_foreign_key "pets", "users", on_delete: :nullify
   add_foreign_key "push_subscriptions", "users", on_delete: :cascade

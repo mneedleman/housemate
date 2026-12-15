@@ -39,10 +39,24 @@ class Rotation < ApplicationRecord
   # Whose turn it is next, without passing it on
   def next_user_id = user_ids[(current_index + 1) % user_ids.size]
 
-  # Passes the task to the next person in line
+  # Passes the task to the next person in line, past anyone who's away when it's next due
+  # (Pause): the order stays the same, so they're back in line when they return
   def advance!
-    update!(current_index: (current_index + 1) % user_ids.size, completion_count: completion_count + 1)
+    index = next_present_index((current_index + 1) % user_ids.size)
+    update!(current_index: index, completion_count: completion_count + 1)
     timeline_item.update!(assignee_id: current_user_id)
+  end
+
+  # If it's next due while whoever has it is away, it goes to the next person who isn't (and they
+  # hear about it, when `notify`). Nobody's completed it, so it doesn't count as a turn taken.
+  # With everyone away, it stays put.
+  def pass_over_away!(notify: false)
+    index = next_present_index(current_index)
+    return if index == current_index
+
+    update!(current_index: index)
+    timeline_item.update!(assignee_id: current_user_id)
+    Notification.turn_passed!(user: User.find(current_user_id), item: timeline_item) if notify
   end
 
   # Takes back an advance!, handing the task back to whoever had it
@@ -71,6 +85,20 @@ class Rotation < ApplicationRecord
   end
 
   private
+
+  # The first position from `start` on whose person isn't away on the task's next due date;
+  # `start` itself when everyone is, or it has no due date
+  def next_present_index(start)
+    due = timeline_item.next_due_at
+    return start if due.nil?
+
+    date = due.in_time_zone(timeline_item.zone).to_date
+    away = Pause.where(user_id: user_ids).on(date).pluck(:user_id)
+    return start if away.empty?
+
+    user_ids.size.times.map { |step| (start + step) % user_ids.size }
+      .find { |index| away.exclude?(user_ids[index]) } || start
+  end
 
   def takes_two
     errors.add(:base, "A rotation needs at least two different people") if user_ids.uniq.size < 2

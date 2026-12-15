@@ -1,5 +1,5 @@
 import { useQuery } from "@apollo/client/react"
-import { GearIcon, HamburgerMenuIcon, PlusIcon } from "@radix-ui/react-icons"
+import { GearIcon, HamburgerMenuIcon, PauseIcon, PlusIcon } from "@radix-ui/react-icons"
 import { type PropsWithChildren, useMemo, useState } from "react"
 import { NavLink, useLocation, useNavigate } from "react-router"
 import { HouseholdsDocument } from "src/__generated__/types"
@@ -16,6 +16,7 @@ import Button from "../ui/Button"
 import { CreateContext } from "./CreateContext"
 import InstallHelp from "./InstallHelp"
 import Logo from "./Logo"
+import PauseForm from "../pauses/PauseForm"
 import { MENU_ITEMS, NAV_ITEMS, TAB_ITEMS, navItemFor } from "./nav"
 
 const UserMenu = () => {
@@ -24,6 +25,7 @@ const UserMenu = () => {
   // The everyday settings; the rest (changing your name or password, deleting your account) is on
   // the Account page
   const { preferences, logOut, dialogs } = useAccountActions()
+  const [pausing, setPausing] = useState(false)
 
   return (
     <>
@@ -39,11 +41,15 @@ const UserMenu = () => {
         }
         options={[
           { label: "Account", icon: <GearIcon />, onSelect: () => navigate("/account") },
+          { label: "Going away", icon: <PauseIcon />, onSelect: () => setPausing(true) },
           ...preferences,
           logOut,
         ]}
       />
       {dialogs}
+      <Modal open={pausing} onClose={() => setPausing(false)} title="Going away" description="Tasks due while you're away move to when you're back.">
+        {pausing && <PauseForm />}
+      </Modal>
     </>
   )
 }

@@ -28,7 +28,7 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class Notification < ApplicationRecord
-  KINDS = %w[member_left suggestion task_due_soon task_overdue test].freeze
+  KINDS = %w[member_left pause_ending suggestion task_due_soon task_overdue test turn_passed].freeze
 
   belongs_to :user
   # Cleared when they're deleted (params keeps their names)
@@ -76,6 +76,23 @@ class Notification < ApplicationRecord
     )
   end
 
+  # A rotating task's turn came to them because whoever's turn it was is away (Pause). Who's away
+  # isn't said: only that it's theirs.
+  def self.turn_passed!(user:, item:)
+    create!(
+      user:, household: item.household, kind: "turn_passed",
+      params: { task_title: item.title, household_name: item.household.name, timeline_item_id: item.id }
+    )
+  end
+
+  # The day before a pause ends: what's coming up once it does
+  def self.pause_ending!(user:, pause:, due_this_week:)
+    create!(
+      user:, household: pause.household, kind: "pause_ending",
+      params: { pause_id: pause.id, due_this_week:, household_name: pause.household&.name }
+    )
+  end
+
   def read? = read_at.present?
 
   # Everything goes to devices with push on, except suggestions not marked to
@@ -88,6 +105,8 @@ class Notification < ApplicationRecord
     when "task_overdue" then [ "Overdue", "/timeline" ]
     when "test" then [ "Test notification", "/dashboard" ]
     when "suggestion" then [ "A suggestion", "/timeline" ]
+    when "turn_passed" then [ "Your turn", "/timeline" ]
+    when "pause_ending" then [ "Back tomorrow", "/timeline" ]
     else [ "Housemate", "/households" ]
     end
     { title:, body: message, url:, tag: "notification-#{id}" }
@@ -111,6 +130,12 @@ class Notification < ApplicationRecord
     when "task_overdue"
       days = -params["days"].to_i
       "#{task_name} is #{days} #{'day'.pluralize(days)} overdue."
+    when "turn_passed"
+      "#{task_name} is your turn next."
+    when "pause_ending"
+      count = params["due_this_week"].to_i
+      due = count.zero? ? "Nothing's due in the week after." : "#{count} #{'task'.pluralize(count)} due in the week after."
+      [ "Your tasks#{" in #{params['household_name']}" if params['household_name']} are back tomorrow.", due ].join(" ")
     end
   end
 
