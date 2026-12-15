@@ -122,6 +122,9 @@ Push to `master`. The first deploy builds every image on the server, which takes
   off emailed links. `robots.txt` and `sitemap.xml` are generated at build time from `APP_DOMAIN`. To get indexed, add
   the domain in Google Search Console (verify with a DNS TXT record in Cloudflare), submit `https://<domain>/sitemap.xml`,
   and request indexing for `/`. Link previews use `client/public/og-image.png`.
+- **Old domain:** `app.housemate.info` redirects to nobutler.com (its block at the end of `deploy/Caddyfile`), and
+  serves installed copies of the app a service worker that removes itself, so they move over too. Keep its DNS
+  record pointing at the server until the block is removed, a few months after the move.
 - **Rails console:** `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails console`
 - **Backups:** `/opt/housemate/backups/` (weekly on Sundays, last 4 kept). Restore instructions are at the top of `backup.sh`.
   These live on the same disk as the database, so the Lightsail snapshots are what protect you if the instance itself is lost.

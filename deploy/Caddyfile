@@ -51,3 +51,33 @@
 	@not_assets not path /assets/*
 	header @not_assets Cache-Control "no-cache"
 }
+
+# The old domain, while links and installed apps still point at it: everything redirects to the
+# same path on nobutler.com. Its DNS record must keep pointing at this server, or Caddy can't renew
+# the certificate. Remove this block once nobody uses the old domain (a few months).
+app.housemate.info {
+	# Installed copies of the app run a service worker that serves the app from its cache, and
+	# browsers won't follow a redirect when they check it for updates. So the update they get is
+	# this one, which clears the caches, unregisters itself and reloads each open page; the reload
+	# reaches the redirect below.
+	handle /sw.js {
+		header Content-Type "text/javascript"
+		header Cache-Control "no-cache"
+		respond <<JS
+			self.addEventListener("install", () => self.skipWaiting())
+			self.addEventListener("activate", (event) => {
+			  event.waitUntil((async () => {
+			    const keys = await caches.keys()
+			    await Promise.all(keys.map((key) => caches.delete(key)))
+			    await self.registration.unregister()
+			    const pages = await self.clients.matchAll({ type: "window" })
+			    pages.forEach((page) => page.navigate(page.url))
+			  })())
+			})
+			JS 200
+	}
+
+	handle {
+		redir https://nobutler.com{uri} permanent
+	}
+}
