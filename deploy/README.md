@@ -151,7 +151,9 @@ Push to `master`. The first deploy builds every image on the server, which takes
   repeating a task less often. On a server set up before this existed, rerun `sudo bash setup-server.sh YOUR_DOMAIN`
   to install it. `SUGGESTIONS` in `/opt/housemate/.env` decides whether anyone sees them: `shadow` (the default in
   production) works them out and stores them without showing anyone, to check the rules against real households
-  first; `on` shows them; `off` stops them. `deploy/prod.sh report` shows what's been suggested and how it went.
+  first; `on` shows them; `off` stops them. About 1 in 10 is held back at random and never shown, as a comparison
+  group. `deploy/prod.sh report` shows what's been suggested and how it went, and once some held-back ones made
+  while `on` have been measured (4 weeks on), how the people offered one did against those held back.
   Run it by hand with `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails suggestions:generate`.
 - **Failed deploy:** the workflow fails and GitHub emails you. If the new API container won't start,
   fix the problem and push again, or revert the bad commit and push.

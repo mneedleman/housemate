@@ -70,6 +70,35 @@ module Suggestions
         end
     end
 
+    # How things looked when a suggestion was made, stored with it (Suggestion#features) for
+    # reading its outcome against later. The same keys for every kind, so they can be compared
+    # across kinds; the task's numbers only when it's about a task.
+    def features(candidate)
+      household = candidate.household
+      values = {
+        "mode" => Suggestions.mode,
+        "days_using" => ((now - user.created_at) / 1.day).floor,
+        "household_size" => household ? member_ids(household).size : nil,
+        "my_tasks" => my_items.size,
+        "late_tasks" => late_items(1.day).size,
+        "push" => user.push_subscriptions.exists?,
+        "away_days" => away_days
+      }
+      return values unless (item = candidate.item)
+
+      stats = stats(item)
+      values.merge(
+        "actions" => stats.actions,
+        "completions" => stats.completions.size,
+        "put_off_share" => stats.put_off_share.round(3),
+        "snooze_share" => stats.snooze_share.round(3),
+        "late_share" => stats.late_share(1.day).round(3),
+        "median_gap_days" => stats.median_gap_days&.round(2),
+        "assignees" => item.assignee_ids.size,
+        "rotating" => item.rotation.present?
+      )
+    end
+
     private
 
     def instances

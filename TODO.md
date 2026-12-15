@@ -28,8 +28,9 @@ Features that have been planned but not built yet. Remove an entry once it ships
   task's recent history in its details, and per-person stats for a household (how many tasks each
   person has done, how often each task is done on time) so housemates can see the work is shared
   fairly.
-- **Turn suggestions on in production.** They run in shadow mode (`SUGGESTIONS=shadow`) until the
-  rules have been checked against real households: watch `deploy/prod.sh report` for a few weeks,
+- **Turn suggestions on in production.** The comparison group is in place (1 in 10 held back), so
+  the report can show what they do from the first one people see. They run in shadow mode
+  (`SUGGESTIONS=shadow`) until the rules have been checked against real households: watch `deploy/prod.sh report` for a few weeks,
   adjust thresholds in `Suggestions` and the rules, then set `SUGGESTIONS=on`. Remaining patterns
   from the spike that need other features first: holiday pause, snooze reasons, flexible due dates,
   effort weighting and a heads-up the day before. Templates now exist (`TaskTemplates`), so

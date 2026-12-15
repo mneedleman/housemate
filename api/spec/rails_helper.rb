@@ -19,6 +19,9 @@ RSpec.configure do |config|
   config.include FactoryBot::Syntax::Methods
   config.include ActiveSupport::Testing::TimeHelpers
 
+  # Suggestions are held back at random (Suggestions.hold_back?). Specs about holding back stub it.
+  config.before { allow(Suggestions).to receive(:hold_back?).and_return(false) }
+
   # Filter lines from Rails gems in backtraces.
   config.filter_rails_from_backtrace!
 end
