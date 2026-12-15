@@ -5,7 +5,8 @@
 # (User#notification_hour) in their own time zone:
 # - upcoming: tasks repeating monthly get one the day before they're due; yearly, a week before
 # - overdue_1 and overdue_5: any task 1 day and 5 days past its due date
-# One-offs get neither: whether to offer them is an open question (TODO.md).
+# One-offs get neither: whether to offer them is an open question (TODO.md). Nothing goes out
+# about tasks that are paused today, or to anyone who's away (Pause).
 # == Schema Information
 #
 # Table name: task_reminders
@@ -57,11 +58,15 @@ class TaskReminder < ApplicationRecord
     return 0 if local_now.hour < user.notification_hour
 
     today = local_now.to_date
+    return 0 if Pause.away?(user.id, today)
+
     longest_lead = TimelineItem::REMINDER_LEAD_DAYS.values.max
     latest = OVERDUE_STAGES.values.map(&:end).max
     window = (today - latest).in_time_zone(zone)...(today + longest_lead + 1).in_time_zone(zone)
 
-    user.remindable_timeline_items.not_one_off.where(next_due_at: window).includes(:household).count do |item|
+    user.remindable_timeline_items.not_one_off.where(next_due_at: window).includes(:household, :rotation).count do |item|
+      next false if item.pause_today
+
       days = (item.next_due_at.in_time_zone(zone).to_date - today).to_i
       (stage = stage_for(item, days)) && wants?(user, stage) && remind!(user, item, stage, days)
     end

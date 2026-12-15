@@ -4,7 +4,8 @@ namespace :reminders do
     # Push notifications go out before this process exits, rather than on a background thread
     ActiveJob::Base.queue_adapter = :inline
     sent = TaskReminder.send_due!
-    puts "#{Time.current} reminders sent: #{sent}"
+    ending = Pause.send_ending_notices!
+    puts "#{Time.current} reminders sent: #{sent}, pause ending notices: #{ending}"
   end
 end
 

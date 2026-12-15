@@ -1,0 +1,5 @@
+# import Pause from "../fragments/pause.gql"
+
+mutation createPause($startsOn: ISO8601Date!, $endsOn: ISO8601Date!, $householdId: ID) {
+  createPause(startsOn: $startsOn, endsOn: $endsOn, householdId: $householdId) { ...Pause }
+}

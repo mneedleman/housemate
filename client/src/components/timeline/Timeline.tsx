@@ -12,6 +12,7 @@ import { ALL_HOUSEHOLDS, useHouseholdSelection } from './useHouseholdSelection'
 import { SkeletonList } from '../ui/Skeleton'
 import SuggestionCard from '../suggestions/SuggestionCard'
 import RemindersPrompt from '../notifications/RemindersPrompt'
+import PauseBanner from '../pauses/PauseBanner'
 import Item from './Item'
 import { byDueDate, statusOf, type TimelineStatus } from './timelineUtils'
 
@@ -62,6 +63,7 @@ const Timeline = () => {
     return (
       <div className="space-y-6">
         {filter}
+        <PauseBanner />
         <SuggestionCard />
         <EmptyState icon={<LoopIcon />} {...emptyState} />
         <Modal
@@ -80,6 +82,7 @@ const Timeline = () => {
   return (
     <div className="space-y-8">
       {filter}
+      <PauseBanner />
       <SuggestionCard />
       <RemindersPrompt taskCount={items.length} />
       {SECTIONS.map(({ status, label }) => {

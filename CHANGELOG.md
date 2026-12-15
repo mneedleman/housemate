@@ -5,6 +5,13 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-15
 
+- **Holiday pause.** "Going away" in the account menu (and on each household) pauses your own
+  tasks, or every task in a household, for a set of dates. Due dates that fall in it move to the
+  first one after you're back, and nothing sends reminders meanwhile. Tasks you share with others
+  stay active for them, and your turns on rotating tasks pass to the next person, who's told. Paused
+  tasks are dimmed on the timeline, a banner shows the pause with "I'm back" to end it early, and
+  housemates see "(away)" by your name. The day before it ends, you hear what's due that week.
+  Planning a pet trip can pause the household's tasks for the same dates.
 - **Repeat schedules.** Repeating tasks can now be due on set days in a month or a year, not just
   a week: "Monthly on the 1st and 15th", "Monthly on the last day", "Monthly on the second Monday",
   "Yearly on April 10 and December 10" (up to 12 dates). The Repeats field offers presets based on

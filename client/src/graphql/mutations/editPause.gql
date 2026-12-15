@@ -1,0 +1,5 @@
+# import Pause from "../fragments/pause.gql"
+
+mutation editPause($id: ID!, $startsOn: ISO8601Date, $endsOn: ISO8601Date) {
+  editPause(id: $id, startsOn: $startsOn, endsOn: $endsOn) { ...Pause }
+}

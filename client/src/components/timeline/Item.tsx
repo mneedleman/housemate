@@ -1,6 +1,6 @@
 import { useApolloClient, useMutation } from "@apollo/client/react"
 import { useRef, useState } from "react"
-import { CheckIcon, ChevronDownIcon, ClockIcon, GroupIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TargetIcon, TimerIcon, TrackNextIcon, TrashIcon, UpdateIcon } from '@radix-ui/react-icons'
+import { CheckIcon, ChevronDownIcon, ClockIcon, PauseIcon, GroupIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TargetIcon, TimerIcon, TrackNextIcon, TrashIcon, UpdateIcon } from '@radix-ui/react-icons'
 import { toast } from 'react-toastify'
 import { CompleteTimelineItemDocument, SkipTimelineItemDocument, type TimelineItemFragment, UndoCompleteTimelineItemDocument, UndoSkipTimelineItemDocument } from 'src/__generated__/types'
 import { cn } from 'src/utils/cn'
@@ -16,6 +16,7 @@ import CheckButton from '../ui/CheckButton'
 import { firstName, listNames } from 'src/utils/stringUtils'
 import { toastSuggestion } from 'src/utils/toastSuggestion'
 import { toastWithUndo } from 'src/utils/toastWithUndo'
+import { dayOf, useAwayToday } from '../pauses/pauseUtils'
 import DeleteItemForm from './forms/DeleteItemForm'
 import EditItemForm from './forms/EditItemForm'
 import SnoozeItemForm from './forms/SnoozeItemForm'
@@ -68,7 +69,9 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
 
   // First names keep the badge short: "You", "Alex", "You and Alex", "Alex +2"
   const { assignees } = item
-  const nameOf = (member: (typeof assignees)[number]) => member.id === currentUser?.id ? "You" : firstName(member.name) || member.email
+  const away = useAwayToday()
+  const nameOf = (member: (typeof assignees)[number]) =>
+    (member.id === currentUser?.id ? "You" : firstName(member.name) || member.email) + (away.has(member.id) ? " (away)" : "")
   const assignedToMe = assignees.some((member) => member.id === currentUser?.id)
   // You first, then everyone else in order
   const names = [...assignees].sort((a, b) => Number(b.id === currentUser?.id) - Number(a.id === currentUser?.id)).map(nameOf)
@@ -153,7 +156,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   ]
 
   return (
-    <Card className="relative overflow-visible">
+    <Card className={cn("relative overflow-visible", item.pausedUntil && "opacity-60")}>
       <span
         className={cn("absolute inset-y-3 left-0 w-1 rounded-r-full", !barColor && statusBar[status])}
         style={barColor ? { backgroundColor: barColor } : undefined}
@@ -187,7 +190,9 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
             )}
           </span>
           <span className="mt-2 flex flex-wrap gap-1.5">
-            <Badge tone={statusTone[status]} icon={<ClockIcon className="h-3 w-3" />}>{dueLabel(item)}</Badge>
+            {item.pausedUntil
+              ? <Badge icon={<PauseIcon className="h-3 w-3" />}>Paused until {shortDate(dayOf(item.pausedUntil))}</Badge>
+              : <Badge tone={statusTone[status]} icon={<ClockIcon className="h-3 w-3" />}>{dueLabel(item)}</Badge>}
             {frequency && (
               <Badge icon={item.oneOff ? <TargetIcon className="h-3 w-3" /> : <LoopIcon className="h-3 w-3" />}>{frequency}</Badge>
             )}
