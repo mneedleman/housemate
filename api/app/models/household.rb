@@ -28,6 +28,8 @@ class Household < ApplicationRecord
   # at a household that no longer exists
   has_many :timeline_items
   has_many :leftovers
+  # Its shared shopping list; the database deletes it with the household
+  has_many :shopping_items, dependent: nil
   # The database deletes these with it (on_delete: :cascade)
   has_many :pets
   has_many :care_trips

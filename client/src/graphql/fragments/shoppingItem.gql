@@ -1,0 +1,9 @@
+fragment ShoppingItem on ShoppingItem {
+  id
+  name
+  note
+  createdAt
+  boughtAt
+  addedBy { id name email }
+  boughtBy { id name email }
+}

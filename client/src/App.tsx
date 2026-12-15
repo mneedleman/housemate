@@ -17,6 +17,7 @@ import PetDetailPage from './components/pets/PetDetailPage';
 import PetsPage from './components/pets/PetsPage';
 import RecoveryBinPage from './components/recoveryBin/RecoveryBinPage';
 import StatsPage from './components/stats/StatsPage';
+import ShoppingPage from './components/shopping/ShoppingPage';
 import TestApi from './components/TestApi';
 import TimelinePage from './components/timeline/TimelinePage';
 
@@ -46,6 +47,7 @@ const App = () => {
         <Route path={'/pets'} element={<AuthedRoute><PetsPage /></AuthedRoute>} />
         <Route path={'/pets/:id'} element={<AuthedRoute><PetDetailPage /></AuthedRoute>} />
         <Route path={'/households'} element={<AuthedRoute><HouseholdsPage /></AuthedRoute>} />
+        <Route path={'/shopping'} element={<AuthedRoute><ShoppingPage /></AuthedRoute>} />
         <Route path={'/stats'} element={<AuthedRoute><StatsPage /></AuthedRoute>} />
         <Route path={'/recovery-bin'} element={<AuthedRoute><RecoveryBinPage /></AuthedRoute>} />
         <Route path={'/account'} element={<AuthedRoute><AccountPage /></AuthedRoute>} />

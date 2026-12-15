@@ -5,6 +5,11 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-15
 
+- **Shopping list,** in the menu: one list shared by the household. Add an item with an optional
+  note ("2", "the oat one"); adding something already on the list says so instead. Tick items off
+  in the store and they move to "Got it" with who bought them, for a couple of days, so a mistaken
+  tick can be undone. What's bought most often can be added again in one tap. Housemates see changes
+  live. A leftover's menu has "Add to shopping list".
 - **Completion history and stats.** A task's details show its last 10 completions, skips and
   snoozes: who, when, and whether it was done on time. A new Stats page (in the menu) shows, for a
   week, 30 days, 90 days or a year, how much each person in the household has done and their share

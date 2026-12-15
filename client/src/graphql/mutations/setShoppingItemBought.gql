@@ -1,0 +1,5 @@
+# import ShoppingItem from "../fragments/shoppingItem.gql"
+
+mutation setShoppingItemBought($id: ID!, $bought: Boolean!) {
+  setShoppingItemBought(id: $id, bought: $bought) { ...ShoppingItem }
+}

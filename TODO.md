@@ -37,7 +37,6 @@ Features that have been planned but not built yet. Remove an entry once it ships
 
 Ideas that haven't been planned yet. Move an entry up to Outstanding features once it's decided on.
 
-- **Shopping list.** A shared list for the household.
 - **Splitting costs.** Record shared expenses and who owes whom.
 - **Effort weighting, points and gamification.** Weight tasks by effort so a bathroom clean counts
   for more than watering a plant, with points or other rewards for doing them.
@@ -50,9 +49,10 @@ Ideas that haven't been planned yet. Move an entry up to Outstanding features on
   the house: plants, mail, bins, alarms, where things are. Pick the tasks they'll cover while
   you're away, and share a read-only link that shows those tasks and what's due during the trip.
   Pairs with holiday pause: the tasks the sitter covers carry on, and the rest are paused.
+- **Shopping list extras.** Private items, several lists (e.g. one per store), categories for
+  sorting in the shop, and telling housemates someone's at the store. Build these if people use
+  the list.
 - **Checklists inside a task.** Steps within a task, e.g. "Deep clean the kitchen" broken into its parts.
-- **Link the shopping list to leftovers.** For example, add something to the shopping list once a
-  leftover is used up.
 - **Rooms.** Group tasks by room or area.
 - **Pet care.** Keep track of the household's pets: feeding, walks, medication and vet visits.
 - **Child care.** Like the Pets page, for the household's kids: routines (meals, naps, bedtime),

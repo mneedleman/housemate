@@ -15,6 +15,7 @@ module Types
     include Queries::ScheduleQueryType
     include Queries::PauseQueryType
     include Queries::HistoryQueryType
+    include Queries::ShoppingQueryType
 
     field :test_field, String, null: false, description: "An example field added by the generator"
 
