@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -172,6 +172,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_150000) do
     t.index ["user_ids"], name: "index_rotations_on_user_ids", using: :gin
   end
 
+  create_table "shopping_items", force: :cascade do |t|
+    t.bigint "household_id", null: false
+    t.bigint "user_id"
+    t.bigint "bought_by_id"
+    t.string "name", null: false
+    t.string "note"
+    t.datetime "bought_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bought_by_id"], name: "index_shopping_items_on_bought_by_id"
+    t.index ["household_id", "bought_at"], name: "index_shopping_items_on_household_id_and_bought_at"
+    t.index ["household_id"], name: "index_shopping_items_on_household_id"
+    t.index ["user_id"], name: "index_shopping_items_on_user_id"
+  end
+
   create_table "suggestions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "household_id", null: false
@@ -287,6 +302,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_150000) do
   add_foreign_key "pets", "users", on_delete: :nullify
   add_foreign_key "push_subscriptions", "users", on_delete: :cascade
   add_foreign_key "rotations", "timeline_items", on_delete: :cascade
+  add_foreign_key "shopping_items", "households", on_delete: :cascade
+  add_foreign_key "shopping_items", "users", column: "bought_by_id", on_delete: :nullify
+  add_foreign_key "shopping_items", "users", on_delete: :nullify
   add_foreign_key "suggestions", "households", on_delete: :cascade
   add_foreign_key "suggestions", "timeline_items", on_delete: :cascade
   add_foreign_key "suggestions", "users", on_delete: :cascade

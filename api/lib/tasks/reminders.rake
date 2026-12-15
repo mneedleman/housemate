@@ -5,6 +5,7 @@ namespace :reminders do
     ActiveJob::Base.queue_adapter = :inline
     sent = TaskReminder.send_due!
     ending = Pause.send_ending_notices!
+    ShoppingItem.prune!
     puts "#{Time.current} reminders sent: #{sent}, pause ending notices: #{ending}"
   end
 end

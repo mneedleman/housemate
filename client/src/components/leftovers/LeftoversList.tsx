@@ -1,7 +1,8 @@
-import { CheckIcon, ClockIcon, ExclamationTriangleIcon, Pencil1Icon, TrashIcon } from "@radix-ui/react-icons"
+import { useMutation } from "@apollo/client/react"
+import { CheckIcon, ClockIcon, ExclamationTriangleIcon, ListBulletIcon, Pencil1Icon, TrashIcon } from "@radix-ui/react-icons"
 import { useState } from "react"
 import { toast } from "react-toastify"
-import type { LeftoverFragment } from "src/__generated__/types"
+import { AddShoppingItemDocument, type LeftoverFragment } from "src/__generated__/types"
 import useToggle from "src/hooks/useToggle"
 import { cn } from "src/utils/cn"
 import { daysFromToday, relativeDay, shortDate, toDate, type Urgency, urgencyOf } from "src/utils/dateUtils"
@@ -47,6 +48,13 @@ export const LeftoverCard = (leftover: LeftoverFragment) => {
   const [eaten, setEaten] = useState(false)
   const [deleteLeftover] = useDeleteLeftover(id)
   const { restoreLeftover } = useRestore()
+  const [addToShopping] = useMutation(AddShoppingItemDocument, { refetchQueries: ["shoppingList"] })
+
+  // It's in the household's list (the same one as the leftover), or already was
+  const shopFor = () =>
+    addToShopping({ variables: { name } })
+      .then(() => toast.success(`“${name}” is on the shopping list`))
+      .catch(() => toast.error("Couldn't add it to the shopping list"))
 
   // Same removal as Delete, but no confirmation: eating it is the happy path
   const markEaten = () => {
@@ -68,6 +76,7 @@ export const LeftoverCard = (leftover: LeftoverFragment) => {
   // Leftovers are shared: anyone in the household can edit or clear them out
   const options: Option[] = [
     { label: "Mark eaten", icon: <CheckIcon />, onSelect: markEaten },
+    { label: "Add to shopping list", icon: <ListBulletIcon />, onSelect: shopFor },
     { label: "Edit", icon: <Pencil1Icon />, onSelect: toggleEdit },
     { label: "Delete", icon: <TrashIcon />, onSelect: toggleDelete, tone: "danger" },
   ]

@@ -1,0 +1,10 @@
+# import ShoppingItem from "../fragments/shoppingItem.gql"
+
+query shoppingList($householdId: ID) {
+  shoppingList(householdId: $householdId) {
+    household { id name }
+    toBuy { ...ShoppingItem }
+    bought { ...ShoppingItem }
+    usual
+  }
+}
