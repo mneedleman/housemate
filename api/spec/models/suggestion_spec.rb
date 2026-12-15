@@ -9,6 +9,7 @@ require_relative '../support/task_history'
 #  acted_at         :datetime
 #  change           :jsonb            not null
 #  evidence         :jsonb            not null
+#  features         :jsonb            not null
 #  kind             :string           not null
 #  outcome          :jsonb
 #  previous         :jsonb            not null

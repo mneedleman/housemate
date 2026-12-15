@@ -101,7 +101,8 @@ SELECT count(*) > 0 AS has_suggestions FROM suggestions \gset
 
 SELECT
   kind AS "Kind",
-  count(*) || ' (' || count(*) FILTER (WHERE created_at >= now() - interval '7 days') || ')' AS "Offered",
+  count(*) FILTER (WHERE status <> 'held_back') || ' ('
+    || count(*) FILTER (WHERE status <> 'held_back' AND created_at >= now() - interval '7 days') || ')' AS "Offered",
   count(*) FILTER (WHERE shown_at IS NOT NULL) AS "Seen",
   count(*) FILTER (WHERE status = 'applied') AS "Applied",
   count(*) FILTER (WHERE status = 'undone') AS "Undone",
@@ -109,15 +110,59 @@ SELECT
   count(*) FILTER (WHERE status = 'declined') AS "Never",
   count(*) FILTER (WHERE status = 'expired') AS "Expired",
   count(*) FILTER (WHERE status = 'pending') AS "Waiting",
-  CASE WHEN count(outcome) = 0 THEN NULL ELSE
+  count(*) FILTER (WHERE status = 'held_back') AS "Held back",
+  CASE WHEN count(outcome) FILTER (WHERE status = 'applied') = 0 THEN NULL ELSE
     sum((outcome->'before'->>'late')::int + (outcome->'before'->>'snoozes')::int + (outcome->'before'->>'skips')::int)
+      FILTER (WHERE status = 'applied')
       || ' → ' ||
     sum((outcome->'after'->>'late')::int + (outcome->'after'->>'snoozes')::int + (outcome->'after'->>'skips')::int)
-      || ' (' || count(outcome) || ' measured)'
+      FILTER (WHERE status = 'applied')
+      || ' (' || count(outcome) FILTER (WHERE status = 'applied') || ' measured)'
   END AS "Helped"
 FROM suggestions
 GROUP BY kind
 ORDER BY count(*) DESC, kind;
+\endif
+
+-- What showing suggestions does: the ones held back at random (never shown) against the ones
+-- offered at the same time, once measured (Suggestions::Outcomes). Only suggestions made while
+-- they were being shown (SUGGESTIONS=on) count: in shadow mode nobody sees any. "Troubles per due
+-- date" is (late + snoozed + skipped) / (done + skipped), in the 4 weeks before and after; fewer
+-- is better. "Still using" is the share still opening the app in the 4th week after. Offered
+-- against held back is the fair comparison; applied is shown too, but the people who apply one
+-- aren't a random group.
+SELECT count(*) > 0 AS has_comparison FROM suggestions
+WHERE status = 'held_back' AND outcome IS NOT NULL AND features->>'mode' = 'on' \gset
+
+\if :has_comparison
+\echo
+\echo 'Suggestions against the comparison group (measured, made while shown)'
+
+WITH measured AS (
+  SELECT kind, status,
+    (outcome->'before'->>'late')::int + (outcome->'before'->>'snoozes')::int + (outcome->'before'->>'skips')::int AS troubles_before,
+    (outcome->'before'->>'completions')::int + (outcome->'before'->>'skips')::int AS due_before,
+    (outcome->'after'->>'late')::int + (outcome->'after'->>'snoozes')::int + (outcome->'after'->>'skips')::int AS troubles_after,
+    (outcome->'after'->>'completions')::int + (outcome->'after'->>'skips')::int AS due_after,
+    (outcome->>'still_using')::boolean AS still_using
+  FROM suggestions
+  WHERE outcome IS NOT NULL AND features->>'mode' = 'on'
+),
+grouped AS (
+  SELECT 'Held back' AS grp, 1 AS ord, measured.* FROM measured WHERE status = 'held_back'
+  UNION ALL SELECT 'Offered', 2, measured.* FROM measured WHERE status <> 'held_back'
+  UNION ALL SELECT 'Applied', 3, measured.* FROM measured WHERE status = 'applied'
+)
+SELECT
+  kind AS "Kind",
+  grp AS "Group",
+  count(*) AS "Measured",
+  round(sum(troubles_before)::numeric / nullif(sum(due_before), 0), 2)
+    || ' → ' || round(sum(troubles_after)::numeric / nullif(sum(due_after), 0), 2) AS "Troubles per due date",
+  round(100.0 * count(*) FILTER (WHERE still_using) / nullif(count(still_using), 0)) || '%' AS "Still using"
+FROM grouped
+GROUP BY kind, grp, ord
+ORDER BY kind, ord;
 \endif
 
 -- New users with a verified email: one record each, saying how they've got started. Only

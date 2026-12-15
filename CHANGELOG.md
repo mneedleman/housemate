@@ -10,6 +10,11 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
   existed are asked to agree once, the next time they open the app.
 - **Account page,** in the menu: your settings in one place, links to the terms and privacy
   policy, and how to contact us.
+- **Suggestions are shown in production** (`SUGGESTIONS=on`), after running in shadow mode.
+- Maintenance: about 1 in 10 suggestions is held back at random and never shown, as a comparison
+  group, and each one stores the numbers the rules looked at when it was made. A month on, every
+  suggestion's outcome is measured (troubles per due date and whether the person's still using the
+  app), and `deploy/prod.sh report` compares the ones offered with the ones held back.
 
 ## 2026-12-14
 

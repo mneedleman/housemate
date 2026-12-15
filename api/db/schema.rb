@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -162,6 +162,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.jsonb "outcome"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "features", default: {}, null: false
     t.index "user_id, kind, COALESCE(timeline_item_id, (0)::bigint)", name: "index_suggestions_one_pending", unique: true, where: "((status)::text = 'pending'::text)"
     t.index ["household_id"], name: "index_suggestions_on_household_id"
     t.index ["timeline_item_id"], name: "index_suggestions_on_timeline_item_id"

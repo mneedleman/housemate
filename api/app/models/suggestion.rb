@@ -6,6 +6,7 @@
 #  acted_at         :datetime
 #  change           :jsonb            not null
 #  evidence         :jsonb            not null
+#  features         :jsonb            not null
 #  kind             :string           not null
 #  outcome          :jsonb
 #  previous         :jsonb            not null
@@ -37,8 +38,11 @@
 #
 # pending → applied (→ undone), or dismissed ("not now"), declined ("don't suggest this"), or
 # expired (unanswered for PENDING_FOR, or no longer applies).
+#
+# held_back: about 1 in 10 (Suggestions::HOLD_BACK), chosen at random when it's made, is never
+# shown: the comparison group. Measuring what happens to those (Suggestions::Outcomes) shows what showing them changes.
 class Suggestion < ApplicationRecord
-  STATUSES = %w[pending applied dismissed declined undone expired].freeze
+  STATUSES = %w[pending applied dismissed declined undone expired held_back].freeze
 
   belongs_to :user
   belongs_to :household

@@ -30,7 +30,7 @@ RSpec.describe Suggestions::Generator do
     it "offers someone the best suggestion for them, and tells them in the bell without a push" do
       struggling_task
 
-      expect(described_class.run!).to eq(expired: 0, offered: 1, measured: 0)
+      expect(described_class.run!).to eq(expired: 0, offered: 1, held_back: 0, measured: 0)
       suggestion = user.suggestions.sole
       expect(suggestion.kind).to eq("repeat_less_often")
       expect(user.notifications.sole).to have_attributes(kind: "suggestion", message: suggestion.title)
@@ -148,9 +148,76 @@ RSpec.describe Suggestions::Generator do
       described_class.run!
 
       expect(user.suggestions.sole.outcome).to eq(
-        "before" => { "completions" => 2, "late" => 0, "snoozes" => 1, "skips" => 0 },
-        "after" => { "completions" => 1, "late" => 0, "snoozes" => 0, "skips" => 0 }
+        "from" => now.iso8601,
+        "before" => { "completions" => 2, "late" => 0, "snoozes" => 1, "skips" => 0, "due" => 2 },
+        "after" => { "completions" => 1, "late" => 0, "snoozes" => 0, "skips" => 0, "due" => 1 },
+        "still_using" => false
       )
+    end
+
+    it "records what the rules looked at" do
+      struggling_task
+      described_class.run!
+
+      expect(user.suggestions.sole.features).to include(
+        "mode" => "on", "days_using" => 70, "household_size" => 1, "my_tasks" => 1, "push" => false,
+        "actions" => 6, "completions" => 3, "put_off_share" => 0.5, "median_gap_days" => 21.0, "rotating" => false
+      )
+    end
+
+    context "holding some back for comparison" do
+      before { allow(Suggestions).to receive(:hold_back?).and_return(true) }
+
+      it "stores it, but neither shows nor tells anyone, and it's still their one for the week" do
+        struggling_task
+
+        expect(described_class.run!).to eq(expired: 0, offered: 0, held_back: 1, measured: 0)
+        expect(user.suggestions.sole.status).to eq("held_back")
+        expect(user.notifications).to be_empty
+        expect(Suggestion.next_for(user)).to be_nil
+
+        struggling_task(title: "Plants")
+        expect(described_class.run![:held_back]).to eq(0)
+      end
+
+      it "doesn't offer the same thing about the same task while it's being measured" do
+        struggling_task
+        described_class.run!
+        allow(Suggestions).to receive(:hold_back?).and_return(false)
+        travel 1.week
+
+        expect(described_class.run![:offered]).to eq(0)
+      end
+
+      it "measures it a month after it was made, and whether they're still using the app" do
+        item = struggling_task
+        described_class.run!
+        travel Suggestions::OUTCOME_AFTER + 1.day
+        user.update!(last_seen_at: Time.current)
+        item.reload.complete!(by: user, at: Time.current - 2.weeks)
+
+        expect { described_class.run! }.not_to(change { user.suggestions.sole.updated_at })
+        expect(user.suggestions.sole.outcome).to include(
+          "from" => now.iso8601, "after" => include("completions" => 1, "due" => 1), "still_using" => true
+        )
+      end
+
+      it "holds back one offered on the spot too" do
+        item = struggling_task
+        3.times { |n| snoozed(item, at: now - n.hours) }
+
+        expect(Suggestions::OnTheSpot.check!(item, user)).to have_attributes(status: "held_back")
+      end
+    end
+
+    it "measures ones turned down from when they were made" do
+      struggling_task
+      described_class.run!
+      user.suggestions.sole.dismiss!(now: now + 3.days)
+      travel Suggestions::OUTCOME_AFTER + 1.day
+      described_class.run!
+
+      expect(user.suggestions.sole.outcome["from"]).to eq(now.iso8601)
     end
   end
 

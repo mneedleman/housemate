@@ -33,8 +33,10 @@ module Suggestions
   AWAY_FOR = 14.days
   # Snoozed or skipped this many times in a row, a task gets a suggestion on the spot
   IN_A_ROW = 3
-  # How long after a suggestion is applied its effect is measured (Outcomes)
+  # How long after a suggestion is applied (or held back) its effect is measured (Outcomes)
   OUTCOME_AFTER = 4.weeks
+  # The share of suggestions held back, never shown, as a comparison group (Suggestion, held_back)
+  HOLD_BACK = 0.1
 
   MODES = %w[on shadow off].freeze
 
@@ -69,9 +71,13 @@ module Suggestions
     running? && user.suggestions_enabled? && user.created_at <= now - NEW_USER_GRACE
   end
 
+  # Held-back ones count: they take the place of the one that would have been shown
   def self.recently_suggested?(user, now: Time.current)
     user.suggestions.where(created_at: (now - ONE_PER)..).exists?
   end
+
+  # Whether a new suggestion goes into the comparison group, at random
+  def self.hold_back? = rand < HOLD_BACK
 
   def self.median(values) = percentile(values, 0.5)
 
