@@ -6,6 +6,6 @@ class InvitationMailer < ApplicationMailer
     @household_name = @invitation.household.name
     @url = "#{Rails.configuration.x.app_url}/invite/#{params[:token]}"
 
-    mail(to: @invitation.email, subject: "#{@inviter_name} invited you to #{@household_name} on Housemate")
+    mail(to: @invitation.email, subject: "#{@inviter_name} invited you to #{@household_name} on No Butler")
   end
 end

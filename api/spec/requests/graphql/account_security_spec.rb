@@ -53,7 +53,7 @@ RSpec.describe "Account security", type: :request do
       expect(body.dig("data", "signup")).to eq("verificationSent" => true)
       user = User.find_by(email: "new@example.com")
       expect(user).not_to be_email_verified
-      expect(ActionMailer::Base.deliveries.last.subject).to eq("Confirm your email for Housemate")
+      expect(ActionMailer::Base.deliveries.last.subject).to eq("Confirm your email for No Butler")
 
       token = link_from_last_email("verify-email")
       session = verify(token).dig("data", "verifyEmail", "token")
@@ -70,7 +70,7 @@ RSpec.describe "Account security", type: :request do
 
       expect(body.dig("errors", 0, "message")).to match(/Confirm your email first/)
       expect(body.dig("data", "login")).to be_nil
-      expect(ActionMailer::Base.deliveries.last.subject).to eq("Confirm your email for Housemate")
+      expect(ActionMailer::Base.deliveries.last.subject).to eq("Confirm your email for No Butler")
     end
 
     it "answers a registered email exactly like a new one, and emails the owner instead" do
@@ -83,7 +83,7 @@ RSpec.describe "Account security", type: :request do
       expect(existing.reload.authenticate(password)).to be_truthy
       expect(User.where(email: "taken@example.com").count).to eq(1)
       mail = ActionMailer::Base.deliveries.find { |m| m.to == [ "taken@example.com" ] }
-      expect(mail.subject).to eq("You already have a Housemate account")
+      expect(mail.subject).to eq("You already have a No Butler account")
       expect(mail.text_part.body.to_s).to include("/reset-password/")
     end
 

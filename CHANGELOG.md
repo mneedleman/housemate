@@ -5,6 +5,8 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-15
 
+- **Renamed to We Have No Butler** ("No Butler" for short), at nobutler.com: the app, emails,
+  notifications, landing page, terms and privacy policy, and the link preview image.
 - **Shopping list,** in the menu: one list shared by the household. Add an item with an optional
   note ("2", "the oat one"); adding something already on the list says so instead. Tick items off
   in the store and they move to "Got it" with who bought them, for a couple of days, so a mistaken

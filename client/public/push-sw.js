@@ -10,7 +10,7 @@ self.addEventListener("push", (event) => {
   }
 
   event.waitUntil(
-    self.registration.showNotification(data.title || "Housemate", {
+    self.registration.showNotification(data.title || "No Butler", {
       body: data.body || "",
       tag: data.tag,
       icon: "/pwa-192x192.png",

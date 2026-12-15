@@ -27,16 +27,16 @@ const TermsPrompt = () => {
   return (
     <AuthLayout
       title="Our terms and privacy policy"
-      subtitle="Please read and agree to them to keep using Housemate."
+      subtitle="Please read and agree to them to keep using No Butler."
     >
       <div className="flex flex-col gap-4 text-[15px]">
         <p>
-          Housemate now has <a href="/terms" target="_blank" className={linkClass}>Terms of Service</a> and
+          No Butler now has <a href="/terms" target="_blank" className={linkClass}>Terms of Service</a> and
           a <a href="/privacy" target="_blank" className={linkClass}>Privacy Policy</a>. They explain what
           you can expect from us, what we ask of you, and how we handle your household's information.
         </p>
         <p className="text-sm text-muted">
-          Nothing about how Housemate works or uses your information has changed. We don't sell your data
+          Nothing about how No Butler works or uses your information has changed. We don't sell your data
           or show ads.
         </p>
         <Button size="lg" block loading={loading} onClick={accept} className="mt-2">

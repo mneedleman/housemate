@@ -107,7 +107,7 @@ class Notification < ApplicationRecord
     when "suggestion" then [ "A suggestion", "/timeline" ]
     when "turn_passed" then [ "Your turn", "/timeline" ]
     when "pause_ending" then [ "Back tomorrow", "/timeline" ]
-    else [ "Housemate", "/households" ]
+    else [ "No Butler", "/households" ]
     end
     { title:, body: message, url:, tag: "notification-#{id}" }
   end

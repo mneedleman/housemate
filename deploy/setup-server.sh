@@ -38,7 +38,7 @@ APP_DOMAIN=$APP_DOMAIN
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 SECRET_KEY_BASE=$(openssl rand -hex 64)
 # Email (Amazon SES): fill these in before deploying; see "Set up email" in deploy/README.md
-# MAIL_FROM=Housemate <no-reply@your-domain>
+# MAIL_FROM=No Butler <no-reply@your-domain>
 # SMTP_USERNAME=
 # SMTP_PASSWORD=
 EOF

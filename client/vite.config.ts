@@ -87,8 +87,8 @@ export default defineConfig({
       // Registered by the app itself (src/utils/serviceWorker.ts), not a generated registerSW.js
       injectRegister: false,
       manifest: {
-        name: "Housemate",
-        short_name: "Housemate",
+        name: "We Have No Butler",
+        short_name: "No Butler",
         description: "Shared chores and leftovers for your household",
         // Straight into the app; "/" is the public landing page
         start_url: "/dashboard",

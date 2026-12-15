@@ -8,7 +8,7 @@ Features that have been planned but not built yet. Remove an entry once it ships
   push (e.g. iPhone users who haven't added the app to their home screen). Email reputation matters
   more than reach, so it doesn't ship until all of these are in place:
   - Opt-in only, and only for verified addresses (`email_verified_at`).
-  - Send from a subdomain (e.g. `notify.housemate.info`) with its own SES configuration set, so a
+  - Send from a subdomain (e.g. `notify.nobutler.com`) with its own SES configuration set, so a
     reputation problem with reminders can't block password resets or invitations.
   - SES bounce and complaint events go through SNS to an endpoint that turns email reminders off for
     that address immediately. Use SES's account-level suppression list as well.

@@ -28,7 +28,7 @@ const VerifyEmailPage = () => {
         const value = res.data?.verifyEmail?.token
         if (!value) throw new Error("No token")
         startSession(value)
-        toast.success("Email confirmed. Welcome to Housemate!")
+        toast.success("Email confirmed. Welcome to No Butler!")
         navigate("/dashboard", { replace: true })
       })
       .catch((e) => setError(CombinedGraphQLErrors.is(e) ? e.message : "Couldn't confirm your email"))

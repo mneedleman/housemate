@@ -45,7 +45,7 @@ RSpec.describe "Household invitations", type: :request do
       expect(body.dig("data", "inviteToHousehold")).to include("email" => "new.person@example.com", "status" => "pending")
       mail = ActionMailer::Base.deliveries.last
       expect(mail.to).to eq([ "new.person@example.com" ])
-      expect(mail.subject).to eq("Olive Owner invited you to Beach House on Housemate")
+      expect(mail.subject).to eq("Olive Owner invited you to Beach House on No Butler")
       expect(mail.html_part.body.to_s).to include("http://localhost:8080/invite/#{token_from_last_email}")
     end
 

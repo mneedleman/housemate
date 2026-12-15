@@ -8,9 +8,9 @@ const Mark = () => (
 )
 
 const Logo = ({ compact }: { compact?: boolean }) => (
-  <Link to="/dashboard" className="inline-flex items-center gap-2.5" aria-label="Housemate home">
+  <Link to="/dashboard" className="inline-flex items-center gap-2.5" aria-label="No Butler home">
     <Mark />
-    {!compact && <span className="text-lg font-semibold tracking-tight">Housemate</span>}
+    {!compact && <span className="text-lg font-semibold tracking-tight">No Butler</span>}
   </Link>
 )
 

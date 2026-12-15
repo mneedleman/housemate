@@ -61,7 +61,7 @@ previous version keeps running.
 Do everything in the **same region as the server**. The examples use `us-west-2` (Oregon).
 
 1. **Verify the domain.** In the SES console, go to **Identities → Create identity → Domain**, enter
-   `housemate.info`, and keep **Easy DKIM (RSA 2048-bit)** selected. SES shows three `CNAME` records. Add them
+   `nobutler.com`, and keep **Easy DKIM (RSA 2048-bit)** selected. SES shows three `CNAME` records. Add them
    in Cloudflare with the proxy set to **DNS only** (grey cloud). The identity shows **Verified**, usually within
    an hour.
 2. **Add a DMARC record** in Cloudflare so receivers trust the DKIM signatures. Start in monitoring mode:
@@ -77,7 +77,7 @@ Do everything in the **same region as the server**. The examples use `us-west-2`
    ```bash
    ssh -i ~/.ssh/lightsail-housemate.pem ubuntu@STATIC_IP
    cat >> /opt/housemate/.env <<'EOF'
-   MAIL_FROM=Housemate <no-reply@housemate.info>
+   MAIL_FROM=No Butler <no-reply@nobutler.com>
    SMTP_USERNAME=<SMTP username from step 3>
    SMTP_PASSWORD=<SMTP password from step 3>
    EOF

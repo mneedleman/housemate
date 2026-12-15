@@ -48,7 +48,7 @@ services:
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:?set SECRET_KEY_BASE}
       # Links in emails point here
       APP_URL: https://${APP_DOMAIN}
-      # Email via Amazon SES. MAIL_FROM must be on the SES-verified domain, e.g. "Housemate <no-reply@housemate.info>"
+      # Email via Amazon SES. MAIL_FROM must be on the SES-verified domain, e.g. "No Butler <no-reply@nobutler.com>"
       MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM (see deploy/README.md)}
       SMTP_ADDRESS: ${SMTP_ADDRESS:-email-smtp.us-west-2.amazonaws.com}
       SMTP_PORT: ${SMTP_PORT:-587}
