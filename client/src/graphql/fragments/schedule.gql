@@ -1,0 +1,13 @@
+fragment Schedule on Schedule {
+  every
+  unit
+  weekdays
+  days
+  weekdaysOfMonth {
+    week
+    weekday
+  }
+  dates
+  onSetDays
+  label
+}

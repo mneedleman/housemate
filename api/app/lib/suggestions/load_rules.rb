@@ -7,8 +7,8 @@ module Suggestions
       BUSY = 4
 
       def self.call(context)
-        weekly = context.my_items.select { |item| item.weeks? && item.frequency_value == 1 && item.repeat_days.size == 1 }
-        by_day = weekly.group_by { |item| item.repeat_days.first }
+        weekly = context.my_items.select { |item| every_week?(item) && weekdays(item).size == 1 }
+        by_day = weekly.group_by { |item| weekdays(item).first }
         busy_day, tasks = by_day.max_by { |day, group| [ group.size, -day ] }
         return [] if tasks.nil? || tasks.size < BUSY
 
@@ -22,7 +22,7 @@ module Suggestions
 
         worst = stats.max_by { |task_stats| [ task_stats.put_off_share, -task_stats.item.id ] }.item
         [ candidate(context, item: worst, score: 0.5,
-          change: { "task" => { "repeat_days" => [ quiet ] } },
+          change: { "task" => schedule_with(worst, weekdays: [ quiet ]) },
           evidence: { "day" => busy_day, "tasks_that_day" => tasks.size, "to" => quiet }) ]
       end
     end

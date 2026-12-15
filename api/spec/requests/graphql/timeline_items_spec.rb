@@ -30,7 +30,7 @@ RSpec.describe "GraphQL timelineItems", type: :request do
   context "when the item has been completed and has a frequency" do
     let!(:item) do
       create(:timeline_item, user: user, household: household,
-        last_completed_at: Time.utc(2026, 1, 10), frequency_value: 2, frequency_unit: :weeks)
+        last_completed_at: Time.utc(2026, 1, 10), schedule: { "every" => 2, "unit" => "weeks" })
     end
 
     it "is due one interval after the last completion" do
@@ -43,7 +43,7 @@ RSpec.describe "GraphQL timelineItems", type: :request do
   it "creates an item with a chosen first due date" do
     post "/graphql",
       params: {
-        query: "mutation($d: ISO8601DateTime) { createTimelineItem(title: \"Water plants\", frequencyValue: 1, frequencyUnit: weeks, nextDueAt: $d) { nextDueAt } }",
+        query: "mutation($d: ISO8601DateTime) { createTimelineItem(title: \"Water plants\", schedule: { every: 1, unit: weeks }, nextDueAt: $d) { nextDueAt } }",
         variables: { d: "2026-02-01T00:00:00Z" }
       },
       headers: { "Authorization" => "Bearer #{token}" },
@@ -52,22 +52,24 @@ RSpec.describe "GraphQL timelineItems", type: :request do
     expect(response.parsed_body.dig("data", "createTimelineItem", "nextDueAt")).to eq("2026-02-01T00:00:00Z")
   end
 
-  # frequencyUnit reads back as "week" when the value is 1, and clients send it back as is
-  it "accepts a singular frequency unit" do
+  it "reads back its schedule, and how it repeats in words" do
     post "/graphql",
-      params: { query: "mutation { createTimelineItem(title: \"Water plants\", frequencyValue: 1, frequencyUnit: week) { frequencyUnit } }" },
+      params: { query: "mutation { createTimelineItem(title: \"Water plants\", schedule: { every: 2, unit: weeks }) " \
+        "{ schedule { every unit weekdays onSetDays } repeatLabel oneOff } }" },
       headers: { "Authorization" => "Bearer #{token}" },
       as: :json
 
-    expect(response.parsed_body["errors"]).to be_nil
-    expect(TimelineItem.last).to be_weeks
+    expect(response.parsed_body.dig("data", "createTimelineItem")).to eq(
+      "schedule" => { "every" => 2, "unit" => "weeks", "weekdays" => [], "onSetDays" => false },
+      "repeatLabel" => "2 weeks after it's done", "oneOff" => false
+    )
   end
 
   describe "editing the next due date" do
     let(:user) { create(:user, household: household, households: [ household ]) }
     let!(:item) do
       create(:timeline_item, user: user, household: household,
-        last_completed_at: Time.utc(2026, 1, 10), frequency_value: 1, frequency_unit: :weeks)
+        last_completed_at: Time.utc(2026, 1, 10), schedule: { "every" => 1, "unit" => "weeks" })
     end
 
     def edit(args, variables = {})
@@ -103,18 +105,41 @@ RSpec.describe "GraphQL timelineItems", type: :request do
       response.parsed_body
     end
 
-    let(:fields) { "nextDueAt dueTime repeatDays timeZone" }
+    let(:fields) { "nextDueAt dueTime schedule { weekdays } timeZone" }
 
     it "creates a task due on weekdays at a time" do
       body = travel_to(Time.utc(2026, 1, 17, 15)) do
-        gql("mutation { createTimelineItem(title: \"Walk the dog\", frequencyValue: 1, frequencyUnit: weeks, " \
-          "dueTime: \"08:00\", repeatDays: [1, 2, 3, 4, 5], timeZone: \"America/New_York\") { #{fields} } }")
+        gql("mutation { createTimelineItem(title: \"Walk the dog\", schedule: { every: 1, unit: weeks, weekdays: [1, 2, 3, 4, 5] }, " \
+          "dueTime: \"08:00\", timeZone: \"America/New_York\") { #{fields} } }")
       end
 
       expect(body.dig("data", "createTimelineItem")).to eq(
-        "nextDueAt" => "2026-01-19T13:00:00Z", "dueTime" => "08:00", "repeatDays" => [ 1, 2, 3, 4, 5 ],
+        "nextDueAt" => "2026-01-19T13:00:00Z", "dueTime" => "08:00", "schedule" => { "weekdays" => [ 1, 2, 3, 4, 5 ] },
         "timeZone" => "America/New_York"
       )
+    end
+
+    it "creates a task due monthly on the second Monday, and yearly on dates" do
+      monthly, yearly = travel_to(Time.utc(2026, 12, 15, 15)) do
+        [ gql("mutation { createTimelineItem(title: \"Deep clean\", timeZone: \"UTC\", " \
+            "schedule: { every: 1, unit: months, weekdaysOfMonth: [{ week: 2, weekday: 1 }] }) { nextDueAt repeatLabel } }"),
+          gql("mutation { createTimelineItem(title: \"Smoke alarms\", timeZone: \"UTC\", " \
+            "schedule: { every: 1, unit: years, dates: [\"12-10\", \"04-10\"] }) { nextDueAt repeatLabel schedule { dates } } }") ]
+      end
+
+      expect(monthly.dig("data", "createTimelineItem")).to eq("nextDueAt" => "2027-01-11T00:00:00Z", "repeatLabel" => "Monthly on the second Monday")
+      expect(yearly.dig("data", "createTimelineItem")).to eq("nextDueAt" => "2027-04-10T00:00:00Z",
+        "repeatLabel" => "Yearly on Apr 10 and Dec 10", "schedule" => { "dates" => [ "04-10", "12-10" ] })
+    end
+
+    it "makes it a one-off with a null schedule, and keeps the schedule when it's left out" do
+      item.update!(due_time: "09:00")
+
+      kept = gql("mutation { editTimelineItem(id: #{item.id}, title: \"Foo\") { oneOff } }")
+      expect(kept.dig("data", "editTimelineItem", "oneOff")).to be(false)
+
+      one_off = gql("mutation($s: ScheduleInput) { editTimelineItem(id: #{item.id}, title: \"Foo\", schedule: $s) { oneOff repeatLabel } }", s: nil)
+      expect(one_off.dig("data", "editTimelineItem")).to eq("oneOff" => true, "repeatLabel" => "One-off")
     end
 
     it "defaults to your time zone" do
@@ -126,18 +151,25 @@ RSpec.describe "GraphQL timelineItems", type: :request do
     end
 
     it "clears the time with null and keeps the days when they're left out" do
-      item.update!(frequency_value: 1, frequency_unit: :weeks, repeat_days: [ 2 ], due_time: "09:00")
+      item.update!(schedule: { "every" => 1, "unit" => "weeks", "weekdays" => [ 2 ] }, due_time: "09:00")
 
       body = gql("mutation($t: String) { editTimelineItem(id: #{item.id}, title: \"Foo\", dueTime: $t) { #{fields} } }", t: nil)
 
       expect(body["errors"]).to be_nil
-      expect(body.dig("data", "editTimelineItem")).to include("dueTime" => nil, "repeatDays" => [ 2 ])
+      expect(body.dig("data", "editTimelineItem")).to include("dueTime" => nil, "schedule" => { "weekdays" => [ 2 ] })
     end
 
-    it "refuses chosen days for a task that doesn't repeat weekly" do
-      body = gql("mutation { createTimelineItem(title: \"Rent\", frequencyValue: 1, frequencyUnit: months, repeatDays: [1]) { id } }")
+    it "refuses set days that don't fit the unit, saying why" do
+      body = gql("mutation { createTimelineItem(title: \"Rent\", schedule: { every: 1, unit: months, weekdays: [1] }) { id } }")
 
-      expect(body["errors"].first["message"]).to include("weekly")
+      expect(body["errors"].first["message"]).to include("can't have weekdays when it repeats in months")
+    end
+
+    it "refuses more than 12 yearly dates" do
+      dates = (1..12).map { |month| "\"#{format('%02d', month)}-01\"" }.push("\"06-15\"").join(", ")
+      body = gql("mutation { createTimelineItem(title: \"Too many\", schedule: { every: 1, unit: years, dates: [#{dates}] }) { id } }")
+
+      expect(body["errors"].first["message"]).to include("12 dates at most")
     end
   end
 

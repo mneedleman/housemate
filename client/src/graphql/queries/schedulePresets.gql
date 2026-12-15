@@ -1,0 +1,9 @@
+# import Schedule from "../fragments/schedule.gql"
+query schedulePresets($date: ISO8601Date!) {
+  schedulePresets(date: $date) {
+    label
+    schedule {
+      ...Schedule
+    }
+  }
+}

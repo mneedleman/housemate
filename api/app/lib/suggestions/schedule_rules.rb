@@ -6,7 +6,7 @@ module Suggestions
     # often as it really gets done
     class RepeatLessOften < TaskRule
       def self.check(context, item, stats)
-        return unless repeating?(item) && item.repeat_days.empty?
+        return unless after_done?(item)
         return if stats.actions < MIN_ACTIONS || stats.completions.empty? || stats.put_off_share < 0.5
         # Snoozed to the next day each time, it's the due time that doesn't fit
         return if RemoveDueTime.applies?(item, stats)
@@ -23,8 +23,7 @@ module Suggestions
         value, unit = Interval.from_days(typical ? [ typical, current * 1.5 ].max : current * 2)
         return if Interval.days(value, unit) <= current
 
-        candidate(context, item:, evidence:, score:,
-          change: { "task" => { "frequency_value" => value, "frequency_unit" => unit } })
+        candidate(context, item:, evidence:, score:, change: { "task" => repeat_every(value, unit) })
       end
     end
 
@@ -32,7 +31,7 @@ module Suggestions
     # it's really done
     class MatchHowOftenDone < TaskRule
       def self.check(context, item, stats)
-        return unless repeating?(item) && item.repeat_days.empty? && stats.completions.size >= MIN_ACTIONS
+        return unless after_done?(item) && stats.completions.size >= MIN_ACTIONS
         return unless (typical = stats.median_gap_days)
 
         current = Interval.days_of(item)
@@ -41,8 +40,7 @@ module Suggestions
         value, unit = Interval.from_days(typical)
         return if Interval.days(value, unit) <= current
 
-        candidate(context, item:, score: 0.55,
-          change: { "task" => { "frequency_value" => value, "frequency_unit" => unit } },
+        candidate(context, item:, score: 0.55, change: { "task" => repeat_every(value, unit) },
           evidence: { "typical_days" => typical.round, "late" => stats.late_count(1.day), "completions" => stats.completions.size })
       end
     end
@@ -50,7 +48,7 @@ module Suggestions
     # Done well before it's due every time: repeat it more often
     class RepeatMoreOften < TaskRule
       def self.check(context, item, stats)
-        return unless repeating?(item) && item.repeat_days.empty? && stats.completions.size >= MIN_ACTIONS
+        return unless after_done?(item) && stats.completions.size >= MIN_ACTIONS
 
         current = Interval.days_of(item)
         early = stats.completions.all? { |completion| (late = completion.lateness) && late <= -(current * 0.25).days }
@@ -60,8 +58,7 @@ module Suggestions
         value, unit = Interval.from_days(typical)
         return if Interval.days(value, unit) >= current
 
-        candidate(context, item:, score: 0.3,
-          change: { "task" => { "frequency_value" => value, "frequency_unit" => unit } },
+        candidate(context, item:, score: 0.3, change: { "task" => repeat_every(value, unit) },
           evidence: { "typical_days" => typical.round, "completions" => stats.completions.size })
       end
     end
@@ -76,7 +73,7 @@ module Suggestions
         return if item.created_at > context.now - 4.weeks
 
         candidate(context, item:, score: 0.7,
-          change: { "task" => { "frequency_unit" => "never", "frequency_value" => nil, "repeat_days" => [] } },
+          change: { "task" => { "schedule" => nil } },
           evidence: { "put_off" => stats.put_offs })
       end
     end
@@ -84,14 +81,14 @@ module Suggestions
     # A weekly task done on the same other day most weeks: move it to that day
     class MoveToDay < TaskRule
       def self.check(context, item, stats)
-        return unless item.weeks? && item.frequency_value == 1 && item.repeat_days.size <= 1
+        return unless every_week?(item) && weekdays(item).size <= 1
         return if stats.completions.size < MIN_ACTIONS
 
         day, times = stats.weekdays.tally.max_by { |weekday, count| [ count, -weekday ] }
-        return if times < stats.completions.size * 0.75 || item.repeat_days == [ day ]
+        return if times < stats.completions.size * 0.75 || weekdays(item) == [ day ]
 
         candidate(context, item:, score: 0.5,
-          change: { "task" => { "repeat_days" => [ day ] } },
+          change: { "task" => schedule_with(item, weekdays: [ day ]) },
           evidence: { "day" => day, "times" => times, "completions" => stats.completions.size })
       end
     end
@@ -99,14 +96,14 @@ module Suggestions
     # Due on several days a week, but some of them are never done: drop those
     class DropDays < TaskRule
       def self.check(context, item, stats)
-        return unless item.weeks? && item.repeat_days.size >= 2
+        return unless item.schedule&.unit == "weeks" && weekdays(item).size >= 2
 
         by_day = stats.instances.select(&:scheduled_for).group_by { |row| row.scheduled_for.in_time_zone(item.zone).wday }
-        unused = item.repeat_days.select { |day| (rows = by_day[day] || []).size >= 3 && rows.none?(&:completion?) }
-        return if unused.empty? || unused.size == item.repeat_days.size
+        unused = weekdays(item).select { |day| (rows = by_day[day] || []).size >= 3 && rows.none?(&:completion?) }
+        return if unused.empty? || unused.size == weekdays(item).size
 
         candidate(context, item:, score: 0.55,
-          change: { "task" => { "repeat_days" => item.repeat_days - unused } },
+          change: { "task" => schedule_with(item, weekdays: weekdays(item) - unused) },
           evidence: { "days" => unused })
       end
     end

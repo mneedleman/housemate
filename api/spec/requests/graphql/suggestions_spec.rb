@@ -9,7 +9,7 @@ RSpec.describe "GraphQL suggestions", type: :request do
   let(:user) { create(:user, household:, households: [ household ], created_at: now - 10.weeks, last_seen_at: now - 1.day) }
   let(:housemate) { create(:user, household:, households: [ household ], created_at: now - 10.weeks) }
   let(:item) do
-    create(:timeline_item, household:, user:, title: "Bins", assignee: user, frequency_value: 1, frequency_unit: :weeks,
+    create(:timeline_item, household:, user:, title: "Bins", assignee: user, schedule: { "every" => 1, "unit" => "weeks" },
       last_completed_at: now - 3.days, next_due_at: now + 4.days)
   end
 
@@ -23,11 +23,11 @@ RSpec.describe "GraphQL suggestions", type: :request do
 
   def offer_repeat_less_often
     candidate = Suggestions::Candidate.new(kind: "repeat_less_often", household:, item:, score: 0.6,
-      evidence: { "put_off" => 3, "actions" => 5 }, change: { "task" => { "frequency_value" => 2, "frequency_unit" => "weeks" } })
+      evidence: { "put_off" => 3, "actions" => 5 }, change: { "task" => { "schedule" => { "every" => 2, "unit" => "weeks" } } })
     Suggestions::Generator.offer!(Suggestions::Context.new(user, now:), candidate)
   end
 
-  SUGGESTION = "{ id title detail actionLabel appliedMessage undoable turnsOnPush timelineItem { id frequency } }"
+  SUGGESTION = "{ id title detail actionLabel appliedMessage undoable turnsOnPush timelineItem { id repeatLabel } }"
 
   describe "suggestion" do
     it "is the one to show you now" do
@@ -41,7 +41,7 @@ RSpec.describe "GraphQL suggestions", type: :request do
         "appliedMessage" => "“Bins” now repeats every 2 weeks",
         "undoable" => true,
         "turnsOnPush" => false,
-        "timelineItem" => { "id" => item.id.to_s, "frequency" => "1 week" }
+        "timelineItem" => { "id" => item.id.to_s, "repeatLabel" => "A week after it's done" }
       )
     end
 
@@ -86,16 +86,16 @@ RSpec.describe "GraphQL suggestions", type: :request do
     it "makes the change and can be undone" do
       suggestion = offer_repeat_less_often
 
-      body = gql("mutation($id: ID!) { applySuggestion(id: $id) { status timelineItem { frequency } } }", id: suggestion.id)
-      expect(body.dig("data", "applySuggestion")).to eq("status" => "applied", "timelineItem" => { "frequency" => "2 weeks" })
+      body = gql("mutation($id: ID!) { applySuggestion(id: $id) { status timelineItem { repeatLabel } } }", id: suggestion.id)
+      expect(body.dig("data", "applySuggestion")).to eq("status" => "applied", "timelineItem" => { "repeatLabel" => "2 weeks after it's done" })
 
-      body = gql("mutation($id: ID!) { undoSuggestion(id: $id) { status timelineItem { frequency } } }", id: suggestion.id)
-      expect(body.dig("data", "undoSuggestion")).to eq("status" => "undone", "timelineItem" => { "frequency" => "1 week" })
+      body = gql("mutation($id: ID!) { undoSuggestion(id: $id) { status timelineItem { repeatLabel } } }", id: suggestion.id)
+      expect(body.dig("data", "undoSuggestion")).to eq("status" => "undone", "timelineItem" => { "repeatLabel" => "A week after it's done" })
     end
 
     it "is refused, and takes the suggestion back, once the task's changed since" do
       suggestion = offer_repeat_less_often
-      item.update!(frequency_value: 4)
+      item.update!(schedule: { "every" => 4, "unit" => "weeks" })
 
       body = gql("mutation($id: ID!) { applySuggestion(id: $id) { status } }", id: suggestion.id)
       expect(body.dig("errors", 0, "message")).to eq("That's changed since it was suggested")
@@ -107,7 +107,7 @@ RSpec.describe "GraphQL suggestions", type: :request do
 
       body = gql("mutation($id: ID!) { applySuggestion(id: $id) { status } }", as: housemate, id: suggestion.id)
       expect(body.dig("errors", 0, "message")).to eq("Not found")
-      expect(item.reload.frequency_value).to eq(1)
+      expect(item.reload.schedule.every).to eq(1)
     end
   end
 
@@ -174,8 +174,7 @@ RSpec.describe "GraphQL suggestions", type: :request do
     it "notes the visit, and offers a fresh start after being away with tasks piling up" do
       user.update!(last_seen_at: now - 20.days)
       3.times do |n|
-        create(:timeline_item, household:, user:, title: "Task #{n}", assignee: user, frequency_value: 1,
-          frequency_unit: :weeks, next_due_at: now - (n + 1).days)
+        create(:timeline_item, household:, user:, title: "Task #{n}", assignee: user, schedule: { "every" => 1, "unit" => "weeks" }, next_due_at: now - (n + 1).days)
       end
 
       title = gql("{ suggestion { title detail } }").dig("data", "suggestion", "title")

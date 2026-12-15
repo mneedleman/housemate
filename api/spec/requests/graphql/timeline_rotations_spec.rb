@@ -5,7 +5,7 @@ RSpec.describe "GraphQL task rotations", type: :request do
   let(:household) { create(:household, owner:) }
   let(:housemate) { create(:user, name: "Ben", household:, households: [ household ]) }
   let(:outsider) { create(:user) }
-  let!(:item) { create(:timeline_item, user: owner, household:, frequency_value: 1, frequency_unit: :weeks) }
+  let!(:item) { create(:timeline_item, user: owner, household:, schedule: { "every" => 1, "unit" => "weeks" }) }
 
   before { owner.update!(household:, households: [ household ]) }
 
@@ -26,7 +26,7 @@ RSpec.describe "GraphQL task rotations", type: :request do
 
   describe "creating" do
     def create_item(variables)
-      gql("mutation($u: [ID!], $a: ID) { createTimelineItem(title: \"Bins\", rotationUserIds: $u, assigneeId: $a) { assignee { id } rotation { id } } }",
+      gql("mutation($u: [ID!], $a: ID) { createTimelineItem(title: \"Bins\", schedule: { every: 1, unit: weeks }, rotationUserIds: $u, assigneeId: $a) { assignee { id } rotation { id } } }",
         variables)
     end
 
@@ -55,7 +55,7 @@ RSpec.describe "GraphQL task rotations", type: :request do
     end
 
     it "refuses a private task that rotates" do
-      body = gql("mutation($u: [ID!]) { createTimelineItem(title: \"Bins\", private: true, rotationUserIds: $u) { id } }",
+      body = gql("mutation($u: [ID!]) { createTimelineItem(title: \"Bins\", schedule: { every: 1, unit: weeks }, private: true, rotationUserIds: $u) { id } }",
         { u: [ owner.id.to_s, housemate.id.to_s ] })
 
       expect(body.dig("errors", 0, "message")).to eq("A private task can't rotate")

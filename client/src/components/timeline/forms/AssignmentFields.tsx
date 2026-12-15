@@ -50,7 +50,8 @@ const AssignmentFields = ({ members, rotating = false }: Props) => {
     },
   })
   const assigneeId = useWatch({ name: "assigneeId" }) as string | null | undefined
-  const oneOff = useWatch({ name: "frequencyUnit" }) == "never"
+  // No schedule: a one-off
+  const oneOff = useWatch({ name: "schedule" }) === null
 
   const ids: string[] = order.value ?? []
   const byId = new Map(members.map((member) => [member.id, member]))

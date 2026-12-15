@@ -8,7 +8,7 @@ RSpec.describe "GraphQL snoozeTimelineItem", type: :request do
   let(:due) { Time.utc(2026, 3, 1, 12) }
   let!(:item) do
     create(:timeline_item, user: creator, household: household, assignee: creator,
-      frequency_value: 1, frequency_unit: :weeks, last_completed_at: due - 1.week, next_due_at: due)
+      schedule: { "every" => 1, "unit" => "weeks" }, last_completed_at: due - 1.week, next_due_at: due)
   end
 
   around { |example| travel_to(Time.utc(2026, 3, 2, 9)) { example.run } }

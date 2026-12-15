@@ -14,9 +14,11 @@ RSpec.describe "Suggestion rules" do
 
   around { |example| travel_to(now) { example.run } }
 
-  def task(title: "Bins", assignee: user, **attributes)
+  # Weekly, a week after it's done, or on `weekdays`
+  def task(title: "Bins", assignee: user, weekdays: nil, **attributes)
+    schedule = { "every" => 1, "unit" => "weeks" }.merge(weekdays ? { "weekdays" => weekdays } : {})
     create(:timeline_item, household:, user:, title:, assignee:, time_zone: "UTC", created_at: now - 9.weeks,
-      frequency_value: 1, frequency_unit: :weeks, last_completed_at: now - 3.days, next_due_at: now + 4.days, **attributes)
+      last_completed_at: now - 3.days, next_due_at: now + 4.days, **{ schedule: }.merge(attributes))
   end
 
   def found(rule) = rule.call(Suggestions::Context.new(user, now:))
@@ -34,7 +36,7 @@ RSpec.describe "Suggestion rules" do
       [ 6, 5, 3 ].each { |weeks| snoozed(item, at: now - weeks.weeks) }
 
       candidate = found(described_class).sole
-      expect(candidate.change).to eq("task" => { "frequency_value" => 3, "frequency_unit" => "weeks" })
+      expect(candidate.change).to eq("task" => { "schedule" => { "every" => 3, "unit" => "weeks" } })
       expect(offered(candidate).title).to eq("Repeat “Bins” every 3 weeks?")
       expect(offered(candidate)).to be_nil # already pending
     end
@@ -62,18 +64,18 @@ RSpec.describe "Suggestion rules" do
       [ 42, 28, 14, 1 ].each { |days| done(item, at: now - days.days, due: now - (days + 7).days) }
 
       candidate = found(described_class).sole
-      expect(candidate.change).to eq("task" => { "frequency_value" => 2, "frequency_unit" => "weeks" })
+      expect(candidate.change).to eq("task" => { "schedule" => { "every" => 2, "unit" => "weeks" } })
       expect(offered(candidate).detail).to eq("It usually gets done about every 14 days, and it's been late 4 of the last 4 times.")
     end
   end
 
   describe Suggestions::ScheduleRules::RepeatMoreOften do
     it "suggests repeating more often when it's always done well early" do
-      item = task(frequency_value: 10, frequency_unit: :days)
+      item = task(schedule: { "every" => 10, "unit" => "days" })
       [ 24, 18, 12, 6 ].each { |days| done(item, at: now - days.days, due: now - (days - 4).days) }
 
       candidate = found(described_class).sole
-      expect(candidate.change).to eq("task" => { "frequency_value" => 6, "frequency_unit" => "days" })
+      expect(candidate.change).to eq("task" => { "schedule" => { "every" => 6, "unit" => "days" } })
       expect(offered(candidate).action).to eq("Repeat every 6 days")
     end
   end
@@ -85,7 +87,7 @@ RSpec.describe "Suggestion rules" do
       [ 3, 1 ].each { |weeks| skipped(item, at: now - weeks.weeks) }
 
       candidate = found(described_class).sole
-      expect(candidate.change).to eq("task" => { "frequency_unit" => "never", "frequency_value" => nil, "repeat_days" => [] })
+      expect(candidate.change).to eq("task" => { "schedule" => nil })
       expect(offered(candidate).title).to eq("Stop repeating “Bins”?")
     end
 
@@ -99,25 +101,25 @@ RSpec.describe "Suggestion rules" do
 
   describe Suggestions::ScheduleRules::MoveToDay do
     it "suggests the day it's usually done" do
-      item = task(repeat_days: [ 1 ])
+      item = task(weekdays: [ 1 ])
       # Saturdays
       [ 2, 9, 16, 23 ].each { |days| done(item, at: now - days.days) }
 
       candidate = found(described_class).sole
-      expect(candidate.change).to eq("task" => { "repeat_days" => [ 6 ] })
+      expect(candidate.change).to eq("task" => { "schedule" => { "every" => 1, "unit" => "weeks", "weekdays" => [ 6 ] } })
       expect(offered(candidate).title).to eq("Move “Bins” to Saturdays?")
     end
   end
 
   describe Suggestions::ScheduleRules::DropDays do
     it "suggests dropping days it's never done on" do
-      item = task(repeat_days: [ 1, 4 ])
+      item = task(weekdays: [ 1, 4 ])
       # Mondays done, Thursdays skipped
       [ 7, 14, 21 ].each { |days| done(item, at: now - days.days, due: now - days.days) }
       [ 4, 11, 18 ].each { |days| skipped(item, at: now - days.days, due: now - days.days) }
 
       candidate = found(described_class).sole
-      expect(candidate.change).to eq("task" => { "repeat_days" => [ 1 ] })
+      expect(candidate.change).to eq("task" => { "schedule" => { "every" => 1, "unit" => "weeks", "weekdays" => [ 1 ] } })
       expect(offered(candidate).title).to eq("Stop doing “Bins” on Thursdays?")
     end
   end
@@ -138,7 +140,7 @@ RSpec.describe "Suggestion rules" do
 
   describe Suggestions::ScheduleRules::UndateOneOff do
     it "offers to take the date off a one-off that's long overdue" do
-      task(frequency_unit: :never, next_due_at: now - 20.days)
+      task(schedule: nil, next_due_at: now - 20.days)
 
       candidate = found(described_class).sole
       expect(candidate.change).to eq("task" => { "next_due_at" => nil })
@@ -258,13 +260,13 @@ RSpec.describe "Suggestion rules" do
 
   describe Suggestions::LoadRules::SpreadOut do
     it "suggests moving the task put off most from a busy day to the quietest" do
-      tasks = %w[Bins Plants Laundry Hoover].map { |title| task(title:, repeat_days: [ 1 ]) }
+      tasks = %w[Bins Plants Laundry Hoover].map { |title| task(title:, weekdays: [ 1 ]) }
       tasks.each { |item| done(item, at: now - 1.week) && snoozed(item, at: now - 2.weeks) }
       snoozed(tasks[2], at: now - 3.weeks)
 
       candidate = found(described_class).sole
       expect(candidate.item).to eq(tasks[2])
-      expect(candidate.change).to eq("task" => { "repeat_days" => [ 2 ] })
+      expect(candidate.change).to eq("task" => { "schedule" => { "every" => 1, "unit" => "weeks", "weekdays" => [ 2 ] } })
       expect(offered(candidate).title).to eq("Move “Laundry” to Tuesdays?")
     end
   end

@@ -34,8 +34,8 @@ RSpec.describe TaskReminder do
 
   def due(days, unit: "days", value: 1, **attrs)
     date = Time.find_zone("America/New_York").local(2026, 12, 10) + days.days
-    create(:timeline_item, household: home, user: me, title: "Task", frequency_unit: unit, frequency_value: value,
-      next_due_at: date, **attrs)
+    schedule = unit == "never" ? nil : { "every" => value, "unit" => unit }
+    create(:timeline_item, household: home, user: me, title: "Task", schedule:, next_due_at: date, **attrs)
   end
 
   def messages(user = me) = user.notifications.newest_first.map(&:message)
@@ -154,13 +154,6 @@ RSpec.describe TaskReminder do
 
       expect(described_class.send_due!).to eq(0)
     end
-
-    it "still sends overdue notices for tasks with no frequency set" do
-      due(-1, unit: nil, value: nil, title: "Shed")
-
-      described_class.send_due!
-      expect(messages).to contain_exactly(a_string_including("“Shed”"))
-    end
   end
 
   describe "who hears about it" do
@@ -210,7 +203,7 @@ RSpec.describe TaskReminder do
     end
 
     it "leaves out other households" do
-      create(:timeline_item, household: create(:household), next_due_at: 1.day.ago, frequency_value: 1)
+      create(:timeline_item, household: create(:household), next_due_at: 1.day.ago, schedule: { "every" => 1, "unit" => "days" })
 
       expect(described_class.send_due!).to eq(0)
     end

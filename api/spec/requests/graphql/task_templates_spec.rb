@@ -14,19 +14,20 @@ RSpec.describe "GraphQL task templates", type: :request do
   end
 
   def add(*ids, as: user)
-    gql("mutation($ids: [ID!]!) { addTaskTemplates(templateIds: $ids) { id title frequencyValue frequencyUnit body private assignees { id } nextDueAt } }",
+    gql("mutation($ids: [ID!]!) { addTaskTemplates(templateIds: $ids) { id title schedule { every unit days } body private assignees { id } nextDueAt } }",
       { ids: }, as:)
   end
 
   describe "taskTemplates" do
-    let(:query) { "{ taskTemplates { id category title frequencyValue frequencyUnit body inHousehold } }" }
+    let(:query) { "{ taskTemplates { id category title schedule { every unit days label } body inHousehold } }" }
 
     it "lists them all, in order, with their repeats" do
       templates = gql(query).dig("data", "taskTemplates")
 
       expect(templates.map { |t| t["id"] }).to eq(TaskTemplates::ALL.map(&:id))
       expect(templates).to include(include("id" => "replace_hvac_filter", "title" => "Replace the HVAC filter",
-        "frequencyValue" => 3, "frequencyUnit" => "months", "category" => "Filters and safety"))
+        "schedule" => { "every" => 3, "unit" => "months", "days" => [ 1 ], "label" => "Every 3 months on the 1st" },
+        "category" => "Filters and safety"))
     end
 
     it "says which the current household already has, ignoring case" do
@@ -49,17 +50,19 @@ RSpec.describe "GraphQL task templates", type: :request do
   end
 
   describe "addTaskTemplates" do
-    it "adds a shared, unassigned, unscheduled task for each" do
-      body = add("vacuum", "replace_hvac_filter")
+    it "adds a shared, unassigned task for each, unscheduled unless it's on set days" do
+      body = travel_to(Time.utc(2026, 12, 15, 15)) { add("vacuum", "replace_hvac_filter") }
 
       expect(body["errors"]).to be_nil
       added = body.dig("data", "addTaskTemplates")
       expect(added.map { |t| t["title"] }).to eq([ "Vacuum", "Replace the HVAC filter" ])
-      expect(added.last).to include("frequencyValue" => 3, "private" => false, "assignees" => [], "nextDueAt" => nil)
+      expect(added.first).to include("nextDueAt" => nil)
+      expect(added.last).to include("schedule" => { "every" => 3, "unit" => "months", "days" => [ 1 ] }, "private" => false,
+        "assignees" => [], "nextDueAt" => "2027-01-01T06:00:00Z")
       expect(added.last["body"]).to start_with("Every 1 to 3 months")
 
       item = household.timeline_items.find_by!(title: "Vacuum")
-      expect(item).to have_attributes(frequency_value: 1, frequency_unit: "weeks", user: user, time_zone: "America/Chicago")
+      expect(item).to have_attributes(schedule: Schedule.new(every: 1, unit: "weeks"), user: user, time_zone: "America/Chicago")
     end
 
     it "leaves out ones the household already has, and repeats" do

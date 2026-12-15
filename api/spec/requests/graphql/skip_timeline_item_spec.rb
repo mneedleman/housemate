@@ -8,7 +8,7 @@ RSpec.describe "GraphQL skipTimelineItem", type: :request do
   let(:due) { Time.utc(2026, 3, 3, 12) }
   let!(:item) do
     create(:timeline_item, user: creator, household: household, assignee: creator,
-      frequency_value: 1, frequency_unit: :weeks, last_completed_at: due - 1.week, next_due_at: due)
+      schedule: { "every" => 1, "unit" => "weeks" }, last_completed_at: due - 1.week, next_due_at: due)
   end
 
   around { |example| travel_to(Time.utc(2026, 3, 2, 9)) { example.run } }
@@ -36,7 +36,7 @@ RSpec.describe "GraphQL skipTimelineItem", type: :request do
   end
 
   it "refuses a one-off" do
-    item.update!(frequency_unit: :never)
+    item.update!(schedule: nil)
 
     expect(skip(as: creator).dig("errors", 0, "message")).to eq("A one-off can't be skipped: it isn't due again")
     expect(item.reload.next_due_at).to eq(due)

@@ -33,7 +33,7 @@ RSpec.describe TimelineItemInstance, type: :model do
   let(:sam) { create(:user, household:, households: [ household ]) }
   let(:due) { Time.utc(2026, 3, 3, 12) }
   let(:item) do
-    create(:timeline_item, household:, user: alex, assignee: alex, frequency_value: 1, frequency_unit: :weeks,
+    create(:timeline_item, household:, user: alex, assignee: alex, schedule: { "every" => 1, "unit" => "weeks" },
       last_completed_at: due - 1.week, next_due_at: due)
   end
 
@@ -58,7 +58,7 @@ RSpec.describe TimelineItemInstance, type: :model do
     end
 
     it "records a one-off's completion too" do
-      item.update!(frequency_unit: :never)
+      item.update!(schedule: nil)
       item.complete!(by: alex)
 
       expect(item.timeline_item_instances.completions.count).to eq(1)

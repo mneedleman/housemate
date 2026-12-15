@@ -43,7 +43,7 @@ RSpec.describe Suggestion, type: :model do
   let(:user) { create(:user, household:, households: [ household ], created_at: now - 10.weeks) }
   let(:housemate) { create(:user, household:, households: [ household ], created_at: now - 10.weeks) }
   let(:item) do
-    create(:timeline_item, household:, user:, title: "Bins", assignee: user, frequency_value: 1, frequency_unit: :weeks,
+    create(:timeline_item, household:, user:, title: "Bins", assignee: user, schedule: { "every" => 1, "unit" => "weeks" },
       last_completed_at: now - 3.days, next_due_at: now + 4.days)
   end
 
@@ -56,7 +56,7 @@ RSpec.describe Suggestion, type: :model do
   end
 
   def repeat_less_often(score: 0.5) = offer("repeat_less_often", item:, score:, evidence: { "put_off" => 3, "actions" => 5 },
-    change: { "task" => { "frequency_value" => 2, "frequency_unit" => "weeks" } })
+    change: { "task" => { "schedule" => { "every" => 2, "unit" => "weeks" } } })
 
   describe "#apply! and #undo!" do
     it "changes how often a task repeats, and puts it back" do
@@ -64,11 +64,11 @@ RSpec.describe Suggestion, type: :model do
       suggestion.apply!
 
       expect(suggestion.reload).to have_attributes(status: "applied", acted_at: now)
-      expect(item.reload).to have_attributes(frequency_value: 2, next_due_at: now - 3.days + 2.weeks)
+      expect(item.reload).to have_attributes(schedule: Schedule.new(every: 2, unit: "weeks"), next_due_at: now - 3.days + 2.weeks)
 
       suggestion.undo!
       expect(suggestion.reload.status).to eq("undone")
-      expect(item.reload).to have_attributes(frequency_value: 1, next_due_at: now + 4.days)
+      expect(item.reload).to have_attributes(schedule: Schedule.new(every: 1, unit: "weeks"), next_due_at: now + 4.days)
     end
 
     it "keeps a snoozed due date when it's undone" do
@@ -82,10 +82,10 @@ RSpec.describe Suggestion, type: :model do
 
     it "is refused once what it changes has changed since, and won't apply after that" do
       suggestion = repeat_less_often
-      item.update!(frequency_value: 3)
+      item.update!(schedule: { "every" => 3, "unit" => "weeks" })
 
       expect { suggestion.apply! }.to raise_error(Suggestions::Change::NotApplicable, "That's changed since it was suggested")
-      expect(item.reload.frequency_value).to eq(3)
+      expect(item.reload.schedule.every).to eq(3)
       expect(suggestion.applicable?).to be(false)
     end
 
@@ -154,7 +154,7 @@ RSpec.describe Suggestion, type: :model do
 
     it "skips the overdue tasks that are still overdue, and puts them back" do
       overdue = 2.times.map do |n|
-        create(:timeline_item, household:, user:, assignee: user, frequency_value: 1, frequency_unit: :weeks,
+        create(:timeline_item, household:, user:, assignee: user, schedule: { "every" => 1, "unit" => "weeks" },
           next_due_at: now - (n + 1).days)
       end
       suggestion = offer("catch_up", evidence: { "tasks" => 2 },
@@ -189,14 +189,14 @@ RSpec.describe Suggestion, type: :model do
 
     it "takes the suggestion back when it's refused as out of date" do
       suggestion = repeat_less_often
-      item.update!(frequency_value: 3)
+      item.update!(schedule: { "every" => 3, "unit" => "weeks" })
 
       expect { suggestion.apply! }.to raise_error(Suggestions::Change::NotApplicable)
       expect(suggestion.reload.status).to eq("expired")
     end
 
     it "refuses a skip that's become impossible, rather than failing" do
-      task = create(:timeline_item, household:, user:, assignee: user, frequency_value: 1, frequency_unit: :weeks,
+      task = create(:timeline_item, household:, user:, assignee: user, schedule: { "every" => 1, "unit" => "weeks" },
         next_due_at: now - 1.day)
       suggestion = offer("catch_up", evidence: { "tasks" => 1 },
         change: { "skip" => [ { "id" => task.id, "next_due_at" => task.next_due_at.utc.iso8601 } ] })
@@ -230,7 +230,7 @@ RSpec.describe Suggestion, type: :model do
       suggestion.apply!
 
       expect { stale.apply! }.to raise_error(Suggestion::NotPending)
-      expect(item.reload.frequency_value).to eq(2)
+      expect(item.reload.schedule.every).to eq(2)
     end
   end
 
@@ -258,7 +258,7 @@ RSpec.describe Suggestion, type: :model do
   describe ".next_for" do
     it "shows the best one that still applies, taking back the rest" do
       stale = repeat_less_often(score: 0.9)
-      item.update!(frequency_value: 3)
+      item.update!(schedule: { "every" => 3, "unit" => "weeks" })
       best = offer("reminder_hour", evidence: { "usual_hour" => 18 }, change: { "user" => { "notification_hour" => 17 } })
 
       expect(described_class.next_for(user)).to eq(best)
@@ -269,7 +269,7 @@ RSpec.describe Suggestion, type: :model do
 
     it "passes over one it fails to take back, and reports it" do
       stale = repeat_less_often(score: 0.9)
-      item.update!(frequency_value: 3)
+      item.update!(schedule: { "every" => 3, "unit" => "weeks" })
       best = offer("reminder_hour", evidence: { "usual_hour" => 18 }, change: { "user" => { "notification_hour" => 17 } })
       allow_any_instance_of(described_class).to receive(:expire!).and_raise("boom")
       allow(Sentry).to receive(:capture_exception)

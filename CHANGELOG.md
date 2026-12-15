@@ -5,6 +5,13 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-15
 
+- **Repeat schedules.** Repeating tasks can now be due on set days in a month or a year, not just
+  a week: "Monthly on the 1st and 15th", "Monthly on the last day", "Monthly on the second Monday",
+  "Yearly on April 10 and December 10" (up to 12 dates). The Repeats field offers presets based on
+  the due date, plus a custom editor that switches between "After it's done" and "On set days".
+  Badges say which kind a task is ("2 weeks after it's done"). Picking set days makes the task due
+  on the next of them, today included. The HVAC filter and smoke detector templates now fall on the
+  1st of the month.
 - **Reminders prompt.** Once you can see three or more tasks, the timeline offers to turn on push
   notifications in one tap. It only appears where push can work and isn't already on, on this
   device or another, and waits while a suggestion is showing. Dismiss it once and it's gone for

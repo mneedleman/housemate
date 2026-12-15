@@ -25,7 +25,7 @@ RSpec.describe "GraphQL completeTimelineItem", type: :request do
   end
 
   it "schedules the next due date one interval out" do
-    item.update!(frequency_value: 2, frequency_unit: :days)
+    item.update!(schedule: { "every" => 2, "unit" => "days" })
 
     travel_to Time.utc(2026, 3, 1, 12) do
       complete(as: housemate)
@@ -85,7 +85,7 @@ RSpec.describe "GraphQL undoCompleteTimelineItem", type: :request do
   let(:before_last) { Time.utc(2026, 2, 1, 12) }
   let(:before_due) { Time.utc(2026, 2, 8, 12) }
   let!(:item) do
-    create(:timeline_item, household:, frequency_value: 1, frequency_unit: :weeks,
+    create(:timeline_item, household:, schedule: { "every" => 1, "unit" => "weeks" },
       last_completed_at: before_last, next_due_at: before_due)
   end
 
