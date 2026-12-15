@@ -1,24 +1,15 @@
 import { useQuery } from "@apollo/client/react";
-import { FieldValues, useWatch } from "react-hook-form";
+import { useWatch } from "react-hook-form";
 import { HouseholdsDocument } from "src/__generated__/types";
 import { useAuth } from "src/components/auth/authContext";
 import FormInput from "src/components/forms/FormInput";
-import FormSelect, { FormSelectOption } from "src/components/forms/FormSelect";
 import TextAreaInput from "src/components/forms/TextAreaInput";
-import { cn } from "src/utils/cn";
 import { useMinDate } from "src/utils/dateUtils";
 import AssignmentFields from "./AssignmentFields";
-import RepeatDaysField from "./RepeatDaysField";
+import ScheduleField from "./ScheduleField";
+import { hasSetDays, type ScheduleValue } from "./schedule";
 import VisibilityToggle from "./VisibilityToggle";
 import { firstName, listNames } from "src/utils/stringUtils";
-
-const UNIT_OPTIONS: FormSelectOption<FieldValues>[] = [
-  { value: "days", label: "Day(s)" },
-  { value: "weeks", label: "Week(s)" },
-  { value: "months", label: "Month(s)" },
-  { value: "years", label: "Year(s)" },
-  { value: "never", label: "Never" }
-]
 
 type Member = { id: string, name?: string | null, email: string }
 
@@ -41,11 +32,9 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
   const { data } = useQuery(HouseholdsDocument)
   const members = data?.households?.find((h) => h.id === householdId)?.users ?? []
   const isPrivate = !!useWatch({ name: "private" })
-  // Weekly tasks can be due on chosen days of the week
-  const weekly = String(useWatch({ name: "frequencyUnit" }) ?? "").startsWith("week")
-  const oneOff = useWatch({ name: "frequencyUnit" }) == "never"
-  const repeatDays: number[] = useWatch({ name: "repeatDays" }) ?? []
-  const onChosenDays = weekly && repeatDays.length > 0
+  const schedule: ScheduleValue | null = useWatch({ name: "schedule" }) ?? null
+  const oneOff = schedule === null
+  const onSetDays = !!schedule?.setDays || hasSetDays(schedule)
   // Living alone there's nobody else it could be for, or hidden from
   const shared = members.length > 1
   const hiding = !wasPrivate && isPrivate
@@ -60,32 +49,7 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
         errorMessage="Give it a title"
         required
       />
-      <fieldset>
-        {/* "Repeats every [2] [weeks]", or for a one-off, "Repeats [Never]" with no number to fill in
-            (the server ignores any that's left) */}
-        <legend className="mb-1.5 text-sm font-medium">{oneOff ? "Repeats" : "Repeats every"}</legend>
-        <div className={cn("grid gap-3", !oneOff && "grid-cols-[6.5rem_1fr]")}>
-          {!oneOff && (
-            <FormInput
-              placeholder="1"
-              fieldName="frequencyValue"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              errorMessage="Required"
-              required
-            />
-          )}
-          <FormSelect
-            placeholder="Choose unit"
-            fieldName="frequencyUnit"
-            options={UNIT_OPTIONS}
-            errorMessage="Pick a unit"
-            required
-          />
-        </div>
-      </fieldset>
-      {weekly && <RepeatDaysField />}
+      <ScheduleField />
       {shared && canChangeVisibility && (
         <div className="flex flex-col gap-1.5">
           <VisibilityToggle />
@@ -130,8 +94,8 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
             ? "Optional. Once it's done, it comes off your timeline."
             : <>
               Optional.{" "}
-              {onChosenDays
-                ? "Defaults to the next of the chosen days."
+              {onSetDays
+                ? "Defaults to the next of the set days."
                 : "Defaults to one repeat after the last-done date."}{" "}
               A time applies every time it's due.
             </>}

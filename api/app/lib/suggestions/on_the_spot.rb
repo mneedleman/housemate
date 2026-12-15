@@ -26,7 +26,7 @@ module Suggestions
         ScheduleRules::RemoveDueTime.check(context, item, stats, at_least: IN_A_ROW)&.then do |candidate|
           candidate.with(evidence: candidate.evidence.merge(evidence))
         end
-      elsif Rule.repeating?(item) && item.repeat_days.empty?
+      elsif Rule.after_done?(item)
         ScheduleRules::RepeatLessOften.propose(context, item, stats, evidence:, score: 1.0)
       end
     end

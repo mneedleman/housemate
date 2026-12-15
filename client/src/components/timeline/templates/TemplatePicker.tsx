@@ -6,6 +6,7 @@ import { TaskTemplatesDocument } from "src/__generated__/types"
 import { descriptionClass, fieldClass, labelClass } from "src/components/forms/fieldStyles"
 import { cn } from "src/utils/cn"
 import { byCategory, templateRepeatLabel } from "./templateUtils"
+import { toScheduleValue } from "../forms/schedule"
 
 /**
  * "Start from a template" at the top of the new task form: picking one fills in its title,
@@ -25,10 +26,7 @@ const TemplatePicker = () => {
 
     const options = { shouldDirty: true, shouldValidate: true }
     setValue("title", template.title, options)
-    setValue("frequencyValue", template.frequencyValue, options)
-    setValue("frequencyUnit", template.frequencyUnit, options)
-    // Days of the week belong to whatever was there before
-    setValue("repeatDays", [], options)
+    setValue("schedule", toScheduleValue(template.schedule), options)
     setValue("body", template.body ?? "", options)
   }
 

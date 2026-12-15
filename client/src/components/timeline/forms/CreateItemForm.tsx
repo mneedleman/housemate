@@ -8,14 +8,17 @@ import { useModal } from "src/components/modal/modalContext";
 import { fromDateInput, localTimeZone } from "src/utils/dateUtils";
 import { type AssignmentValues, assignmentDefaults, assignmentVariables } from "./assignment";
 import ItemFields from "./ItemFields";
+import { DEFAULT_SCHEDULE, toScheduleInput, type ScheduleValue } from "./schedule";
 import TemplatePicker from "../templates/TemplatePicker";
 
 
-type FormValues = Omit<CreateTimelineItemMutationVariables, keyof AssignmentValues> & AssignmentValues
+type FormValues = Omit<CreateTimelineItemMutationVariables, keyof AssignmentValues | "schedule"> & AssignmentValues & {
+  schedule: ScheduleValue | null
+}
 
 const CreateItemForm = () => {
   const [createItem] = useMutation(CreateTimelineItemDocument)
-  const formMethods = useForm<FormValues>({ defaultValues: assignmentDefaults() })
+  const formMethods = useForm<FormValues>({ defaultValues: { schedule: DEFAULT_SCHEDULE, ...assignmentDefaults() } })
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const { close } = useModal()
   // New tasks go into the current household
@@ -28,9 +31,9 @@ const CreateItemForm = () => {
         lastCompletedAt: fromDateInput(data.lastCompletedAt),
         nextDueAt: fromDateInput(data.nextDueAt),
         dueTime: data.dueTime || undefined,
-        // Chosen days are only for weekly tasks
-        repeatDays: data.frequencyUnit?.startsWith("week") && Array.isArray(data.repeatDays) && data.repeatDays.length ? data.repeatDays : undefined,
-        // The due time and days are in this device's time zone
+        // Null for a one-off
+        schedule: toScheduleInput(data.schedule),
+        // The due time and set days are in this device's time zone
         timeZone: localTimeZone(),
         private: !!data.private,
         ...assignmentVariables({ assignment, assigneeIds, assigneeId, rotationUserIds }, !!data.private),

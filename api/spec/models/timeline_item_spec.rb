@@ -7,12 +7,10 @@
 #  body              :text
 #  deleted_at        :datetime
 #  due_time          :string
-#  frequency_unit    :integer          default("days")
-#  frequency_value   :integer
 #  last_completed_at :datetime
 #  next_due_at       :datetime
 #  private           :boolean          default(FALSE), not null
-#  repeat_days       :integer          default([]), not null, is an Array
+#  schedule          :jsonb
 #  time_zone         :string
 #  title             :string           not null
 #  created_at        :datetime         not null
@@ -35,7 +33,7 @@
 require 'rails_helper'
 
 RSpec.describe TimelineItem, type: :model do
-  let(:weekly) { { frequency_value: 1, frequency_unit: :weeks } }
+  let(:weekly) { { schedule: { "every" => 1, "unit" => "weeks" } } }
 
   it "is not due until it's done once or given a due date" do
     expect(create(:timeline_item, **weekly).next_due_at).to be_nil
@@ -64,7 +62,7 @@ RSpec.describe TimelineItem, type: :model do
   it "reschedules when the frequency changes" do
     item = create(:timeline_item, **weekly, last_completed_at: Time.utc(2026, 1, 10))
 
-    item.update!(frequency_value: 3, frequency_unit: :days)
+    item.update!(schedule: { "every" => 3, "unit" => "days" })
 
     expect(item.next_due_at).to eq(Time.utc(2026, 1, 13))
   end
@@ -80,17 +78,29 @@ RSpec.describe TimelineItem, type: :model do
   it "keeps a chosen due date when the frequency changes before it's ever done" do
     item = create(:timeline_item, **weekly, next_due_at: Time.utc(2026, 1, 12))
 
-    item.update!(frequency_value: 2)
+    item.update!(schedule: { "every" => 2, "unit" => "weeks" })
 
     expect(item.next_due_at).to eq(Time.utc(2026, 1, 12))
   end
 
-  it "has nothing due after completion without a frequency" do
-    item = create(:timeline_item, next_due_at: Time.utc(2026, 1, 12))
+  it "has nothing due after completion as a one-off" do
+    item = create(:timeline_item, schedule: nil, next_due_at: Time.utc(2026, 1, 12))
 
     item.complete!
 
     expect(item.next_due_at).to be_nil
+  end
+
+  it "refuses a schedule that doesn't make sense, saying why" do
+    item = build(:timeline_item, schedule: { "every" => 1, "unit" => "months", "weekdays" => [ 1 ] })
+
+    expect(item).not_to be_valid
+    expect(item.errors.full_messages).to include("Schedule can't have weekdays when it repeats in months")
+  end
+
+  it "says how it repeats" do
+    expect(build(:timeline_item, **weekly).repeat_label).to eq("A week after it's done")
+    expect(build(:timeline_item, schedule: nil).repeat_label).to eq("One-off")
   end
 
   # January 2026: the 12th is a Monday
@@ -136,9 +146,12 @@ RSpec.describe TimelineItem, type: :model do
     end
   end
 
-  describe "repeating on chosen days" do
+  describe "on set days" do
     let(:zone) { ActiveSupport::TimeZone["America/New_York"] }
-    let(:weekdays) { { **weekly, repeat_days: [ 1, 2, 3, 4, 5 ], time_zone: "America/New_York" } }
+
+    def on(unit, every: 1, **days) = { schedule: { "every" => every, "unit" => unit, **days.transform_keys(&:to_s) }, time_zone: "America/New_York" }
+
+    let(:weekdays) { on("weeks", weekdays: [ 1, 2, 3, 4, 5 ]) }
 
     it "is first due on the next of them, today included" do
       saturday = travel_to(zone.local(2026, 1, 17, 10)) { create(:timeline_item, **weekdays) }
@@ -171,41 +184,58 @@ RSpec.describe TimelineItem, type: :model do
     end
 
     it "is due on the next of them after an overdue completion" do
-      item = create(:timeline_item, **weekly, repeat_days: [ 1, 4 ], time_zone: "America/New_York",
-        next_due_at: zone.local(2026, 1, 12))
+      item = create(:timeline_item, **on("weeks", weekdays: [ 1, 4 ]), next_due_at: zone.local(2026, 1, 12))
 
       travel_to(zone.local(2026, 1, 13, 10)) { item.complete! }
       expect(item.reload.next_due_at).to eq(zone.local(2026, 1, 15))
     end
 
     it "skips weeks when it repeats every few weeks" do
-      item = create(:timeline_item, frequency_value: 2, frequency_unit: :weeks, repeat_days: [ 1, 3 ],
-        time_zone: "America/New_York", next_due_at: zone.local(2026, 1, 14))
+      item = create(:timeline_item, **on("weeks", every: 2, weekdays: [ 1, 3 ]), next_due_at: zone.local(2026, 1, 14))
 
       travel_to(zone.local(2026, 1, 14, 10)) { item.complete! }
       expect(item.reload.next_due_at).to eq(zone.local(2026, 1, 26))
     end
 
-    it "reschedules from the last completion when the days change" do
-      item = create(:timeline_item, **weekly, time_zone: "America/New_York", last_completed_at: zone.local(2026, 1, 12, 9))
+    it "is due on the next of them when they're chosen, today included, even if it's been done before" do
+      item = create(:timeline_item, **weekly, time_zone: "America/New_York", last_completed_at: zone.local(2026, 1, 5, 9))
 
-      item.update!(repeat_days: [ 3, 6 ])
+      # A Tuesday: the last completion would make it overdue from the 7th
+      travel_to(zone.local(2026, 1, 20, 10)) { item.update!(schedule: { "every" => 1, "unit" => "weeks", "weekdays" => [ 3, 6 ] }) }
 
-      expect(item.next_due_at).to eq(zone.local(2026, 1, 14))
+      expect(item.next_due_at).to eq(zone.local(2026, 1, 21))
     end
 
-    it "stops using them once it no longer repeats weekly" do
-      item = create(:timeline_item, **weekdays)
+    it "keeps its due date when the schedule isn't changed" do
+      item = travel_to(zone.local(2026, 1, 13, 10)) { create(:timeline_item, **weekdays) }
 
-      item.update!(frequency_value: 3, frequency_unit: :days)
+      item.update!(title: "Walk the dog", **weekdays)
 
-      expect(item.repeat_days).to eq([])
+      expect(item.next_due_at).to eq(zone.local(2026, 1, 13))
     end
 
-    it "only takes days of the week, for weekly tasks" do
-      expect(build(:timeline_item, **weekly, repeat_days: [ 7 ])).not_to be_valid
-      expect(build(:timeline_item, frequency_value: 1, frequency_unit: :months, repeat_days: [ 1 ])).not_to be_valid
-      expect(build(:timeline_item, **weekly, repeat_days: [ 5, 1, 1 ]).tap(&:validate).repeat_days).to eq([ 1, 5 ])
+    it "monthly on days of the month, uses the last day of shorter months" do
+      item = travel_to(zone.local(2027, 1, 20, 10)) { create(:timeline_item, **on("months", days: [ 31 ]), due_time: "09:00") }
+      expect(item.next_due_at).to eq(zone.local(2027, 1, 31, 9))
+
+      travel_to(zone.local(2027, 1, 31, 12)) { item.complete! }
+      expect(item.reload.next_due_at).to eq(zone.local(2027, 2, 28, 9))
+    end
+
+    it "monthly on the second Monday" do
+      item = travel_to(zone.local(2026, 12, 15, 10)) { create(:timeline_item, **on("months", weekdays_of_month: [ { week: 2, weekday: 1 } ])) }
+      expect(item.next_due_at).to eq(zone.local(2027, 1, 11))
+
+      travel_to(zone.local(2027, 1, 12, 10)) { item.complete! }
+      expect(item.reload.next_due_at).to eq(zone.local(2027, 2, 8))
+    end
+
+    it "yearly on dates, skipping to the next one when one is skipped" do
+      item = travel_to(zone.local(2026, 12, 15, 10)) { create(:timeline_item, **on("years", dates: [ "04-10", "12-10" ])) }
+      expect(item.next_due_at).to eq(zone.local(2027, 4, 10))
+
+      travel_to(zone.local(2027, 4, 11, 10)) { item.skip! }
+      expect(item.reload.next_due_at).to eq(zone.local(2027, 12, 10))
     end
   end
 
@@ -216,7 +246,7 @@ RSpec.describe TimelineItem, type: :model do
     it "moves only the due date" do
       item.snooze!(to: Time.utc(2026, 1, 16), now:)
 
-      expect(item.reload).to have_attributes(next_due_at: Time.utc(2026, 1, 16), last_completed_at: Time.utc(2026, 1, 5), frequency_value: 1)
+      expect(item.reload).to have_attributes(next_due_at: Time.utc(2026, 1, 16), last_completed_at: Time.utc(2026, 1, 5), schedule: Schedule.new(every: 1, unit: "weeks"))
     end
 
     it "still schedules the next due date from when it's done" do
@@ -286,8 +316,8 @@ RSpec.describe TimelineItem, type: :model do
 
     it "moves on to the next chosen day, keeping its due time" do
       zone = ActiveSupport::TimeZone["America/New_York"]
-      days = create(:timeline_item, **weekly, repeat_days: [ 1, 4 ], due_time: "08:00", time_zone: "America/New_York",
-        next_due_at: zone.local(2026, 1, 12))
+      days = create(:timeline_item, schedule: { "every" => 1, "unit" => "weeks", "weekdays" => [ 1, 4 ] }, due_time: "08:00",
+        time_zone: "America/New_York", next_due_at: zone.local(2026, 1, 12))
 
       days.skip!(now: zone.local(2026, 1, 11))
       expect(days.reload.next_due_at).to eq(zone.local(2026, 1, 15, 8))
@@ -304,10 +334,9 @@ RSpec.describe TimelineItem, type: :model do
       expect(task.reload.assignee).to eq(ann)
     end
 
-    it "refuses a task with no due date, a one-off, or one with no frequency" do
+    it "refuses a task with no due date, or a one-off" do
       expect { create(:timeline_item, **weekly, next_due_at: nil).skip!(now:) }.to raise_error(TimelineItem::CannotSkip)
-      expect { create(:timeline_item, frequency_unit: :never, next_due_at: now).skip!(now:) }.to raise_error(TimelineItem::CannotSkip)
-      expect { create(:timeline_item, frequency_value: nil, next_due_at: now).skip!(now:) }.to raise_error(TimelineItem::CannotSkip)
+      expect { create(:timeline_item, schedule: nil, next_due_at: now).skip!(now:) }.to raise_error(TimelineItem::CannotSkip)
     end
   end
 
@@ -337,15 +366,13 @@ RSpec.describe TimelineItem, type: :model do
     let(:ann) { create(:user) }
     let(:ben) { create(:user) }
     let(:item) do
-      create(:timeline_item, household:, user: ann, frequency_unit: :never, next_due_at: Time.utc(2026, 1, 20))
+      create(:timeline_item, household:, user: ann, schedule: nil, next_due_at: Time.utc(2026, 1, 20))
     end
 
     before { household.users << ann << ben }
 
-    it "has no frequency value or interval, whatever it's given" do
-      item.update!(frequency_value: 3)
-
-      expect(item.reload.frequency_value).to be_nil
+    it "has no schedule or interval" do
+      expect(item.reload.schedule).to be_nil
       expect(item.interval).to be_nil
       expect(item).to be_one_off
     end
@@ -367,14 +394,14 @@ RSpec.describe TimelineItem, type: :model do
     end
 
     it "is open until it's done, with or without a due date" do
-      undated = create(:timeline_item, household:, user: ann, frequency_unit: :never)
+      undated = create(:timeline_item, household:, user: ann, schedule: nil)
 
       expect(described_class.open).to include(item, undated)
     end
 
     it "leaves repeating tasks open, done or not, with or without a due date" do
       done_weekly = create(:timeline_item, household:, user: ann, **weekly, last_completed_at: Time.utc(2026, 1, 1))
-      not_started = create(:timeline_item, household:, user: ann, frequency_unit: nil, frequency_value: nil)
+      not_started = create(:timeline_item, household:, user: ann, **weekly)
 
       expect(described_class.open).to include(done_weekly, not_started)
     end
@@ -383,9 +410,9 @@ RSpec.describe TimelineItem, type: :model do
       task = create(:timeline_item, household:, user: ann, **weekly, last_completed_at: Time.utc(2026, 1, 1))
       expect(task.next_due_at).to eq(Time.utc(2026, 1, 8))
 
-      task.update!(frequency_unit: :never)
+      task.update!(schedule: nil)
 
-      expect(task.reload).to have_attributes(next_due_at: Time.utc(2026, 1, 8), frequency_value: nil)
+      expect(task.reload).to have_attributes(next_due_at: Time.utc(2026, 1, 8), schedule: nil)
       expect(task).not_to be_done
     end
 
@@ -405,7 +432,7 @@ RSpec.describe TimelineItem, type: :model do
     it "stops taking turns when made one-off, left with whoever's turn it was" do
       task = create(:timeline_item, household:, user: ann, **weekly).rotate_between!([ ann.id, ben.id ], start: ben.id)
 
-      task.update!(frequency_unit: :never)
+      task.update!(schedule: nil)
 
       expect(task.reload.rotation).to be_nil
       expect(task.assignee).to eq(ben)

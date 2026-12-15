@@ -2,7 +2,7 @@ module Suggestions
   # What a suggestion changes (Suggestion#change), applied and undone through the same model
   # methods as making the change by hand, so the rules for each live in one place. One of:
   #
-  #   { "task" => { "frequency_value" => 2, "frequency_unit" => "weeks" } }  the task's attributes
+  #   { "task" => { "schedule" => { "every" => 2, "unit" => "weeks" } } }     the task's attributes
   #   { "rotation" => { "user_ids" => [1, 2], "start" => 1 } }                  take turns at the task
   #   { "user" => { "notification_hour" => 17 } }                               their settings
   #   { "membership" => { "reminders_muted" => false } }                        their household's reminders

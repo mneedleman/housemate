@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -197,20 +197,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
   create_table "timeline_items", force: :cascade do |t|
     t.string "title", null: false
     t.text "body"
-    t.integer "frequency_value"
     t.datetime "last_completed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id"
     t.bigint "household_id", null: false
-    t.integer "frequency_unit", default: 0
     t.datetime "next_due_at"
     t.datetime "deleted_at"
     t.boolean "private", default: false, null: false
     t.string "due_time"
-    t.integer "repeat_days", default: [], null: false, array: true
     t.string "time_zone"
     t.integer "assignee_ids", default: [], null: false, array: true
+    t.jsonb "schedule"
     t.index ["assignee_ids"], name: "index_timeline_items_on_assignee_ids", using: :gin
     t.index ["deleted_at"], name: "index_timeline_items_on_deleted_at"
     t.index ["household_id"], name: "index_timeline_items_on_household_id"

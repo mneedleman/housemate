@@ -1,16 +1,17 @@
+# import Schedule from "./schedule.gql"
 fragment TimelineItem on TimelineItem {
   id
   title
   body
   nextDueAt
   lastCompletedAt
-  frequency
-  frequencyUnit
-  frequencyValue
+  schedule {
+    ...Schedule
+  }
+  repeatLabel
   oneOff
   done
   dueTime
-  repeatDays
   timeZone
   private
   addedByMe

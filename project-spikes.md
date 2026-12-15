@@ -900,3 +900,164 @@ went overdue while I was away", and a better suggestion than skipping tasks one 
 2. Should a person's pause also pause tasks that are assigned to them and others? Probably not:
    keep those active for the others.
 3. Should a household pause also pause leftovers' expiry reminders?
+
+## Repeat schedules
+
+*Written 2026-12-15. Built 2026-12-15 (all four steps); see CHANGELOG.*
+
+A weekly task can be due on chosen days ("every week on Monday, Wednesday and Friday"). This does
+the same for monthly and yearly tasks:
+
+- "Monthly on the 1st and 15th"
+- "Monthly on the second Monday"
+- "Yearly on April 10 and December 10"
+
+It also stops monthly and yearly tasks drifting. Without chosen days, a task is due one interval
+after it was last done (`next_due_after`), so a monthly task done on the 3rd is next due on the
+3rd, and it creeps later each time someone's late. With chosen days it stays on the calendar.
+
+Adding these to the fields there are now (`frequency_value`, `frequency_unit`, `repeat_days`)
+would make `repeat_days` mean three different things, depending on the unit, and need two more
+columns for "second Monday". So the first step is to replace those fields with one schedule.
+
+### Two kinds of repeat
+
+There are two, and the app should say which a task has:
+
+- **After it's done:** "every 2 weeks" is 2 weeks after it was last done. Done late, the
+  schedule moves. Suits cleaning: vacuuming, the bathroom, changing the sheets.
+- **On set days:** Mondays, the 1st, the second Monday, April 10. Done late, it's still next due
+  on the next set day. Suits the bins, rent, filters, and anything else tied to the calendar.
+
+Today a task is on set days only if it's weekly with days chosen, and nothing says so.
+
+### What can be chosen
+
+| Repeats | On set days | Example | Badge |
+|---|---|---|---|
+| Weekly | Days of the week | Bins on Monday and Thursday | "Every Mon, Thu" (as now) |
+| Monthly | Days of the month, and "Last day" | Rent on the 1st; filters on the 1st and 15th | "Monthly on the 1st and 15th" |
+| Monthly | A weekday in the month | Deep clean on the second Monday | "Monthly on the second Monday" |
+| Yearly | Dates | Smoke detectors on April 10 and December 10 | "Yearly on Apr 10 and Dec 10" |
+
+Without set days, the badge says it's from when it was done: "2 weeks after it's done".
+
+- **Days of the month:** any of 1 to 31, and "Last day". In a month without the chosen day (the
+  31st in April), it's due on the last day.
+- **A weekday in the month:** first, second, third, fourth or last, of a weekday. Several are
+  allowed: "first and third Saturday", or "second Monday and last Friday". There's no "fifth":
+  most months don't have one, and "last" is what people mean. A monthly task uses days of the
+  month or weekdays in the month, not both.
+- **Yearly dates:** up to 12 dates, each its own month and day. "In April and October" is
+  April 1 and October 1. February 29 is due on February 28 in other years.
+- **Every few weeks, months or years:** once this period's set days are past, it's due on the
+  first of them in the period it next repeats in. "Every 2 years on April 10" is every other
+  April 10.
+
+### First due date
+
+Choosing set days (from none, or changing which), a task is first due on the next of them, today
+included, whether or not it's been done before. For example, set up on December 15, 2026,
+"monthly on the second Monday" is first due on January 11, 2027 (December's was the 14th).
+
+This applies to weekly tasks too. Today a weekly task that's been done before is scheduled from
+its last completion (`reschedule`), so choosing days can make it overdue straight away; that
+changes to match.
+
+Changing anything else (the title, who it's assigned to, the due time) doesn't move it.
+
+### Storing it
+
+One `schedule` column (jsonb) replaces `frequency_value`, `frequency_unit` and `repeat_days`. A
+one-off has no schedule (null), as `frequency_unit: never` does now. `due_time` stays its own
+column: it applies to any schedule, and to one-offs.
+
+```json
+{ "every": 2, "unit": "weeks" }
+{ "every": 1, "unit": "weeks", "weekdays": [1, 3, 5] }
+{ "every": 1, "unit": "months", "days": [1, 15] }
+{ "every": 1, "unit": "months", "days": [-1] }
+{ "every": 1, "unit": "months", "weekdays_of_month": [{ "week": 2, "weekday": 1 }] }
+{ "every": 1, "unit": "months", "weekdays_of_month": [{ "week": 1, "weekday": 6 }, { "week": 3, "weekday": 6 }] }
+{ "every": 1, "unit": "years", "dates": ["04-10", "12-10"] }
+```
+
+- `unit` is days, weeks, months or years. `every` is 1 or more.
+- Which set days a unit can have: `weekdays` (0 is Sunday) for weeks; `days` (1 to 31, and -1 for
+  the last day) or `weekdays_of_month` (week 1 to 4 or -1 for the last; weekday 0 to 6) for
+  months; `dates` ("MM-DD", up to 12) for years. Days have none. Any other mix is refused when it's saved.
+- With any set days it's on set days; with none, it's after it's done.
+- Lists are kept sorted and without repeats, so two schedules that mean the same are equal.
+
+A `Schedule` value object reads and checks it, and holds the rules that are now spread across
+`TimelineItem`, `Suggestions::Interval` and the client:
+
+- `#next_after(time, zone)`: the next due date. After it's done, one interval on; on set days,
+  the next set day later in this period, or the first in the period it next repeats in.
+- `#first_due(today)`: the next set day, today included (the first due date rule above).
+- `#on_set_days?`, `#valid?` and its errors.
+- `#label`: the badge wording, also used in suggestions and in the form.
+- `#to_rrule` for calendar sync later (TODO.md): `FREQ=MONTHLY;BYDAY=2MO`,
+  `FREQ=MONTHLY;BYMONTHDAY=1,15`, `FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=10` (one rule a date, as iCal
+  can't pair months with their own days).
+
+**Why not store an iCal rule (RRULE)?** iCal has no "after it's done", which is Housemate's most
+common kind. It skips months without a chosen day rather than moving to the last day. And "every
+2 weeks" counts from a fixed start date, which would have to move each time a task is done late.
+So the schedule stays Housemate's own, and it's turned into iCal rules for calendar sync.
+
+**GraphQL:** a `schedule` object type and input in place of the three fields, and `repeatLabel`
+(`Schedule#label`), so the badge, suggestions and the form all word it the same way. The client
+is the only user of the API, so both change in one deploy.
+
+### Moving to it
+
+- **Migration:** fills `schedule` from the three fields for every task, including ones in the
+  recovery bin, then drops them. Weekly `repeat_days` become `weekdays`; `never` becomes null.
+- **Suggestions:** `change` and `previous` hold task attributes (`frequency_value`,
+  `frequency_unit`, `repeat_days`), and undo puts `previous` back. Rewrite them in the same
+  migration, for every suggestion, so suggestions already applied can still be undone. The rules
+  then propose a schedule:
+  - `RepeatLessOften`, `MatchHowOftenDone` and `RepeatMoreOften` change `every` and `unit`, and
+    only apply to tasks without set days (`!on_set_days?`), as now.
+  - `MoveToDay`, `DropDays` and `LoadRules::SpreadOut` change `weekdays`, and only apply to
+    weekly tasks.
+  - `StopRepeating` sets the schedule to null.
+  - `Suggestions::Interval` keeps working out a repeat from a number of days, and returns a
+    schedule.
+- **Templates:** `TaskTemplates` gets a schedule for each, which allows set days where they help
+  (HVAC filter monthly on the 1st).
+- **Client:** the forms, badge, templates and recovery bin (about 13 files) use `schedule` and
+  `repeatLabel`.
+- **Report:** `deploy/report.sql` doesn't read these fields, so it's unaffected.
+
+### Interface
+
+The task form is already a full screen tall on phones, so the schedule moves off it:
+
+- **A "Repeats" row** shows the label ("Monthly on the second Monday ›"). Tapping it opens a
+  sheet.
+- **Presets from the due date**, as calendar apps do. With Monday, January 11 picked, the sheet
+  offers: Every week on Monday; Every 2 weeks on Monday (common for bins and recycling); Monthly
+  on the 11th; Monthly on the second Monday; Yearly on January 11; and Never. Most people never
+  need more.
+- **Custom…** opens the editor:
+  - "Every [n] [days | weeks | months | years]".
+  - A switch: "After it's done" or "On set days". Choosing set days turns it on.
+  - On set days, by unit:
+    - **Weekly:** day chips, as now.
+    - **Monthly:** two tabs. "On days": a 31-day grid and "Last day". "On the…": rows of
+      [first to last] [weekday], with "Add another". The 29th to 31st carry a note that shorter
+      months use the last day.
+    - **Yearly:** a list of dates, each a month and a day select (only days that exist in that
+      month), with "Add a date", which goes once there are 12.
+
+### Order and rough sizes
+
+1. **One schedule:** 2 to 3 days. `Schedule`, the migration (with suggestions' `change` and
+   `previous`), GraphQL, the rules, templates and the client, with no new options yet: everything
+   works as now, and weekly tasks get the first due date rule. The "Repeats" sheet with presets
+   comes with it.
+2. **Monthly on days of the month:** 1 to 2 days, mostly the editor's grid.
+3. **Yearly on dates:** 1 to 2 days.
+4. **Monthly on a weekday in the month:** 1 to 2 days, mostly the editor's "On the…" tab.

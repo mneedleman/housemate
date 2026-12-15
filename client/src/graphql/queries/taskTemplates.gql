@@ -1,10 +1,12 @@
+# import Schedule from "../fragments/schedule.gql"
 query taskTemplates {
   taskTemplates {
     id
     category
     title
-    frequencyValue
-    frequencyUnit
+    schedule {
+      ...Schedule
+    }
     body
     inHousehold
   }

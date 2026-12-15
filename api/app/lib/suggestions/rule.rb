@@ -18,8 +18,28 @@ module Suggestions
     end
 
     # The value the database will hand back, so stored values compare equal to current ones
-    def self.json(value) = value.is_a?(Time) || value.is_a?(ActiveSupport::TimeWithZone) ? value.utc.iso8601 : value
+    def self.json(value)
+      case value
+      when Time, ActiveSupport::TimeWithZone then value.utc.iso8601
+      when Schedule then value.to_h
+      else value
+      end
+    end
 
-    def self.repeating?(item) = !item.one_off? && item.interval.present?
+    def self.repeating?(item) = item.schedule.present?
+
+    # Repeating one interval after each time it's done: how often is something a rule can change
+    def self.after_done?(item) = repeating?(item) && !item.on_set_days?
+
+    # Weekly, every week: which weekdays (if any) is something a rule can change
+    def self.every_week?(item) = item.schedule&.unit == "weeks" && item.schedule.every == 1
+
+    def self.weekdays(item) = item.schedule&.weekdays || []
+
+    # The task's schedule as a change: its own, with `changes` made
+    def self.schedule_with(item, **changes) = { "schedule" => item.schedule.to_h.merge(changes.transform_keys(&:to_s)) }
+
+    # Repeating every `value` `unit`s, one interval after each time it's done
+    def self.repeat_every(value, unit) = { "schedule" => { "every" => value, "unit" => unit } }
   end
 end

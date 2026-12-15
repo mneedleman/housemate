@@ -1,27 +1,22 @@
 import { useMutation, useQuery } from "@apollo/client/react"
 import { FormProvider, type SubmitHandler, useForm } from "react-hook-form"
 import { toast } from "react-toastify"
-import { EditTimelineItemDocument, TimelineItemDocument, FrequencyEnum, type EditTimelineItemMutationVariables, type TimelineItemFragment } from "src/__generated__/types"
+import { EditTimelineItemDocument, TimelineItemDocument, type EditTimelineItemMutationVariables, type TimelineItemFragment } from "src/__generated__/types"
 import FormActions from "src/components/forms/FormActions"
 import { useModal } from "src/components/modal/modalContext"
 import { Skeleton } from "src/components/ui/Skeleton"
 import { fromDateInput, localTimeZone, toDateInput } from "src/utils/dateUtils"
 import { type AssignmentValues, assignmentDefaults, assignmentVariables } from "./assignment"
 import ItemFields from "./ItemFields"
+import { hasSetDays, sameSchedule, toScheduleInput, toScheduleValue, type ScheduleValue } from "./schedule"
 
 type Props = {
   id: string
 }
 
-// The API formats the unit for display ("day" when the value is 1, "Never" for a one-off); the
-// enum input wants the plural
-const toUnitEnum = (item: Pick<TimelineItemFragment, "frequencyUnit" | "oneOff">) => {
-  if (item.oneOff) return "never" as FrequencyEnum
-  const unit = item.frequencyUnit
-  return unit ? ((unit.endsWith("s") ? unit : `${unit}s`) as FrequencyEnum) : undefined
+type FormValues = Omit<EditTimelineItemMutationVariables, keyof AssignmentValues | "schedule"> & AssignmentValues & {
+  schedule: ScheduleValue | null
 }
-
-type FormValues = Omit<EditTimelineItemMutationVariables, keyof AssignmentValues> & AssignmentValues
 
 const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
   const [editItem] = useMutation(EditTimelineItemDocument)
@@ -32,20 +27,21 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
       id: item.id,
       title: item.title,
       body: item.body,
-      frequencyValue: item.frequencyValue,
-      frequencyUnit: toUnitEnum(item),
+      schedule: toScheduleValue(item.schedule),
       lastCompletedAt: toDateInput(item.lastCompletedAt),
       nextDueAt: toDateInput(item.nextDueAt),
       dueTime: item.dueTime ?? "",
-      repeatDays: item.repeatDays,
       ...assignmentDefaults(item),
       private: item.private,
     }
   })
   const { handleSubmit, formState: { isSubmitting, dirtyFields } } = formMethods
 
-  const onSubmit: SubmitHandler<FormValues> = ({ assignment, assigneeIds, assigneeId, rotationUserIds, ...data }) =>
-    editItem({
+  const onSubmit: SubmitHandler<FormValues> = ({ assignment, assigneeIds, assigneeId, rotationUserIds, schedule, ...data }) => {
+    // Only sent when it's changed: a changed schedule reschedules it (on set days, to the next of
+    // them). Null makes it a one-off.
+    const scheduleChanged = !sameSchedule(schedule, toScheduleValue(item.schedule))
+    return editItem({
       variables: {
         ...data,
         id: item.id,
@@ -55,10 +51,9 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
         lastCompletedAt: dirtyFields.lastCompletedAt ? (fromDateInput(data.lastCompletedAt) ?? null) : undefined,
         nextDueAt: dirtyFields.nextDueAt ? (fromDateInput(data.nextDueAt) ?? null) : undefined,
         dueTime: dirtyFields.dueTime ? (data.dueTime || null) : undefined,
-        // Chosen days are only for weekly tasks; unchanged days don't reschedule it
-        repeatDays: data.frequencyUnit?.startsWith("week") ? (data.repeatDays ?? []) : [],
-        // A new time, days or due date is in this device's time zone; otherwise the task keeps its own
-        timeZone: dirtyFields.dueTime || dirtyFields.repeatDays || dirtyFields.nextDueAt ? localTimeZone() : undefined,
+        schedule: scheduleChanged ? toScheduleInput(schedule) : undefined,
+        // A new time, set days or due date is in this device's time zone; otherwise the task keeps its own
+        timeZone: dirtyFields.dueTime || (scheduleChanged && hasSetDays(schedule)) || dirtyFields.nextDueAt ? localTimeZone() : undefined,
         // Only whoever added it can change who sees it
         private: item.addedByMe ? !!data.private : undefined,
         // No one, someone, or taking turns (an empty rotation stops one)
@@ -68,6 +63,7 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
       toast.success("Task updated")
       close()
     }).catch((error: Error) => toast.error(error.message || "Couldn't save your changes"))
+  }
 
   return (
     <FormProvider {...formMethods}>

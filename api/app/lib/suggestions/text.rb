@@ -29,7 +29,8 @@ module Suggestions
     def task_change = change.fetch("task", {})
 
     def repeat
-      Interval.label(task_change["frequency_value"], task_change["frequency_unit"])
+      schedule = task_change["schedule"] || {}
+      Interval.label(schedule["every"], schedule["unit"])
     end
 
     def days(list) = list.map { |day| Date::DAYNAMES[day].pluralize }.to_sentence

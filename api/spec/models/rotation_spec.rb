@@ -26,7 +26,7 @@ RSpec.describe Rotation, type: :model do
   let(:ann) { create(:user, name: "Ann") }
   let(:ben) { create(:user, name: "Ben") }
   let(:cat) { create(:user, name: "Cat") }
-  let(:item) { create(:timeline_item, household:, user: ann, frequency_value: 1, frequency_unit: :weeks) }
+  let(:item) { create(:timeline_item, household:, user: ann, schedule: { "every" => 1, "unit" => "weeks" }) }
 
   before { household.users << ann << ben << cat }
 

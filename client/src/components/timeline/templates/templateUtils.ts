@@ -2,9 +2,8 @@ import type { TaskTemplatesQuery } from "src/__generated__/types"
 
 export type TaskTemplate = TaskTemplatesQuery["taskTemplates"][number]
 
-/** "Every week", "Every 3 months" */
-export const templateRepeatLabel = ({ frequencyValue, frequencyUnit }: Pick<TaskTemplate, "frequencyValue" | "frequencyUnit">) =>
-  frequencyValue === 1 ? `Every ${frequencyUnit.replace(/s$/, "")}` : `Every ${frequencyValue} ${frequencyUnit}`
+/** "A week after it's done", "Every 3 months on the 1st" */
+export const templateRepeatLabel = ({ schedule }: Pick<TaskTemplate, "schedule">) => schedule.label
 
 /** Templates grouped by category, in the order the API lists them */
 export const byCategory = (templates: readonly TaskTemplate[]) => {

@@ -5,16 +5,14 @@ module Types
     field :body, String
     field :next_due_at, GraphQL::Types::ISO8601DateTime
     field :last_completed_at, GraphQL::Types::ISO8601DateTime
-    field :frequency, String
-    field :frequency_unit, String, method: :frequency_unit_formatted
-    field :frequency_value, Integer
-    field :one_off, Boolean, null: false, method: :one_off?, description: "Doesn't repeat: done once (frequencyUnit never)"
+    field :schedule, Types::ScheduleType, description: "How it repeats; null for a one-off"
+    field :repeat_label, String, null: false,
+      description: "How it repeats, in words: \"Every Mon, Thu\", \"Monthly on the 1st\", \"2 weeks after it's done\", or \"One-off\""
+    field :one_off, Boolean, null: false, method: :one_off?, description: "Doesn't repeat: done once (no schedule)"
     field :done, Boolean, null: false, method: :done?,
       description: "A one-off that's been done. It's left off the timeline; undoing the completion brings it back."
     field :due_time, String, description: "The time of day it's due by (\"HH:MM\", in timeZone), if it has one"
-    field :repeat_days, [ Integer ], null: false,
-      description: "Repeating weekly, the days of the week it's due on (0 = Sunday … 6 = Saturday); empty for one interval from each completion"
-    field :time_zone, String, description: "The time zone dueTime and repeatDays are in"
+    field :time_zone, String, description: "The time zone dueTime and its schedule's set days are in"
     field :household, Types::HouseholdType, null: false
     field :assignees, [ Types::UserType ], null: false,
       description: "The household members responsible for it, in the order they were added; empty if nobody. Only ever one while it rotates."

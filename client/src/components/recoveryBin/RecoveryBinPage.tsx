@@ -16,7 +16,6 @@ import { useAuth } from "../auth/authContext"
 import FormActions from "../forms/FormActions"
 import Modal from "../modal/Modal"
 import { useModal } from "../modal/modalContext"
-import { frequencyLabel } from "../timeline/timelineUtils"
 import Button, { IconButton } from "../ui/Button"
 import Card from "../ui/Card"
 import EmptyState from "../ui/EmptyState"
@@ -104,7 +103,7 @@ const Section = ({ icon, title, children }: { icon: ReactNode, title: string, ch
 type DeletedTask = RecoveryBinQuery["deletedTimelineItems"][number]
 type DeletedLeftover = RecoveryBinQuery["deletedLeftovers"][number]
 
-const TaskEntry = ({ id, title, frequencyValue, frequencyUnit, deletedAt }: DeletedTask) => {
+const TaskEntry = ({ id, title, repeatLabel, deletedAt }: DeletedTask) => {
   const [restore, { loading: restoring }] = useMutation(RestoreTimelineItemDocument, {
     variables: { id },
     refetchQueries: RESTORE_REFETCH,
@@ -118,7 +117,7 @@ const TaskEntry = ({ id, title, frequencyValue, frequencyUnit, deletedAt }: Dele
     <Entry
       kind="task"
       name={title}
-      detail={frequencyLabel({ frequencyValue, frequencyUnit }) ?? undefined}
+      detail={repeatLabel}
       deletedAt={deletedAt}
       restoring={restoring}
       onRestore={restore}

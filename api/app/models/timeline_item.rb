@@ -7,12 +7,10 @@
 #  body              :text
 #  deleted_at        :datetime
 #  due_time          :string
-#  frequency_unit    :integer          default("days")
-#  frequency_value   :integer
 #  last_completed_at :datetime
 #  next_due_at       :datetime
 #  private           :boolean          default(FALSE), not null
-#  repeat_days       :integer          default([]), not null, is an Array
+#  schedule          :jsonb
 #  time_zone         :string
 #  title             :string           not null
 #  created_at        :datetime         not null
@@ -60,8 +58,8 @@ class TimelineItem < ApplicationRecord
   # Still to do: everything but one-offs that are done (completed, with no due date left). Those
   # stay in the database, so undoing the completion brings them back.
   scope :open, -> {
-    where("timeline_items.frequency_unit IS DISTINCT FROM ? OR timeline_items.last_completed_at IS NULL " \
-      "OR timeline_items.next_due_at IS NOT NULL", frequency_units[:never])
+    where("timeline_items.schedule IS NOT NULL OR timeline_items.last_completed_at IS NULL " \
+      "OR timeline_items.next_due_at IS NOT NULL")
   }
 
   include BroadcastsHouseholdChanges
@@ -97,26 +95,17 @@ class TimelineItem < ApplicationRecord
     association(:rotation).reset
   end
 
-  # How often it repeats: every frequency_value of these. :never is a one-off, done once, which
-  # has no frequency_value.
-  enum :frequency_unit, [
-    :days,
-    :weeks,
-    :months,
-    :years,
-    :never
-  ]
-  before_validation { self.frequency_value = nil if one_off? }
-  # Everything but one-offs, including tasks with no frequency set
-  scope :not_one_off, -> { where("timeline_items.frequency_unit IS DISTINCT FROM ?", frequency_units[:never]) }
+  # How it repeats (Schedule): one interval after each time it's done, or on set days. Without
+  # one, it's a one-off, done once.
+  attribute :schedule, Schedule::Type.new
+  validate { schedule&.errors&.each { |message| errors.add(:schedule, message) } }
+  scope :not_one_off, -> { where.not(schedule: nil) }
 
   # Repeating this rarely, it's easy to forget: those due soon get a heads-up this many days ahead.
   # (One-offs get no reminders at all: see TaskReminder.)
   REMINDER_LEAD_DAYS = { "months" => 1, "years" => 7 }.freeze
 
-  def reminder_lead_days
-    REMINDER_LEAD_DAYS[frequency_unit] if frequency_value.present?
-  end
+  def reminder_lead_days = schedule && REMINDER_LEAD_DAYS[schedule.unit]
 
   def assignees
     users = User.where(id: assignee_ids).index_by(&:id)
@@ -148,21 +137,14 @@ class TimelineItem < ApplicationRecord
     update!(assignee_ids: assignee_ids - [ user.id ]) if assigned_to?(user)
   end
 
-  def frequency_unit_formatted
-    return "Never" if one_off?
-    return "" if frequency_value.blank?
-    return frequency_unit.singularize if frequency_value < 2
+  ONE_OFF_LABEL = "One-off"
 
-    frequency_unit
-  end
+  # How it repeats, in words: "Every Mon, Thu", "Monthly on the 1st", "2 weeks after it's done"
+  def repeat_label = schedule ? schedule.label : ONE_OFF_LABEL
 
-  def frequency
-    return frequency_unit_formatted if one_off?
+  def one_off? = schedule.nil?
 
-    "#{frequency_value} #{frequency_unit_formatted}"
-  end
-
-  def one_off? = never?
+  def on_set_days? = !!schedule&.on_set_days?
 
   # A one-off that's been done: it's left off the timeline (see .open)
   def done? = one_off? && last_completed_at.present? && next_due_at.nil?
@@ -172,18 +154,7 @@ class TimelineItem < ApplicationRecord
   validates :due_time, format: { with: DUE_TIME_FORMAT, message: "must be a time like 18:30" }, allow_nil: true
   before_validation { self.due_time = nil if due_time.blank? }
 
-  # Optional, for weekly tasks: the days of the week it's due on (0 = Sunday … 6 = Saturday),
-  # every frequency_value weeks
-  validate :repeat_days_valid
-  before_validation do
-    self.repeat_days = (repeat_days || []).map(&:to_i).uniq.sort
-    # Changed to repeat other than weekly without saying which days, it stops using them
-    if !repeat_days_changed? && (frequency_unit_changed? || frequency_value_changed?) && !(weeks? && frequency_value.present?)
-      self.repeat_days = []
-    end
-  end
-
-  # The zone due_time and repeat_days are in
+  # The zone due_time and its set days are in
   validates :time_zone, inclusion: { in: ->(_) { TZInfo::Timezone.all_identifiers }, message: "isn't a time zone we know" },
     allow_nil: true
 
@@ -191,9 +162,10 @@ class TimelineItem < ApplicationRecord
     (time_zone && ActiveSupport::TimeZone[time_zone]) || ActiveSupport::TimeZone["UTC"]
   end
 
-  # When it's next due. Completing schedules it one interval out (or, repeating on chosen days,
-  # the next of them). A new item without a chosen date gets one interval after its last-done
-  # date, or with chosen days, the first of them from today. Changing how often it repeats
+  # When it's next due. Completing schedules it one interval out (or, on set days, the next of
+  # them). Choosing set days (or changing its schedule while it has them), it's due on the next of
+  # them, today included, whether or not it's been done before. Otherwise a new item without a
+  # chosen date gets one interval after its last-done date, and changing how often it repeats
   # reschedules it from the last completion. Editing the last-done date on its own leaves it
   # alone. With a due time, every due date falls at that time.
   before_save :schedule_next_due
@@ -205,9 +177,9 @@ class TimelineItem < ApplicationRecord
       record_instance!(by:, completed_at: at)
       next update!(last_completed_at: at, next_due_at: nil) if one_off?
 
-      # Done ahead of time, the next chosen day comes after the one it was due on, not the one
-      # it was done on, so it isn't due again for the same day
-      from = repeat_days.any? && next_due_at && next_due_at > at ? next_due_at : at
+      # Done ahead of time, the next set day comes after the one it was due on, not the one it
+      # was done on, so it isn't due again for the same day
+      from = on_set_days? && next_due_at && next_due_at > at ? next_due_at : at
       update!(last_completed_at: at, next_due_at: next_due_after(from))
       rotation&.advance!
     end
@@ -338,11 +310,7 @@ class TimelineItem < ApplicationRecord
     self
   end
 
-  def interval
-    return if one_off? || frequency_value.blank? || frequency_unit.blank?
-
-    frequency_value.public_send(frequency_unit)
-  end
+  def interval = schedule&.interval
 
   private
 
@@ -398,50 +366,31 @@ class TimelineItem < ApplicationRecord
   end
 
   def reschedule
-    return unless new_record? || frequency_value_changed? || frequency_unit_changed? || repeat_days_changed?
+    return unless new_record? || schedule_changed?
     # Made a one-off, it keeps the due date it had (if any): it's still to be done, once
-    return if one_off?
+    return if one_off? || !schedule.valid?
 
-    if last_completed_at.present?
-      # Without a frequency there's nothing to schedule, so it's no longer due
+    if on_set_days?
+      # On set days, it's first due on the next of them, today included
+      self.next_due_at = at_due_time(schedule.first_on_or_after(Time.current.in_time_zone(zone).to_date))
+    elsif last_completed_at.present?
       self.next_due_at = next_due_after(last_completed_at)
-    elsif next_due_at.nil? && repeat_days.any? && interval
-      # Never done, on chosen days: it's first due on the next of them, today included
-      self.next_due_at = at_due_time(next_repeat_day(Time.current.in_time_zone(zone).to_date - 1))
     end
     # Otherwise, never done: keep whatever first due date was chosen
   end
 
-  # When it's due next after `time`. Without a due time or chosen days, exactly one interval
-  # on; otherwise on a day, at its due time (or the start of the day).
+  # When it's due next after `time`: on set days, the next of them; otherwise one interval on,
+  # exactly, or with a due time, on that day at the time
   def next_due_after(time)
     return if interval.nil?
-    return time + interval if repeat_days.empty? && due_time.nil?
+    return time + interval if !on_set_days? && due_time.nil?
 
     local = time.in_time_zone(zone)
-    at_due_time(repeat_days.any? ? next_repeat_day(local.to_date) : (local + interval).to_date)
-  end
-
-  # The first chosen day after `date`: later the same week (weeks start on Sunday) or, once
-  # those are past, the first in the week it next repeats in
-  def next_repeat_day(date)
-    week = date.beginning_of_week(:sunday)
-    later = repeat_days.find { |day| day > date.wday }
-    later ? week + later : week + frequency_value.weeks + repeat_days.first
+    at_due_time(on_set_days? ? schedule.next_after(local.to_date) : (local + interval).to_date)
   end
 
   def at_due_time(date)
     hour, minute = due_time ? due_time.split(":").map(&:to_i) : [ 0, 0 ]
     zone.local(date.year, date.month, date.day, hour, minute)
-  end
-
-  def repeat_days_valid
-    return if repeat_days.empty?
-
-    if repeat_days.any? { |day| !day.between?(0, 6) }
-      errors.add(:repeat_days, "must be days of the week, from 0 (Sunday) to 6 (Saturday)")
-    elsif !weeks? || frequency_value.blank?
-      errors.add(:repeat_days, "can only be chosen for tasks that repeat weekly")
-    end
   end
 end

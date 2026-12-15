@@ -13,20 +13,19 @@ RSpec.describe "GraphQL one-off timeline items", type: :request do
   def timeline_ids = gql("{ timelineItems { id } }").dig("data", "timelineItems").map { |item| item["id"].to_i }
 
   let!(:item) do
-    create(:timeline_item, household:, user: ann, frequency_unit: :never, next_due_at: Time.utc(2026, 1, 20))
+    create(:timeline_item, household:, user: ann, schedule: nil, next_due_at: Time.utc(2026, 1, 20))
   end
 
-  it "creates one, ignoring any repeat number" do
-    body = gql("mutation { createTimelineItem(title: \"Fix the gate\", frequencyUnit: never, frequencyValue: 2) " \
-      "{ id oneOff done frequencyValue frequencyUnit } }")
+  it "creates one without a schedule" do
+    body = gql("mutation { createTimelineItem(title: \"Fix the gate\") { id oneOff done schedule { every } repeatLabel } }")
 
     expect(body["errors"]).to be_nil
     expect(body.dig("data", "createTimelineItem"))
-      .to include("oneOff" => true, "done" => false, "frequencyValue" => nil, "frequencyUnit" => "Never")
+      .to include("oneOff" => true, "done" => false, "schedule" => nil, "repeatLabel" => "One-off")
   end
 
   it "says repeating tasks aren't one-offs" do
-    weekly = create(:timeline_item, household:, user: ann, frequency_value: 1, frequency_unit: :weeks)
+    weekly = create(:timeline_item, household:, user: ann, schedule: { "every" => 1, "unit" => "weeks" })
 
     expect(gql("{ timelineItems { id oneOff done } }").dig("data", "timelineItems"))
       .to include({ "id" => weekly.id.to_s, "oneOff" => false, "done" => false })
@@ -58,10 +57,10 @@ RSpec.describe "GraphQL one-off timeline items", type: :request do
   end
 
   it "stops taking turns when edited to a one-off, leaving it with whoever's turn it was" do
-    rotating = create(:timeline_item, household:, user: ann, frequency_value: 1, frequency_unit: :weeks)
+    rotating = create(:timeline_item, household:, user: ann, schedule: { "every" => 1, "unit" => "weeks" })
       .rotate_between!([ ann.id, ben.id ], start: ben.id)
 
-    body = gql("mutation($id: ID!) { editTimelineItem(id: $id, title: \"Bins\", frequencyUnit: never) { oneOff rotation { id } assignees { id } } }",
+    body = gql("mutation($id: ID!) { editTimelineItem(id: $id, title: \"Bins\", schedule: null) { oneOff rotation { id } assignees { id } } }",
       { id: rotating.id })
 
     expect(body["errors"]).to be_nil

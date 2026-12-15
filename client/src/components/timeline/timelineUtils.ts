@@ -1,32 +1,10 @@
 import type { TimelineItemFragment } from "src/__generated__/types"
-import { DAY_MS, daysFromToday, relativeDay, startOfDay, timeOfDay, toDate, type Urgency, urgencyOf, weekdayName } from "src/utils/dateUtils"
+import { DAY_MS, daysFromToday, relativeDay, startOfDay, timeOfDay, toDate, type Urgency, urgencyOf } from "src/utils/dateUtils"
 
 export type TimelineStatus = Urgency | "unscheduled"
 
 /** A task is "due soon" (amber) from this many days before its due date through the due date itself. */
 export const SOON_DAYS = 0.1
-
-/** The chosen days, shortest way: "weekday", "Mon, Wed" … */
-const daysLabel = (days: number[]) => {
-  const key = [...days].sort().join()
-  if (key === "0,1,2,3,4,5,6") return "day"
-  if (key === "1,2,3,4,5") return "weekday"
-  if (key === "0,6") return "weekend"
-  // Monday first reads more naturally in a list
-  return [...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((day) => weekdayName(day)).join(", ")
-}
-
-export const ONE_OFF_LABEL = "One-off"
-
-export const frequencyLabel = ({ frequencyValue, frequencyUnit, repeatDays }: Pick<TimelineItemFragment, "frequencyValue" | "frequencyUnit"> & Partial<Pick<TimelineItemFragment, "repeatDays">>) => {
-  // The API formats a one-off's unit as "Never" (it has no value)
-  if (frequencyUnit === "Never") return ONE_OFF_LABEL
-  if (!frequencyValue || !frequencyUnit) return null
-  if (repeatDays?.length) {
-    return frequencyValue === 1 ? `Every ${daysLabel(repeatDays)}` : `Every ${frequencyValue} weeks on ${daysLabel(repeatDays)}`
-  }
-  return frequencyValue === 1 ? `Every ${frequencyUnit}` : `Every ${frequencyValue} ${frequencyUnit}`
-}
 
 /** With a due time, a task is late as soon as that time passes; without one, from the next day. */
 const isLate = (due: Date, dueTime?: string | null) => !!dueTime && due.getTime() < Date.now()
@@ -56,21 +34,21 @@ export const byDueDate = (a: Pick<TimelineItemFragment, "nextDueAt">, b: Pick<Ti
   return da - db
 }
 
-/** The date one repeat interval before `date`, or null without a frequency. */
-const intervalBefore = (date: Date, { frequencyValue, frequencyUnit }: Pick<TimelineItemFragment, "frequencyValue" | "frequencyUnit">) => {
-  if (!frequencyValue || !frequencyUnit) return null
+/** The date one repeat interval before `date`, or null for a one-off. */
+const intervalBefore = (date: Date, { schedule }: Pick<TimelineItemFragment, "schedule">) => {
+  if (!schedule) return null
   const before = new Date(date)
-  // The API sends the unit formatted for display ("day" or "days"), so match on the stem
-  if (frequencyUnit.startsWith("day")) before.setDate(before.getDate() - frequencyValue)
-  else if (frequencyUnit.startsWith("week")) before.setDate(before.getDate() - 7 * frequencyValue)
-  else if (frequencyUnit.startsWith("month")) before.setMonth(before.getMonth() - frequencyValue)
-  else if (frequencyUnit.startsWith("year")) before.setFullYear(before.getFullYear() - frequencyValue)
+  const { every, unit } = schedule
+  if (unit === "days") before.setDate(before.getDate() - every)
+  else if (unit === "weeks") before.setDate(before.getDate() - 7 * every)
+  else if (unit === "months") before.setMonth(before.getMonth() - every)
+  else if (unit === "years") before.setFullYear(before.getFullYear() - every)
   else return null
   return before
 }
 
 /** The repeat interval in calendar days (so a monthly item uses its month's length), or null. */
-const frequencyDays = (due: Date, item: Pick<TimelineItemFragment, "frequencyValue" | "frequencyUnit">) => {
+const frequencyDays = (due: Date, item: Pick<TimelineItemFragment, "schedule">) => {
   const start = intervalBefore(due, item)
   if (!start) return null
   const days = Math.round((startOfDay(due).getTime() - startOfDay(start).getTime()) / DAY_MS)
@@ -87,7 +65,7 @@ const clamp01 = (t: number) => Math.min(Math.max(t, 0), 1)
  * - overdue: from 1 day overdue (0) to a whole repeat overdue (1)
  * Null when the status has no range to shade: unscheduled, or no repeat for later/overdue.
  */
-export const statusIntensity = (item: Pick<TimelineItemFragment, "nextDueAt" | "frequencyValue" | "frequencyUnit"> & Partial<Pick<TimelineItemFragment, "dueTime">>) => {
+export const statusIntensity = (item: Pick<TimelineItemFragment, "nextDueAt" | "schedule"> & Partial<Pick<TimelineItemFragment, "dueTime">>) => {
   const due = toDate(item.nextDueAt)
   if (!due) return null
   const days = daysFromToday(due)

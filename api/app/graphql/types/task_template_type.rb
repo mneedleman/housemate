@@ -5,8 +5,7 @@ module Types
     field :id, ID, null: false, description: "Stable: send it to addTaskTemplates"
     field :category, String, null: false, description: "What to group it under, such as \"Kitchen\""
     field :title, String, null: false
-    field :frequency_value, Integer, null: false
-    field :frequency_unit, Types::FrequencyEnum, null: false
+    field :schedule, Types::ScheduleType, null: false
     field :body, String, description: "Notes to start the task with, if any"
     field :in_household, Boolean, null: false,
       description: "Whether your current household already has a task with this title (that you can see)"

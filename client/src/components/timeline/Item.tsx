@@ -19,7 +19,7 @@ import { toastWithUndo } from 'src/utils/toastWithUndo'
 import DeleteItemForm from './forms/DeleteItemForm'
 import EditItemForm from './forms/EditItemForm'
 import SnoozeItemForm from './forms/SnoozeItemForm'
-import { dueLabel, frequencyLabel, statusIntensity, statusOf, statusShade, type TimelineStatus } from './timelineUtils'
+import { dueLabel, statusIntensity, statusOf, statusShade, type TimelineStatus } from './timelineUtils'
 
 export type ItemProps = TimelineItemFragment & {
   /** Label the card with its household (when the timeline shows several) */
@@ -51,7 +51,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const [snoozeOpen, toggleSnooze, setSnoozeOpen] = useToggle()
 
   const status = statusOf(item)
-  const frequency = frequencyLabel(item)
+  const frequency = item.repeatLabel
   const lastDone = toDate(lastCompletedAt)
   const hasDetails = !!body || !!lastDone
   // A title too long for one line ends in "…"; opening the item shows all of it, wrapped. Open,
@@ -119,7 +119,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   // Passes over this time without doing it: it's due the time after instead (the server moves an
   // overdue one on until that's in the future), and the skip is recorded. Not marked done, so
   // nobody's turn passes. Only a repeating task with a due date has a next time to skip to.
-  const canSkip = !item.oneOff && !!item.nextDueAt && !!item.frequencyValue
+  const canSkip = !item.oneOff && !!item.nextDueAt
   const skip = () => {
     const before = item.nextDueAt
     if (!before) return

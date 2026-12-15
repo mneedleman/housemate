@@ -12,7 +12,7 @@ RSpec.describe Suggestions::Generator do
 
   # Put off every time it's due, but done now and then: worth repeating less often
   def struggling_task(title: "Bins")
-    create(:timeline_item, household:, user:, title:, assignee: user, frequency_value: 1, frequency_unit: :weeks,
+    create(:timeline_item, household:, user:, title:, assignee: user, schedule: { "every" => 1, "unit" => "weeks" },
       last_completed_at: now - 3.days, next_due_at: now + 4.days).tap do |item|
       [ 7, 4, 1 ].each { |weeks| done(item, at: now - weeks.weeks) }
       [ 6, 5, 3 ].each { |weeks| snoozed(item, at: now - weeks.weeks) }
@@ -21,8 +21,7 @@ RSpec.describe Suggestions::Generator do
 
   def overdue_tasks(count)
     count.times.map do |n|
-      create(:timeline_item, household:, user:, title: "Task #{n}", assignee: user, frequency_value: 1,
-        frequency_unit: :weeks, next_due_at: now - (n + 1).days)
+      create(:timeline_item, household:, user:, title: "Task #{n}", assignee: user, schedule: { "every" => 1, "unit" => "weeks" }, next_due_at: now - (n + 1).days)
     end
   end
 
@@ -40,8 +39,7 @@ RSpec.describe Suggestions::Generator do
     it "keeps going when one person's suggestions fail, and reports it" do
       other = create(:user, household:, households: [ household ], created_at: now - 10.weeks)
       struggling_task
-      create(:timeline_item, household:, user: other, title: "Plants", assignee: other, frequency_value: 1,
-        frequency_unit: :weeks, last_completed_at: now - 3.days, next_due_at: now + 4.days).tap do |item|
+      create(:timeline_item, household:, user: other, title: "Plants", assignee: other, schedule: { "every" => 1, "unit" => "weeks" }, last_completed_at: now - 3.days, next_due_at: now + 4.days).tap do |item|
         [ 7, 4, 1 ].each { |weeks| done(item, at: now - weeks.weeks, by: other) }
         [ 6, 5, 3 ].each { |weeks| snoozed(item, at: now - weeks.weeks, by: other) }
       end

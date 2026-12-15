@@ -3,8 +3,7 @@ query recoveryBin($householdId: ID) {
   deletedTimelineItems(householdId: $householdId) {
     id
     title
-    frequencyValue
-    frequencyUnit
+    repeatLabel
     deletedAt
   }
   deletedLeftovers(householdId: $householdId) {

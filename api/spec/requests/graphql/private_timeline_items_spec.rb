@@ -61,8 +61,8 @@ RSpec.describe "GraphQL private timeline items", type: :request do
     end
 
     it "sends reminders about them only to whoever added them" do
-      mine.update!(next_due_at: 1.day.ago, frequency_value: 1)
-      shared.update!(next_due_at: 10.days.from_now, frequency_value: 1)
+      mine.update!(next_due_at: 1.day.ago, schedule: { "every" => 1, "unit" => "days" })
+      shared.update!(next_due_at: 10.days.from_now, schedule: { "every" => 1, "unit" => "days" })
 
       travel_to Time.current.change(hour: 12) do
         TaskReminder.send_due!
