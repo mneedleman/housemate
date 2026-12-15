@@ -1,0 +1,10 @@
+fragment HistoryEntry on HistoryEntry {
+  id
+  kind
+  at
+  dueAt
+  snoozedUntil
+  onTime
+  daysLate
+  user { id name email }
+}

@@ -5,6 +5,12 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-15
 
+- **Completion history and stats.** A task's details show its last 10 completions, skips and
+  snoozes: who, when, and whether it was done on time. A new Stats page (in the menu) shows, for a
+  week, 30 days, 90 days or a year, how much each person in the household has done and their share
+  of it, how often they and each task are done on time, and what was skipped or snoozed. Housemates'
+  private tasks aren't counted. It also lists done one-offs, each with "Make recurring", which gives
+  it a repeat and puts it back on the timeline, scheduled from when it was done.
 - **Holiday pause.** "Going away" in the account menu (and on each household) pauses your own
   tasks, or every task in a household, for a set of dates. Due dates that fall in it move to the
   first one after you're back, and nothing sends reminders meanwhile. Tasks you share with others

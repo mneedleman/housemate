@@ -22,6 +22,10 @@ module Types
       description: "Only the person who added it can see it"
     field :added_by_me, Boolean, null: false, description: "Whether you added it; only you can change who sees it"
     field :deleted_at, GraphQL::Types::ISO8601DateTime, description: "When it went to the recovery bin; null unless it's there"
+    field :history, [ Types::HistoryEntryType, null: false ], null: false,
+      description: "The times it was done, skipped or snoozed, most recent first" do
+      argument :limit, Integer, required: false, default_value: 10, description: "At most 50"
+    end
     field :paused_until, GraphQL::Types::ISO8601Date,
       description: "While a pause covers it today: the pause's last day. It isn't due, and sends no reminders, until after."
     field :rotation, [ Types::UserType ],
@@ -63,5 +67,13 @@ module Types
     end
 
     def paused_until = object.pause_today&.ends_on
+
+    def history(limit: 10)
+      object.timeline_item_instances
+        .includes(:user)
+        .order(Arel.sql("coalesce(completed_at, skipped_at, snoozed_at) DESC"), id: :desc)
+        .limit(limit.clamp(1, 50))
+        .each { |entry| entry.timeline_item = object }
+    end
   end
 end

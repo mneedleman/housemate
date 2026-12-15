@@ -18,6 +18,7 @@ import { toastSuggestion } from 'src/utils/toastSuggestion'
 import { toastWithUndo } from 'src/utils/toastWithUndo'
 import { dayOf, useAwayToday } from '../pauses/pauseUtils'
 import DeleteItemForm from './forms/DeleteItemForm'
+import ItemHistory from './ItemHistory'
 import EditItemForm from './forms/EditItemForm'
 import SnoozeItemForm from './forms/SnoozeItemForm'
 import { dueLabel, statusIntensity, statusOf, statusShade, type TimelineStatus } from './timelineUtils'
@@ -227,6 +228,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
               Last done {shortDate(lastDone)} <span className="text-muted/70">· {relativeDay(lastDone)}</span>
             </p>
           )}
+          {lastDone && <ItemHistory id={id} />}
         </div>
       )}
 
