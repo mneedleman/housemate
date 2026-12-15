@@ -19,8 +19,26 @@ module Types
     field :time_zone_manual, Boolean, null: false,
       description: "Whether they chose the time zone by hand; otherwise it follows the device they last opened the app on"
 
+    field :reminders_prompt_dismissed, Boolean,
+      description: "Whether you've dismissed the timeline card offering to turn on reminders (it never shows " \
+        "again after). Yours only: null for anyone else."
+    field :has_push_subscription, Boolean,
+      description: "Whether any of your devices gets push notifications. Yours only: null for anyone else."
+
     def terms_accepted
-      object.terms_accepted? if object.id == context[:current_user]&.id
+      object.terms_accepted? if mine?
     end
+
+    def reminders_prompt_dismissed
+      object.reminders_prompt_dismissed_at.present? if mine?
+    end
+
+    def has_push_subscription
+      object.push_subscriptions.exists? if mine?
+    end
+
+    private
+
+    def mine? = object.id == context[:current_user]&.id
   end
 end

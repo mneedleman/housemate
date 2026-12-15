@@ -12,5 +12,7 @@ query currentUser {
     notifyOverdue5Days
     suggestionsEnabled
     termsAccepted
+    remindersPromptDismissed
+    hasPushSubscription
   }
 }

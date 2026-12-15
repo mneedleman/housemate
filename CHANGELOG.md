@@ -5,6 +5,10 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-15
 
+- **Reminders prompt.** Once you can see three or more tasks, the timeline offers to turn on push
+  notifications in one tap. It only appears where push can work and isn't already on, on this
+  device or another, and waits while a suggestion is showing. Dismiss it once and it's gone for
+  good, on every device.
 - **Privacy policy and terms of service,** at `/privacy` and `/terms`, linked from the landing page
   and the sign-up forms. Signing up counts as agreeing to them; people who signed up before they
   existed are asked to agree once, the next time they open the app.

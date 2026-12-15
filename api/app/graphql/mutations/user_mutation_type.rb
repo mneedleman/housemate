@@ -67,11 +67,17 @@ module Mutations
         argument :notify_overdue_5_days, GraphQL::Types::Boolean, required: false
         argument :suggestions_enabled, GraphQL::Types::Boolean, required: false,
           description: "Offer suggestions when a task or a setting doesn't seem to fit. Turning them off takes back any waiting."
+        argument :dismiss_reminders_prompt, GraphQL::Types::Boolean, required: false,
+          description: "Hides the timeline card offering to turn on reminders, for good. Only true does anything."
       end
     end
 
-    def update_settings(device_time_zone: nil, **settings)
+    def update_settings(device_time_zone: nil, dismiss_reminders_prompt: nil, **settings)
       settings = settings.compact
+      # Keeps the first dismissal's time
+      if dismiss_reminders_prompt && !current_user.reminders_prompt_dismissed_at
+        settings[:reminders_prompt_dismissed_at] = Time.current
+      end
       # Only here: accounts made without a name can still change their other settings
       raise GraphQL::ExecutionError, "Enter your name" if settings.key?(:name) && settings[:name].blank?
       # Checked here, not by the client, so a device can't undo a choice made on another one

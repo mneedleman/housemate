@@ -8,6 +8,7 @@ mutation updateSettings(
 	$notifyOverdue1Day: Boolean
 	$notifyOverdue5Days: Boolean
 	$suggestionsEnabled: Boolean
+	$dismissRemindersPrompt: Boolean
 ) {
 	updateSettings(
 		name: $name
@@ -19,6 +20,7 @@ mutation updateSettings(
 		notifyOverdue1Day: $notifyOverdue1Day
 		notifyOverdue5Days: $notifyOverdue5Days
 		suggestionsEnabled: $suggestionsEnabled
+		dismissRemindersPrompt: $dismissRemindersPrompt
 	) {
 		id
 		name
@@ -29,5 +31,6 @@ mutation updateSettings(
 		notifyOverdue1Day
 		notifyOverdue5Days
 		suggestionsEnabled
+		remindersPromptDismissed
 	}
 }

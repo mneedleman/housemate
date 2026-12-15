@@ -11,6 +11,7 @@ import HouseholdFilter from './HouseholdFilter'
 import { ALL_HOUSEHOLDS, useHouseholdSelection } from './useHouseholdSelection'
 import { SkeletonList } from '../ui/Skeleton'
 import SuggestionCard from '../suggestions/SuggestionCard'
+import RemindersPrompt from '../notifications/RemindersPrompt'
 import Item from './Item'
 import { byDueDate, statusOf, type TimelineStatus } from './timelineUtils'
 
@@ -80,6 +81,7 @@ const Timeline = () => {
     <div className="space-y-8">
       {filter}
       <SuggestionCard />
+      <RemindersPrompt taskCount={items.length} />
       {SECTIONS.map(({ status, label }) => {
         const group = items.filter((item) => statusOf(item) === status)
         if (!group.length) return null
