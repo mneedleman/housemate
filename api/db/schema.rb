@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -235,6 +235,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_100000) do
     t.datetime "reminders_prompt_dismissed_at"
     t.datetime "last_seen_at"
     t.boolean "suggestions_enabled", default: true, null: false
+    t.string "terms_accepted_version"
+    t.datetime "terms_accepted_at"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["household_id"], name: "index_users_on_household_id"
   end

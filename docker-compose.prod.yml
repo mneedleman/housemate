@@ -6,10 +6,21 @@
 # Optional: SENTRY_AUTH_TOKEN (readable browser stack traces in Sentry)
 # Optional: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (push notifications; see deploy/README.md)
 
+# Container logs (`docker compose logs`) include IP addresses, so they're rotated rather than
+# kept for good: at most 3 files of 10 MB per container, older ones compressed. Each container's
+# logs are also deleted when it's recreated, as every deploy does for the api and web containers.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+    compress: "true"
+
 services:
   db:
     image: postgres:16
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
@@ -28,6 +39,7 @@ services:
       context: ./api
       dockerfile: Dockerfile
     restart: unless-stopped
+    logging: *logging
     environment:
       RAILS_ENV: production
       RAILS_LOG_LEVEL: info
@@ -76,6 +88,7 @@ services:
       secrets:
         - sentry_auth_token
     restart: unless-stopped
+    logging: *logging
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN}
     ports:

@@ -13,7 +13,14 @@ module Types
     field :time_zone, String, description: "IANA time zone for reminders, e.g. America/New_York; null until set (UTC)"
     field :suggestions_enabled, Boolean, null: false,
       description: "Whether they're offered suggestions when a task or a setting doesn't seem to fit"
+    field :terms_accepted, Boolean,
+      description: "Whether you've agreed to the current terms of service and privacy policy; until you have, " \
+        "the app asks you to (acceptTerms). Yours only: null for anyone else."
     field :time_zone_manual, Boolean, null: false,
       description: "Whether they chose the time zone by hand; otherwise it follows the device they last opened the app on"
+
+    def terms_accepted
+      object.terms_accepted? if object.id == context[:current_user]&.id
+    end
   end
 end

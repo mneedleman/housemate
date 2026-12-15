@@ -40,6 +40,9 @@ module Mutations
         argument :new_password, String, required: true
       end
 
+      authed_field :accept_terms, Types::UserType, null: false,
+        description: "Records that you agree to the current terms of service and privacy policy (see termsAccepted)."
+
       authed_field :sign_out_other_sessions, GraphQL::Types::JSON, null: true,
         description: "Revokes every session, then returns a new token for this one."
 
@@ -110,6 +113,11 @@ module Mutations
       raise GraphQL::ExecutionError, e.message
     end
 
+    def accept_terms
+      current_user.accept_terms!
+      current_user
+    end
+
     def sign_out_other_sessions
       current_user.revoke_sessions!
       create_auth_token(current_user)
@@ -176,7 +184,7 @@ module Mutations
       invitation.ensure_acceptable_by!(email)
 
       user = User.transaction do
-        User.create!(email:, password:, name:, email_verified_at: Time.current).tap { |created| invitation.accept!(created) }
+        User.create!(email:, password:, name:, email_verified_at: Time.current, **User.terms_accepted_now).tap { |created| invitation.accept!(created) }
       end
       create_auth_token(user)
     rescue Invitation::NotAcceptable => e
@@ -187,7 +195,7 @@ module Mutations
     # confirmation link, an existing one gets a "you already have an account" email.
     # Other validation errors (e.g. a short password) are still shown, for both.
     def signup_with_verification(email:, password:, name:)
-      user = User.new(email:, password:, name:)
+      user = User.new(email:, password:, name:, **User.terms_accepted_now)
       user.validate
       taken = user.errors.of_kind?(:email, :taken)
       user.errors.delete(:email, :taken)

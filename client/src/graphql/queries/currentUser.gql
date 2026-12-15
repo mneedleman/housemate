@@ -11,5 +11,6 @@ query currentUser {
     notifyOverdue1Day
     notifyOverdue5Days
     suggestionsEnabled
+    termsAccepted
   }
 }

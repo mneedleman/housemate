@@ -15,6 +15,8 @@
 #  password_digest               :string           not null
 #  reminders_prompt_dismissed_at :datetime
 #  suggestions_enabled           :boolean          default(TRUE), not null
+#  terms_accepted_at             :datetime
+#  terms_accepted_version        :string
 #  time_zone                     :string
 #  time_zone_manual              :boolean          default(FALSE), not null
 #  tokens                        :json

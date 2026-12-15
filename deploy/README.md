@@ -114,13 +114,27 @@ Push to `master`. The first deploy builds every image on the server, which takes
   needs the network. Each deploy reaches installed apps the next time they're opened. The icons in `client/public/`
   come from `favicon.svg`: after changing it, run `npm run generate-pwa-assets` in `client/` and commit the PNGs.
 - **Landing page and search:** `/` is a static landing page (`client/landing.html`) for visitors who aren't signed in;
-  signed-in visitors are sent to `/dashboard`. The app's own pages are marked `noindex`, and `robots.txt` keeps crawlers
+  signed-in visitors are sent to `/dashboard`. `/privacy` and `/terms` are static pages too (`client/privacy.html`,
+  `client/terms.html`; add any new one to `STATIC_PAGES` in `client/vite.config.ts`). When you change either, update its
+  "Effective" date, and tell users ahead of any significant change, as both pages promise. To have everyone agree to
+  the new version, set `Legal::TERMS_VERSION` (`api/app/lib/legal.rb`) to the new date: anyone who agreed to an older
+  one is asked again the next time they open the app. The app's own pages are marked `noindex`, and `robots.txt` keeps crawlers
   off emailed links. `robots.txt` and `sitemap.xml` are generated at build time from `APP_DOMAIN`. To get indexed, add
   the domain in Google Search Console (verify with a DNS TXT record in Cloudflare), submit `https://<domain>/sitemap.xml`,
   and request indexing for `/`. Link previews use `client/public/og-image.png`.
 - **Rails console:** `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails console`
 - **Backups:** `/opt/housemate/backups/` (weekly on Sundays, last 4 kept). Restore instructions are at the top of `backup.sh`.
   These live on the same disk as the database, so the Lightsail snapshots are what protect you if the instance itself is lost.
+- **Invitation cleanup:** a daily cron job (`purge-invitations.sh`, 04:15, logged to `/opt/housemate/invitations.log`)
+  deletes invitations that were never accepted, 30 days after they expired or were canceled, so invited people's email
+  addresses aren't kept for good (the privacy policy says so). On a server set up before this existed, rerun
+  `sudo bash setup-server.sh YOUR_DOMAIN` to install it. Run it by hand with
+  `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails invitations:purge`.
+- **Logs:** container logs are rotated by Docker (at most 3 files of 10 MB per container; `logging` in
+  `docker-compose.prod.yml`), and the cron jobs' logs in `/opt/housemate` weekly, keeping 4 weeks
+  (`/etc/logrotate.d/housemate`, installed by `setup-server.sh`). Logs include IP addresses, so the privacy policy
+  promises they aren't kept for good. On a server set up before this existed, rerun `sudo bash setup-server.sh
+  YOUR_DOMAIN` to install the logrotate config; Docker's rotation applies from the next deploy.
 - **Recovery bin cleanup:** a cron job deletes tasks and leftovers that have been in the recovery bin over 30 days,
   daily at 04:00 (`purge-recovery-bin.sh`, logged to `/opt/housemate/recovery-bin.log`). On a server set up before this
   existed, rerun `sudo bash setup-server.sh YOUR_DOMAIN` to install it (the script is safe to rerun). Run it by hand with

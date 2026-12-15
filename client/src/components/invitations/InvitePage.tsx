@@ -15,6 +15,7 @@ import AuthLayout from "../auth/AuthLayout"
 import { useAuth } from "../auth/authContext"
 import FormInput from "../forms/FormInput"
 import Button from "../ui/Button"
+import TermsAgreement from "../auth/TermsAgreement"
 
 type Invitation = NonNullable<InvitationQuery["invitation"]>
 
@@ -178,6 +179,7 @@ const SignUpAndAccept = ({ invitation, token }: PendingProps) => {
         <Button type="submit" size="lg" block loading={isSubmitting} className="mt-2">
           Create account and join
         </Button>
+        <TermsAgreement />
       </form>
     </FormProvider>
   )

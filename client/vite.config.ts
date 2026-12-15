@@ -15,14 +15,20 @@ const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN
 process.env.VITE_APP_URL = (process.env.VITE_APP_URL || "http://localhost:8080").replace(/\/+$/, "")
 const appUrl = process.env.VITE_APP_URL
 
-// In production Caddy serves the landing page at "/"; do the same in dev, where Vite would
-// otherwise serve the app there (which just sends you on to /login)
+// Public pages that aren't part of the app: Caddy serves /privacy from privacy.html and so on
+const STATIC_PAGES = ["privacy", "terms"]
+
+// In production Caddy serves the landing page at "/", and the static pages at their own paths;
+// do the same in dev, where Vite would otherwise serve the app there (which just sends you on to
+// /login)
 const devLandingPage = (): Plugin => ({
   name: "housemate-dev-landing-page",
   apply: "serve",
   configureServer(server) {
     server.middlewares.use((req, _res, next) => {
       if (req.url === "/" || req.url?.startsWith("/?")) req.url = "/landing.html" + req.url.slice(1)
+      const page = STATIC_PAGES.find((name) => req.url === `/${name}` || req.url?.startsWith(`/${name}?`))
+      if (page) req.url = `/${page}.html` + req.url!.slice(page.length + 1)
       next()
     })
   },
@@ -57,6 +63,7 @@ const seoFiles = (): Plugin => ({
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
         `  <url><loc>${appUrl}/</loc></url>`,
+        ...STATIC_PAGES.map((name) => `  <url><loc>${appUrl}/${name}</loc></url>`),
         "</urlset>",
         "",
       ].join("\n"),
@@ -100,10 +107,12 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
         // The landing page and its images are for visitors, not the installed app
-        globIgnores: ["landing.html", "landing-redirect.js", "og-image.png", "screenshots/**"],
-        // Client-side routes get the cached index.html. The landing page ("/"), the API and
-        // live updates always go to the network.
-        navigateFallbackDenylist: [/^\/$/, /^\/graphql/, /^\/cable/, /^\/up$/],
+        globIgnores: ["landing.html", "landing-redirect.js", "og-image.png", "screenshots/**",
+          ...STATIC_PAGES.map((name) => `${name}.html`)],
+        // Client-side routes get the cached index.html. The landing page ("/"), the static
+        // pages, the API and live updates always go to the network.
+        navigateFallbackDenylist: [/^\/$/, /^\/graphql/, /^\/cable/, /^\/up$/,
+          ...STATIC_PAGES.map((name) => new RegExp(`^/${name}$`))],
         // Workbox would otherwise answer "/" with the cached index.html (its default
         // directoryIndex) before the denylist above is checked, hiding the landing page
         // from anyone who has opened the app once. landing.html isn't precached, so "/"
@@ -134,8 +143,12 @@ export default defineConfig({
   build: {
     sourcemap: sentryAuthToken ? "hidden" : false,
     rollupOptions: {
-      // The app, and the public landing page that Caddy serves at "/"
-      input: { app: "index.html", landing: "landing.html" },
+      // The app, the public landing page that Caddy serves at "/", and the static pages
+      input: {
+        app: "index.html",
+        landing: "landing.html",
+        ...Object.fromEntries(STATIC_PAGES.map((name) => [name, `${name}.html`])),
+      },
     },
   },
   server: {

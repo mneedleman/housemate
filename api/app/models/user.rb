@@ -16,6 +16,8 @@ require "bcrypt"
 #  password_digest               :string           not null
 #  reminders_prompt_dismissed_at :datetime
 #  suggestions_enabled           :boolean          default(TRUE), not null
+#  terms_accepted_at             :datetime
+#  terms_accepted_version        :string
 #  time_zone                     :string
 #  time_zone_manual              :boolean          default(FALSE), not null
 #  tokens                        :json
@@ -130,6 +132,21 @@ class User < ApplicationRecord
   def revoke_sessions!
     increment!(:auth_version) # skips callbacks, so disconnect here
     disconnect_live_updates
+  end
+
+  # Signing up means agreeing to the current terms (both sign-up forms say so)
+  def self.terms_accepted_now
+    { terms_accepted_version: Legal::TERMS_VERSION, terms_accepted_at: Time.current }
+  end
+
+  # Whether they've agreed to the current terms of service and privacy policy. Accounts made
+  # before there were any, and anyone who agreed to an older version, are asked in the app.
+  def terms_accepted?
+    terms_accepted_version == Legal::TERMS_VERSION
+  end
+
+  def accept_terms!
+    update!(**self.class.terms_accepted_now)
   end
 
   # Tasks and leftovers are shared: anyone in a household can see, edit, complete or delete them.

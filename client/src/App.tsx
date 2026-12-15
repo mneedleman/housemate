@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { ToastContainer } from 'react-toastify';
 import AuthPage from './components/auth/AuthPage';
 import AuthProvider from './components/auth/AuthProvider';
+import AccountPage from './components/account/AccountPage';
 import AuthedRoute from './components/auth/AuthedRoute';
 import ForgotPasswordPage from './components/auth/ForgotPasswordPage';
 import ResetPasswordPage from './components/auth/ResetPasswordPage';
@@ -45,6 +46,7 @@ const App = () => {
         <Route path={'/pets/:id'} element={<AuthedRoute><PetDetailPage /></AuthedRoute>} />
         <Route path={'/households'} element={<AuthedRoute><HouseholdsPage /></AuthedRoute>} />
         <Route path={'/recovery-bin'} element={<AuthedRoute><RecoveryBinPage /></AuthedRoute>} />
+        <Route path={'/account'} element={<AuthedRoute><AccountPage /></AuthedRoute>} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </SentryRoutes>
       <ToastContainer

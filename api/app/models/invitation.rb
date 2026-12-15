@@ -33,6 +33,11 @@
 # SHA-256 digest is stored, so database access alone can't produce a working link.
 class Invitation < ApplicationRecord
   EXPIRES_IN = 7.days
+  # Invitations that were never accepted are deleted this long after they expire or are canceled
+  # (purge_stale!, run daily), so the email address of someone who didn't join isn't kept for
+  # good. Until then, opening the link still says it expired or was canceled, not that it's
+  # unknown. Accepted ones are kept: their email is the account's own.
+  KEEP_CLOSED_FOR = 30.days
 
   class NotAcceptable < StandardError; end
 
@@ -46,6 +51,17 @@ class Invitation < ApplicationRecord
   # Open = not accepted or canceled (may still be expired)
   scope :open, -> { where(accepted_at: nil, canceled_at: nil) }
   scope :pending, -> { open.where("expires_at > ?", Time.current) }
+
+  # Never accepted, and expired or canceled over KEEP_CLOSED_FOR ago
+  scope :stale, -> {
+    cutoff = KEEP_CLOSED_FOR.ago
+    where(accepted_at: nil).where("expires_at < :cutoff OR canceled_at < :cutoff", cutoff:)
+  }
+
+  # Returns how many were deleted
+  def self.purge_stale!
+    stale.delete_all
+  end
 
   # The plain token, only available on the instance that created it (for the email)
   attr_reader :token

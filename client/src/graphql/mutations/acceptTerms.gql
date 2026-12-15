@@ -1,0 +1,6 @@
+mutation acceptTerms {
+  acceptTerms {
+    id
+    termsAccepted
+  }
+}

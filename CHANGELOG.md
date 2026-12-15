@@ -3,6 +3,14 @@
 Features added to Housemate, newest first, by the date they were committed. Dependency updates and
 internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
+## 2026-12-15
+
+- **Privacy policy and terms of service,** at `/privacy` and `/terms`, linked from the landing page
+  and the sign-up forms. Signing up counts as agreeing to them; people who signed up before they
+  existed are asked to agree once, the next time they open the app.
+- **Account page,** in the menu: your settings in one place, links to the terms and privacy
+  policy, and how to contact us.
+
 ## 2026-12-14
 
 - **Templates.** Ready-made tasks for the things most households need to do (vacuuming, cleaning

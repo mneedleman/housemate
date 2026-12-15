@@ -3,6 +3,7 @@ import { useState } from "react"
 import { FormProvider, type SubmitHandler, useForm } from "react-hook-form"
 import type { SignupMutationVariables } from "src/__generated__/types"
 import FormInput from "../forms/FormInput"
+import TermsAgreement from "./TermsAgreement"
 import Button from "../ui/Button"
 import { useAuth } from "./authContext"
 
@@ -57,6 +58,7 @@ const SignupForm = ({ toggleSignup }: Props) => {
         <Button type="submit" size="lg" block loading={isSubmitting} className="mt-2">
           Create account
         </Button>
+        <TermsAgreement />
       </form>
       <p className="mt-6 text-center text-sm text-muted">
         Already have an account?{" "}

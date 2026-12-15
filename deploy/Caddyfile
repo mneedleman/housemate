@@ -31,10 +31,11 @@
 
 	# React app: serve the file if it exists, otherwise index.html so client-side routes work.
 	# "/" itself is the public landing page, which sends signed-in visitors on to /dashboard.
+	# Static pages are served without their .html: /privacy is privacy.html.
 	handle {
 		root * /srv
 		rewrite / /landing.html
-		try_files {path} /index.html
+		try_files {path} {path}.html /index.html
 		file_server
 	}
 

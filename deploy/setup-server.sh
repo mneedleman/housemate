@@ -58,6 +58,11 @@ cat > /etc/cron.d/housemate-recovery-bin <<EOF
 0 4 * * * $APP_USER bash $BASE/app/deploy/purge-recovery-bin.sh >> $BASE/recovery-bin.log 2>&1
 EOF
 
+echo "==> Installing daily invitation cleanup (04:15, deletes unaccepted ones 30 days after they expired or were canceled)"
+cat > /etc/cron.d/housemate-invitations <<EOF
+15 4 * * * $APP_USER bash $BASE/app/deploy/purge-invitations.sh >> $BASE/invitations.log 2>&1
+EOF
+
 echo "==> Installing hourly task reminders (each person gets theirs at the hour they chose)"
 cat > /etc/cron.d/housemate-reminders <<EOF
 0 * * * * $APP_USER bash $BASE/app/deploy/send-reminders.sh >> $BASE/reminders.log 2>&1
@@ -66,6 +71,21 @@ EOF
 echo "==> Installing weekly suggestions (Mondays 06:00 UTC)"
 cat > /etc/cron.d/housemate-suggestions <<EOF
 0 6 * * 1 $APP_USER bash $BASE/app/deploy/generate-suggestions.sh >> $BASE/suggestions.log 2>&1
+EOF
+
+echo "==> Rotating the cron jobs' logs (weekly, keeps 4 weeks)"
+# Container logs are rotated by Docker instead (logging in docker-compose.prod.yml)
+cat > /etc/logrotate.d/housemate <<EOF
+$BASE/*.log $BASE/backups/backup.log {
+  weekly
+  rotate 4
+  compress
+  delaycompress
+  missingok
+  notifempty
+  su $APP_USER $APP_USER
+  create 0644 $APP_USER $APP_USER
+}
 EOF
 
 echo
