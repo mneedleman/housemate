@@ -108,4 +108,28 @@ RSpec.describe TimelineItemInstance, type: :model do
       expect(item.timeline_item_instances.sole).to have_attributes(user_id: nil, assignee_ids: [ alex.id ])
     end
   end
+
+  describe "#on_time? and #days_late" do
+    let(:task) { create(:timeline_item, time_zone: "America/New_York") }
+
+    def done(due:, at:) = TimelineItemInstance.new(timeline_item: task, scheduled_for: due, completed_at: at)
+
+    it "without a due time, counts the whole day it was due, in the task's time zone" do
+      # Due Dec 1 in New York; done at 11pm there (4am UTC the next day)
+      expect(done(due: Time.utc(2026, 12, 1, 5), at: Time.utc(2026, 12, 2, 4))).to have_attributes(on_time?: true, days_late: 0)
+      expect(done(due: Time.utc(2026, 12, 1, 5), at: Time.utc(2026, 12, 3, 15))).to have_attributes(on_time?: false, days_late: 2)
+    end
+
+    it "with a due time, is late once it's passed" do
+      task.update!(due_time: "18:00")
+
+      expect(done(due: Time.utc(2026, 12, 1, 23), at: Time.utc(2026, 12, 1, 22))).to have_attributes(on_time?: true, days_late: 0)
+      expect(done(due: Time.utc(2026, 12, 1, 23), at: Time.utc(2026, 12, 2, 1))).to have_attributes(on_time?: false, days_late: 0)
+    end
+
+    it "is nil without a due date, or for a skip" do
+      expect(done(due: nil, at: Time.utc(2026, 12, 1)).on_time?).to be_nil
+      expect(TimelineItemInstance.new(timeline_item: task, scheduled_for: Time.utc(2026, 12, 1), skipped_at: Time.utc(2026, 12, 1)).days_late).to be_nil
+    end
+  end
 end

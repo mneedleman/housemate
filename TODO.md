@@ -20,11 +20,6 @@ Features that have been planned but not built yet. Remove an entry once it ships
     email for the same reminder.
   - Before launch, update the SES use-case description (it currently says invitations only). Watch
     the complaint rate and keep it below 0.1%. -->
-- **Completion history and stats.** Each completion, skip and snooze is now recorded in
-  `timeline_item_instances`, with who did it and who it was assigned to (suggestions use it). Show a
-  task's recent history in its details, and per-person stats for a household (how many tasks each
-  person has done, how often each task is done on time) so housemates can see the work is shared
-  fairly.
 - **The remaining suggestion patterns.** Suggestions are on in production; watch
   `deploy/prod.sh report` and adjust thresholds in `Suggestions` and the rules if a kind fires too
   often or never. Holiday pause is built, so "Pause it while you're away" and "Next time, pause
@@ -59,11 +54,6 @@ Ideas that haven't been planned yet. Move an entry up to Outstanding features on
 - **Link the shopping list to leftovers.** For example, add something to the shopping list once a
   leftover is used up.
 - **Rooms.** Group tasks by room or area.
-- **One-off completion history, with "Make recurring".** Done one-offs leave the timeline and
-  can only be brought back with the undo right after. Keep a list of them (the rows stay, done =
-  a last-done date and no next due date), and offer "Make recurring" on each, for a job that
-  turns out to need doing again: it picks a repeat and puts the task back on the timeline,
-  scheduled from when it was done. Could share a screen with the per-task completion history.
 - **Pet care.** Keep track of the household's pets: feeding, walks, medication and vet visits.
 - **Child care.** Like the Pets page, for the household's kids: routines (meals, naps, bedtime),
   allergies and medications, doctor and emergency contacts, school and pickup details, and house
@@ -95,5 +85,5 @@ Ideas that haven't been planned yet. Move an entry up to Outstanding features on
   for the data: a rotation of groups rather than of user ids, and possibly a join table instead of
   the `assignee_ids` array, which has no foreign keys, so leaving a household and deleting an
   account have to take people out in code (`Household#release_tasks`, `User`). Also decide whether
-  completing a shared task should mean everyone's done or just whoever ticked it, once completion
-  history exists.
+  completing a shared task should mean everyone's done or just whoever ticked it. Completion
+  history and stats now count it for whoever ticked it.

@@ -1,0 +1,8 @@
+query doneTasks($householdIds: [ID!]) {
+  doneTasks(householdIds: $householdIds) {
+    id
+    title
+    lastCompletedAt
+    household { id name }
+  }
+}
