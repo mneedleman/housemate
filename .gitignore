@@ -47,3 +47,4 @@ id_ed25519*
 
 # Private notes and reports, not for the repo
 private/
+.env
