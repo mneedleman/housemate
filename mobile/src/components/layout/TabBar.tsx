@@ -29,20 +29,20 @@ const TabBar = ({ state }: BottomTabBarProps) => {
   const insets = useSafeAreaInsets()
   const [menuOpen, setMenuOpen] = useState(false)
   const current = state.routes[state.index]?.name
-  const go = (name: string) => router.navigate(`/${name}` as never)
+  const go = (path: string) => router.navigate(path as never)
 
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom }]} accessibilityRole="tabbar">
       <View style={styles.row}>
         <Tab label="Menu" icon="HamburgerMenu" active={MENU_ITEMS.some((item) => item.name === current)} onPress={() => setMenuOpen(true)} />
         {TAB_ITEMS.map((item) => (
-          <Tab key={item.name} label={item.label} icon={item.icon} active={item.name === current} onPress={() => go(item.name)} />
+          <Tab key={item.name} label={item.label} icon={item.icon} active={item.name === current} onPress={() => go(item.path)} />
         ))}
       </View>
       <MenuSheet
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        options={MENU_ITEMS.map((item) => ({ label: item.label, icon: item.icon, onSelect: () => go(item.name) }))}
+        options={MENU_ITEMS.map((item) => ({ label: item.label, icon: item.icon, onSelect: () => go(item.path) }))}
       />
     </View>
   )

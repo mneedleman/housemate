@@ -5,7 +5,8 @@ import TabBar from "@/components/layout/TabBar"
 import { useTheme } from "@/lib/theme"
 
 // Signed-in screens: the web's phone layout, with its header and bottom tab bar. Pages without a
-// tab of their own are routes here too, reached from the bar's Menu.
+// tab of their own are routes here too, reached from the bar's Menu. The dashboard is the index
+// route, so signing in (which lands on "/") shows it straight away, with no redirect in between.
 export default function AppLayout() {
   const { colors } = useTheme()
   return (
@@ -23,7 +24,6 @@ export default function AppLayout() {
           options={{ title: item.label, href: TAB_ITEMS.includes(item) ? undefined : null }}
         />
       ))}
-      <Tabs.Screen name="index" options={{ href: null }} />
     </Tabs>
   )
 }
