@@ -30,12 +30,17 @@ dpkg-reconfigure -f noninteractive unattended-upgrades
 echo "==> Creating $BASE"
 mkdir -p "$BASE/app" "$BASE/backups"
 chown -R "$APP_USER:$APP_USER" "$BASE"
+# Database dumps: readable by the app user only
+chmod 700 "$BASE/backups"
 
 if [ ! -f "$BASE/.env" ]; then
   echo "==> Generating secrets in $BASE/.env"
   cat > "$BASE/.env" <<EOF
 APP_DOMAIN=$APP_DOMAIN
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
+# The API connects as its own role, not the superuser (deploy/db-init creates it)
+APP_DB_USER=housemate
+APP_DB_PASSWORD=$(openssl rand -hex 24)
 SECRET_KEY_BASE=$(openssl rand -hex 64)
 # Email (Amazon SES): fill these in before deploying; see "Set up email" in deploy/README.md
 # MAIL_FROM=No Butler <no-reply@your-domain>

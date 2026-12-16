@@ -18,7 +18,6 @@ import PetsPage from './components/pets/PetsPage';
 import RecoveryBinPage from './components/recoveryBin/RecoveryBinPage';
 import StatsPage from './components/stats/StatsPage';
 import ShoppingPage from './components/shopping/ShoppingPage';
-import TestApi from './components/TestApi';
 import TimelinePage from './components/timeline/TimelinePage';
 
 // Lets Sentry name traces by route pattern (see instrument.ts)
@@ -42,7 +41,6 @@ const App = () => {
         <Route path="/invite/:token" element={<InvitePage />} />
         {/* Care sheet links sent to pet sitters; work signed in or out */}
         <Route path="/care/:token" element={<CareSheetPage />} />
-        <Route path={'/testApi'} element={<AuthedRoute><TestApi /></AuthedRoute>} />
         <Route path={'/leftovers'} element={<AuthedRoute><LeftoversPage /></AuthedRoute>} />
         <Route path={'/pets'} element={<AuthedRoute><PetsPage /></AuthedRoute>} />
         <Route path={'/pets/:id'} element={<AuthedRoute><PetDetailPage /></AuthedRoute>} />

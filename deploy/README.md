@@ -33,6 +33,10 @@ This installs Docker, adds swap, turns on security updates, creates `/opt/housem
 secrets, and schedules a weekly database backup and a daily recovery bin cleanup. **Back up `/opt/housemate/.env` somewhere safe.**
 If you lose `SECRET_KEY_BASE`, everyone gets logged out. If you lose `POSTGRES_PASSWORD`, you can't reach the database.
 
+The API connects to Postgres as its own role (`APP_DB_USER`, `APP_DB_PASSWORD`), which owns only the app's database,
+not as the `postgres` superuser. On a new server `deploy/db-init/01-app-role.sh` creates it. A server set up before
+then still uses the superuser until you run, once, on the server: `bash /opt/housemate/app/deploy/create-app-db-role.sh`
+
 ### 4. Create a deploy key for GitHub Actions
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/housemate-deploy -N "" -C "github-actions-deploy"
@@ -126,7 +130,7 @@ Push to `master`. The first deploy builds every image on the server, which takes
   serves installed copies of the app a service worker that removes itself, so they move over too. Keep its DNS
   record pointing at the server until the block is removed, a few months after the move.
 - **Rails console:** `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails console`
-- **Backups:** `/opt/housemate/backups/` (weekly on Sundays, last 4 kept). Restore instructions are at the top of `backup.sh`.
+- **Backups:** `/opt/housemate/backups/` (weekly on Sundays, last 4 kept). Restore instructions are at the top of `backup.sh`. They're on the same server as the database, so also keep a copy somewhere else (Lightsail snapshots cover the whole disk).
   These live on the same disk as the database, so the Lightsail snapshots are what protect you if the instance itself is lost.
 - **Invitation cleanup:** a daily cron job (`purge-invitations.sh`, 04:15, logged to `/opt/housemate/invitations.log`)
   deletes invitations that were never accepted, 30 days after they expired or were canceled, so invited people's email

@@ -14,11 +14,5 @@ module Types
     include Mutations::TaskTemplateMutationType
     include Mutations::PauseMutationType
     include Mutations::ShoppingMutationType
-
-    field :test_field, String, null: false, description: "An example field added by the generator"
-
-    def test_field
-      "Hello World"
-    end
   end
 end
