@@ -1,14 +1,16 @@
 import { CombinedGraphQLErrors } from "@apollo/client"
 import { useApolloClient, useMutation, useQuery } from "@apollo/client/react"
 import { type PropsWithChildren, useEffect, useState } from "react"
-import { Alert } from "react-native"
-import { CurrentUserDocument, LoginDocument } from "@/__generated__/types"
+import { CurrentUserDocument, LoginDocument, SignupDocument } from "@/__generated__/types"
+import { toast } from "@/components/toast/toast"
+import { API_URL } from "@/lib/config"
 import { clearToken, loadToken, saveToken } from "@/lib/token"
-import { AuthContext, type Login } from "./authContext"
+import { AuthContext, type Login, type Signup } from "./authContext"
 
 const AuthProvider = ({ children }: PropsWithChildren) => {
   const apollo = useApolloClient()
   const [apiLogin] = useMutation(LoginDocument)
+  const [apiSignup] = useMutation(SignupDocument)
   const [ready, setReady] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
 
@@ -35,27 +37,47 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
     if (!tokenRejected) return
     clearToken().then(() => {
       setSignedIn(false)
-      Alert.alert("Session expired", "Please log in again.")
+      toast.info("Your session expired. Please log in again.", { key: "session-expired" })
       return apollo.clearStore()
     })
   }, [tokenRejected, apollo])
 
-  const login: Login = async (variables) => {
-    try {
-      const res = await apiLogin({ variables })
+  const login: Login = (variables) =>
+    apiLogin({ variables }).then(async (res) => {
       const token = res.data?.login?.token
-      if (!token) return "That email and password didn't match"
+      // The server answered without a token: wrong email or password
+      if (!token) {
+        toast.error("That email and password didn't match")
+        return
+      }
       await saveToken(token)
       setSignedIn(true)
-      return null
-    } catch (error) {
-      // Server messages (e.g. rate limiting) are shown as-is
-      return CombinedGraphQLErrors.is(error) ? error.message : "Couldn't reach the server"
-    }
-  }
+      toast.success("Welcome back!")
+    }).catch((error) => {
+      // Server messages (e.g. rate limiting) are shown as-is. Anything else means no answer at all,
+      // which on a phone is usually the network, not the password.
+      if (CombinedGraphQLErrors.is(error)) {
+        toast.error(error.message)
+        return
+      }
+      if (__DEV__) console.warn(`Login failed reaching ${API_URL}`, error)
+      toast.error("Couldn't reach the server. Check your connection and try again.")
+    })
+
+  // The same answer comes back whether or not the email already has an account: either way,
+  // the next step is in that inbox
+  const signup: Signup = (variables) =>
+    apiSignup({ variables }).then((res) => {
+      if (!res.data?.signup?.verificationSent) throw new Error("No confirmation sent")
+      return true
+    }).catch((error) => {
+      // e.g. "Password is too short (minimum is 8 characters)"
+      toast.error(CombinedGraphQLErrors.is(error) ? error.message : "Couldn't create that account")
+      return false
+    })
 
   return (
-    <AuthContext.Provider value={{ ready, signedIn, login, logout, currentUser }}>
+    <AuthContext.Provider value={{ ready, signedIn, login, signup, logout, currentUser }}>
       {children}
     </AuthContext.Provider>
   )

@@ -15,7 +15,9 @@ npx expo start        # press i for the iOS simulator, a for the Android emulato
 
 The app finds the dev API at `localhost:3000` on the iOS simulator and `10.0.2.2:3000` on the
 Android emulator. For a physical device, set `EXPO_PUBLIC_API_URL` (e.g. in `.env.local`) to an
-address the phone can reach. Note that docker-compose publishes the API on 127.0.0.1 only.
+address the phone can reach. Note that docker-compose publishes the API on 127.0.0.1 only. Links
+to web pages (terms, privacy) go to `EXPO_PUBLIC_WEB_URL`, which defaults to the API's URL (the
+same origin in production) or the dev web client on port 8080.
 
 ## GraphQL
 
@@ -37,10 +39,26 @@ npm run lint
 npx expo-doctor
 ```
 
+## Look and feel
+
+The app copies the web client's design: the same color tokens in light and dark
+(`src/lib/theme.ts`, from `client/src/index.css`), the same Radix icons (`src/components/ui/iconPaths.ts`),
+and phone versions of its UI pieces (Button, Card, Badge, Avatar, EmptyState, CheckButton, form
+fields). The web's dropdown menus become bottom sheets (`MenuSheet`), and react-toastify becomes
+`toast` / `<Toaster />`. Style components with `makeStyles`, which reads the theme:
+
+```ts
+const useStyles = makeStyles(({ colors }) => ({ title: { color: colors.ink } }))
+```
+
 ## Layout
 
-- `src/app/` — routes (Expo Router). `(app)/` holds signed-in screens; `login.tsx` is the only
-  signed-out one so far.
+- `src/app/(auth)/` — signed-out screens: log in / sign up, forgot password.
+- `src/app/(app)/` — signed-in screens, in the web's phone layout: header, bottom tabs (Menu,
+  Dashboard, Timeline, Leftovers), and the Menu's pages. Pages not ported yet show a link to
+  the same page on the web (`ComingSoon`).
+- `src/components/` — UI, mirroring `client/src/components`.
 - `src/auth/` — auth context and provider; the token is kept in the Keychain/Keystore via
   `expo-secure-store`.
-- `src/lib/` — Apollo client, API URL, token storage, theme colors.
+- `src/lib/` — Apollo client, API and web URLs, token storage, theme.
+- `src/utils/` — date and string helpers, copied from the client.

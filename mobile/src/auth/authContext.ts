@@ -1,19 +1,22 @@
 import { createContext, useContext } from "react"
-import type { CurrentUserQuery, LoginMutationVariables } from "@/__generated__/types"
+import type { CurrentUserQuery, LoginMutationVariables, SignupMutationVariables } from "@/__generated__/types"
 
 // Kept apart from AuthProvider.tsx so that file exports only a component (fast refresh keeps the
 // same context across edits).
 
 export type CurrentUser = NonNullable<CurrentUserQuery["currentUser"]>
 
-/** Resolves to an error message to show, or null once signed in */
-export type Login = (data: LoginMutationVariables) => Promise<string | null>
+/** Resolves once signed in, or after showing why not */
+export type Login = (data: LoginMutationVariables) => Promise<void>
+/** Resolves true once a confirmation email is on its way (the account needs verifying before login) */
+export type Signup = (data: SignupMutationVariables) => Promise<boolean>
 
 export type AuthType = {
   /** False until the stored token has been read from secure storage */
   ready: boolean
   signedIn: boolean
   login: Login
+  signup: Signup
   logout: () => Promise<unknown>
   currentUser?: CurrentUser | null
 }

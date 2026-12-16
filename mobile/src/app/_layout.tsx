@@ -1,45 +1,68 @@
 import { ApolloProvider } from "@apollo/client/react"
-import { Stack } from "expo-router"
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router"
 import { StatusBar } from "expo-status-bar"
 import { ActivityIndicator, View } from "react-native"
 import { SafeAreaProvider } from "react-native-safe-area-context"
 import AuthProvider from "@/auth/AuthProvider"
 import { useAuth } from "@/auth/authContext"
+import Toaster from "@/components/toast/Toaster"
 import { apollo } from "@/lib/apollo"
-import { colors } from "@/lib/theme"
+import { useTheme } from "@/lib/theme"
 
 const Routes = () => {
   const { ready, signedIn } = useAuth()
+  const { colors } = useTheme()
 
   if (!ready) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
-        <ActivityIndicator />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.canvas }}>
+        <ActivityIndicator color={colors.muted} />
       </View>
     )
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="login" />
+        <Stack.Screen name="(auth)" />
       </Stack.Protected>
     </Stack>
   )
 }
 
+/** Navigation's own colors (backgrounds between screens, etc.) from the app's tokens */
+const useNavigationTheme = () => {
+  const { scheme, colors } = useTheme()
+  const base = scheme === "dark" ? DarkTheme : DefaultTheme
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.accent,
+      background: colors.canvas,
+      card: colors.surface,
+      text: colors.ink,
+      border: colors.line,
+    },
+  }
+}
+
 export default function RootLayout() {
+  const { scheme } = useTheme()
   return (
     <SafeAreaProvider>
-      <ApolloProvider client={apollo}>
-        <AuthProvider>
-          <StatusBar style="dark" />
-          <Routes />
-        </AuthProvider>
-      </ApolloProvider>
+      <ThemeProvider value={useNavigationTheme()}>
+        <ApolloProvider client={apollo}>
+          <AuthProvider>
+            <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+            <Routes />
+            <Toaster />
+          </AuthProvider>
+        </ApolloProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   )
 }
