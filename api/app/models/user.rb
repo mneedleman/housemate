@@ -85,6 +85,7 @@ class User < ApplicationRecord
     inverse_of: :actor, dependent: :nullify
   # Devices that get push notifications; reminders already sent, so none goes out twice
   has_many :push_subscriptions, dependent: :delete_all
+  has_many :native_push_tokens, dependent: :delete_all
   has_many :task_reminders, dependent: :delete_all
   has_many :owned_households, class_name: "Household", foreign_key: :owner_id, inverse_of: :owner
   # Invitations they sent stop working; ones they accepted keep their record without them
@@ -213,6 +214,9 @@ class User < ApplicationRecord
       remaining
     end
   end
+
+  # Whether any of their devices gets push notifications: a browser (Web Push) or the native app
+  def push_enabled? = push_subscriptions.exists? || native_push_tokens.exists?
 
   private
 

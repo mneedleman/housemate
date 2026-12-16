@@ -1,19 +1,20 @@
 import { useState } from "react"
-import { useForm } from "react-hook-form"
-import { Linking, Text, View } from "react-native"
+import { FormProvider, useForm } from "react-hook-form"
+import { Text, View } from "react-native"
 import type { SignupMutationVariables } from "@/__generated__/types"
 import { useAuth } from "@/auth/authContext"
-import { WEB_URL } from "@/lib/config"
 import { makeStyles, text, useTheme } from "@/lib/theme"
 import FormInput from "../forms/FormInput"
 import Button from "../ui/Button"
 import Icon from "../ui/Icon"
+import TermsAgreement from "./TermsAgreement"
 import TextLink from "./TextLink"
 
 const SignupForm = ({ toggleSignup }: { toggleSignup: () => void }) => {
   const styles = useStyles()
   const { signup } = useAuth()
-  const { control, handleSubmit, formState: { isSubmitting } } = useForm<SignupMutationVariables>()
+  const formMethods = useForm<SignupMutationVariables>()
+  const { handleSubmit, formState: { isSubmitting } } = formMethods
   const [sentTo, setSentTo] = useState<string | null>(null)
 
   const submit = handleSubmit((data) => {
@@ -24,68 +25,54 @@ const SignupForm = ({ toggleSignup }: { toggleSignup: () => void }) => {
   if (sentTo) return <CheckYourEmail email={sentTo} onBack={toggleSignup} />
 
   return (
-    <View>
-      <View style={styles.form}>
-        <FormInput
-          control={control}
-          name="name"
-          label="Name"
-          icon="Person"
-          placeholder="Alex Rivera"
-          autoComplete="name"
-          textContentType="name"
-          errorMessage="Tell us what to call you"
-          required
-        />
-        <FormInput
-          control={control}
-          name="email"
-          label="Email"
-          icon="EnvelopeClosed"
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-          textContentType="emailAddress"
-          errorMessage="Email is required"
-          required
-        />
-        <FormInput
-          control={control}
-          name="password"
-          label="Password"
-          icon="LockClosed"
-          placeholder="At least 8 characters"
-          secureTextEntry
-          autoComplete="new-password"
-          textContentType="newPassword"
-          returnKeyType="go"
-          onSubmitEditing={() => submit()}
-          errorMessage="Password is required"
-          validate={(value) => String(value ?? "").length >= 8 || "Use at least 8 characters"}
-          required
-        />
-        <Button size="lg" block loading={isSubmitting} onPress={() => submit()} style={styles.submit}>Create account</Button>
-        <TermsAgreement />
+    <FormProvider {...formMethods}>
+      <View>
+        <View style={styles.form}>
+          <FormInput
+            name="name"
+            label="Name"
+            icon="Person"
+            placeholder="Alex Rivera"
+            autoComplete="name"
+            textContentType="name"
+            errorMessage="Tell us what to call you"
+            required
+          />
+          <FormInput
+            name="email"
+            label="Email"
+            icon="EnvelopeClosed"
+            placeholder="you@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            textContentType="emailAddress"
+            errorMessage="Email is required"
+            required
+          />
+          <FormInput
+            name="password"
+            label="Password"
+            icon="LockClosed"
+            placeholder="At least 8 characters"
+            secureTextEntry
+            autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="go"
+            onSubmitEditing={() => submit()}
+            errorMessage="Password is required"
+            validate={(value) => String(value ?? "").length >= 8 || "Use at least 8 characters"}
+            required
+          />
+          <Button size="lg" block loading={isSubmitting} onPress={() => submit()} style={styles.submit}>Create account</Button>
+          <TermsAgreement />
+        </View>
+        <View style={styles.footer}>
+          <Text style={styles.muted}>Already have an account? </Text>
+          <TextLink onPress={toggleSignup}>Log in</TextLink>
+        </View>
       </View>
-      <View style={styles.footer}>
-        <Text style={styles.muted}>Already have an account? </Text>
-        <TextLink onPress={toggleSignup}>Log in</TextLink>
-      </View>
-    </View>
-  )
-}
-
-/** Creating an account records agreeing to the current terms, as on the web */
-const TermsAgreement = () => {
-  const styles = useStyles()
-  return (
-    <Text style={styles.terms}>
-      By creating an account, you agree to the{" "}
-      <Text style={styles.termsLink} onPress={() => Linking.openURL(`${WEB_URL}/terms`)}>Terms of Service</Text>
-      {" "}and{" "}
-      <Text style={styles.termsLink} onPress={() => Linking.openURL(`${WEB_URL}/privacy`)}>Privacy Policy</Text>.
-    </Text>
+    </FormProvider>
   )
 }
 
@@ -113,8 +100,6 @@ const useStyles = makeStyles(({ colors }) => ({
   muted: { ...text.sm, color: colors.muted },
   body: { ...text["15"], color: colors.ink },
   strong: { fontWeight: "500" },
-  terms: { ...text.xs, color: colors.muted, textAlign: "center" },
-  termsLink: { textDecorationLine: "underline" },
 }))
 
 export default SignupForm

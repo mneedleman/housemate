@@ -1,4 +1,5 @@
 import { CombinedGraphQLErrors } from "@apollo/client"
+import type { ReactNode } from "react"
 
 /*
  * Toasts, called from anywhere like react-toastify's `toast` on the web: toast.success("Saved").
@@ -17,6 +18,8 @@ export type ToastItem = {
   action?: ToastAction
   /** Replaces any toast with the same key instead of stacking (react-toastify's toastId) */
   key?: string
+  /** Its own content in place of the message (react-toastify's render function); `close` dismisses it */
+  render?: (close: () => void) => ReactNode
 }
 
 type Listener = (toasts: ToastItem[]) => void
@@ -42,7 +45,9 @@ export const dismiss = (id: number) => {
   emit()
 }
 
-const show = (kind: ToastKind, message: string, options: { key?: string, action?: ToastAction, duration?: number } = {}) => {
+type ShowOptions = Pick<ToastItem, "key" | "action" | "render"> & { duration?: number }
+
+const show = (kind: ToastKind, message: string, options: ShowOptions = {}) => {
   const item: ToastItem = { id: nextId++, kind, message, duration: options.duration ?? DURATION_MS, ...options }
   // Newest on top
   toasts = [item, ...toasts.filter((t) => !item.key || t.key !== item.key)].slice(0, MAX_SHOWN)
@@ -61,6 +66,9 @@ export const toast = {
   success: (message: string, options?: { key?: string }) => show("success", message, options),
   error: (message: string, options?: { key?: string }) => show("error", message, options),
   info: (message: string, options?: { key?: string }) => show("info", message, options),
+  /** A toast with its own content; `message` is what screen readers hear */
+  custom: (message: string, render: (close: () => void) => ReactNode, options?: { duration?: number }) =>
+    show("info", message, { render, ...options }),
   /** A success toast with an Undo button that runs `onUndo`, then says how that went */
   withUndo: (message: string, onUndo: () => Promise<unknown>, { undone, failed }: UndoMessages) =>
     show("success", message, {

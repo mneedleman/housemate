@@ -2,7 +2,7 @@ import { CombinedGraphQLErrors } from "@apollo/client"
 import { useMutation } from "@apollo/client/react"
 import { useRouter } from "expo-router"
 import { useState } from "react"
-import { useForm } from "react-hook-form"
+import { FormProvider, useForm } from "react-hook-form"
 import { Text, View } from "react-native"
 import { RequestPasswordResetDocument, type RequestPasswordResetMutationVariables } from "@/__generated__/types"
 import AuthLayout from "@/components/auth/AuthLayout"
@@ -17,7 +17,8 @@ export default function ForgotPasswordScreen() {
   const styles = useStyles()
   const router = useRouter()
   const [requestReset] = useMutation(RequestPasswordResetDocument)
-  const { control, handleSubmit, formState: { isSubmitting } } = useForm<RequestPasswordResetMutationVariables>()
+  const formMethods = useForm<RequestPasswordResetMutationVariables>()
+  const { handleSubmit, formState: { isSubmitting } } = formMethods
   const [sentTo, setSentTo] = useState<string | null>(null)
 
   const submit = handleSubmit(({ email }) =>
@@ -38,10 +39,10 @@ export default function ForgotPasswordScreen() {
           <Text style={styles.muted}>The link expires in 30 minutes. Not there? Check your spam folder.</Text>
         </View>
       ) : (
+        <FormProvider {...formMethods}>
         <View style={styles.form}>
           <FormInput
-            control={control}
-            name="email"
+              name="email"
             label="Email"
             icon="EnvelopeClosed"
             placeholder="you@example.com"
@@ -56,6 +57,7 @@ export default function ForgotPasswordScreen() {
           />
           <Button size="lg" block loading={isSubmitting} onPress={() => submit()} style={styles.submit}>Send reset link</Button>
         </View>
+        </FormProvider>
       )}
       <View style={styles.footer}>
         <TextLink onPress={() => (router.canGoBack() ? router.back() : router.replace("/login"))}>Back to log in</TextLink>

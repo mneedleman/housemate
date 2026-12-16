@@ -29,6 +29,10 @@ const Routes = () => {
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      {/* Where emailed links land, signed in or out (see +native-intent for how links arrive) */}
+      <Stack.Screen name="verify-email/[token]" />
+      <Stack.Screen name="reset-password/[token]" />
+      <Stack.Screen name="invite/[token]" />
     </Stack>
   )
 }

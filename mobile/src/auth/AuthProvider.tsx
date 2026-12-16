@@ -4,6 +4,7 @@ import { type PropsWithChildren, useEffect, useState } from "react"
 import { CurrentUserDocument, LoginDocument, SignupDocument } from "@/__generated__/types"
 import { toast } from "@/components/toast/toast"
 import { API_URL } from "@/lib/config"
+import { turnOffPush } from "@/lib/push"
 import { clearToken, loadToken, saveToken } from "@/lib/token"
 import { AuthContext, type Login, type Signup } from "./authContext"
 
@@ -24,8 +25,9 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
   const { data } = useQuery(CurrentUserDocument, { skip: !signedIn })
   const currentUser = data?.currentUser
 
+  // This phone stops getting the account's notifications first, while the token still works
   const logout = () =>
-    clearToken().then(() => {
+    turnOffPush(apollo, { refetch: false }).catch(() => {}).then(clearToken).then(() => {
       setSignedIn(false)
       // Drop the previous user's cached data so it can't flash for the next one
       return apollo.clearStore()
@@ -64,6 +66,11 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
       toast.error("Couldn't reach the server. Check your connection and try again.")
     })
 
+  const startSession = async (token: string) => {
+    await saveToken(token)
+    setSignedIn(true)
+  }
+
   // The same answer comes back whether or not the email already has an account: either way,
   // the next step is in that inbox
   const signup: Signup = (variables) =>
@@ -77,7 +84,7 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
     })
 
   return (
-    <AuthContext.Provider value={{ ready, signedIn, login, signup, logout, currentUser }}>
+    <AuthContext.Provider value={{ ready, signedIn, login, signup, logout, startSession, currentUser }}>
       {children}
     </AuthContext.Provider>
   )

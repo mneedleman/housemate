@@ -23,7 +23,15 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
-      "expo-secure-store"
+      "expo-secure-store",
+      "@react-native-community/datetimepicker",
+      "expo-localization",
+      [
+        "expo-notifications",
+        {
+          "color": "#0f766e"
+        }
+      ]
     ],
     "scheme": "nobutler",
     "experiments": {

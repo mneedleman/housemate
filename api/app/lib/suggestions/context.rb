@@ -81,7 +81,7 @@ module Suggestions
         "household_size" => household ? member_ids(household).size : nil,
         "my_tasks" => my_items.size,
         "late_tasks" => late_items(1.day).size,
-        "push" => user.push_subscriptions.exists?,
+        "push" => user.push_enabled?,
         "away_days" => away_days
       }
       return values unless (item = candidate.item)

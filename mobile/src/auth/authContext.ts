@@ -18,6 +18,8 @@ export type AuthType = {
   login: Login
   signup: Signup
   logout: () => Promise<unknown>
+  /** Carry on with a new token from a mutation handled elsewhere (changing the password, signing out other devices) */
+  startSession: (token: string) => Promise<void>
   currentUser?: CurrentUser | null
 }
 

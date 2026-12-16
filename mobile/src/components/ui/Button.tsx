@@ -24,6 +24,11 @@ const foreground = (variant: Variant, colors: Colors) => ({
   "danger-ghost": colors.danger,
 })[variant]
 
+/** Text, or pieces of text ("Remove {name}" arrives as ["Remove ", name]), which must be in a <Text> */
+const isText = (children: ReactNode): boolean =>
+  typeof children === "string" || typeof children === "number" ||
+  (Array.isArray(children) && children.length > 0 && children.every((child) => typeof child === "string" || typeof child === "number"))
+
 const Button = ({ variant = "primary", size = "md", icon, block, loading, disabled, style, children, ...rest }: ButtonProps) => {
   const styles = useStyles()
   const { colors, shadow } = useTheme()
@@ -49,7 +54,7 @@ const Button = ({ variant = "primary", size = "md", icon, block, loading, disabl
       {...rest}
     >
       {loading ? <ActivityIndicator size="small" color={color} /> : icon && <Icon name={icon} size={size === "sm" ? 14 : 15} color={color} />}
-      {typeof children === "string"
+      {isText(children)
         ? <Text style={[styles.label, styles[`${size}Text`], { color }]} numberOfLines={1}>{children}</Text>
         : children}
     </Pressable>

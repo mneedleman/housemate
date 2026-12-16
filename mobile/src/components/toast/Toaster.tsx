@@ -28,10 +28,16 @@ const Toast = ({ item }: { item: ToastItem }) => {
         { opacity: appear, transform: [{ translateY: appear.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }] },
       ]}
     >
-      <Pressable style={styles.body} onPress={() => dismiss(item.id)} accessibilityRole="alert">
-        <Icon name={ICONS[item.kind]} size={18} color={color} />
-        <Text style={styles.message}>{item.message}</Text>
-      </Pressable>
+      {item.render ? (
+        <View style={styles.custom} accessibilityRole="alert" accessibilityLabel={item.message}>
+          {item.render(() => dismiss(item.id))}
+        </View>
+      ) : (
+        <Pressable style={styles.body} onPress={() => dismiss(item.id)} accessibilityRole="alert">
+          <Icon name={ICONS[item.kind]} size={18} color={color} />
+          <Text style={styles.message}>{item.message}</Text>
+        </Pressable>
+      )}
       {item.action && (
         <Pressable
           disabled={acting}
@@ -72,6 +78,7 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   body: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12 },
   message: { ...text.sm, color: colors.ink, flexShrink: 1 },
+  custom: { flex: 1, paddingVertical: 14, paddingRight: 6 },
   action: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   actionPressed: { backgroundColor: colors.accentSoft },
   acting: { opacity: 0.5 },

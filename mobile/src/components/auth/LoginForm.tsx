@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router"
-import { useForm } from "react-hook-form"
+import { FormProvider, useForm } from "react-hook-form"
 import { Text, View } from "react-native"
 import type { LoginMutationVariables } from "@/__generated__/types"
 import { useAuth } from "@/auth/authContext"
@@ -15,49 +15,50 @@ const LoginForm = ({ toggleSignup }: { toggleSignup: () => void }) => {
   const styles = useStyles()
   const router = useRouter()
   const { login } = useAuth()
-  const { control, handleSubmit, formState: { isSubmitting } } = useForm<LoginMutationVariables>({ defaultValues })
+  const formMethods = useForm<LoginMutationVariables>({ defaultValues })
+  const { handleSubmit, formState: { isSubmitting } } = formMethods
   const submit = handleSubmit((data) => login({ ...data, email: data.email.trim() }))
 
   return (
-    <View>
-      <View style={styles.form}>
-        <FormInput
-          control={control}
-          name="email"
-          label="Email"
-          icon="EnvelopeClosed"
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-          textContentType="emailAddress"
-          errorMessage="Enter your email"
-          required
-        />
-        <FormInput
-          control={control}
-          name="password"
-          label="Password"
-          icon="LockClosed"
-          placeholder="••••••••"
-          secureTextEntry
-          autoComplete="current-password"
-          textContentType="password"
-          returnKeyType="go"
-          onSubmitEditing={() => submit()}
-          errorMessage="Enter your password"
-          required
-        />
-        <View style={styles.forgot}>
-          <TextLink onPress={() => router.push("/forgot-password")}>Forgot password?</TextLink>
+    <FormProvider {...formMethods}>
+      <View>
+        <View style={styles.form}>
+          <FormInput
+            name="email"
+            label="Email"
+            icon="EnvelopeClosed"
+            placeholder="you@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            textContentType="emailAddress"
+            errorMessage="Enter your email"
+            required
+          />
+          <FormInput
+            name="password"
+            label="Password"
+            icon="LockClosed"
+            placeholder="••••••••"
+            secureTextEntry
+            autoComplete="current-password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={() => submit()}
+            errorMessage="Enter your password"
+            required
+          />
+          <View style={styles.forgot}>
+            <TextLink onPress={() => router.push("/forgot-password")}>Forgot password?</TextLink>
+          </View>
+          <Button size="lg" block loading={isSubmitting} onPress={() => submit()} style={styles.submit}>Log in</Button>
         </View>
-        <Button size="lg" block loading={isSubmitting} onPress={() => submit()} style={styles.submit}>Log in</Button>
+        <View style={styles.footer}>
+          <Text style={styles.muted}>New here? </Text>
+          <TextLink onPress={toggleSignup}>Create an account</TextLink>
+        </View>
       </View>
-      <View style={styles.footer}>
-        <Text style={styles.muted}>New here? </Text>
-        <TextLink onPress={toggleSignup}>Create an account</TextLink>
-      </View>
-    </View>
+    </FormProvider>
   )
 }
 

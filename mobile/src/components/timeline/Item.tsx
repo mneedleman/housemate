@@ -9,14 +9,20 @@ import { useAuth } from "@/auth/authContext"
 import { makeStyles, text, useTheme } from "@/lib/theme"
 import { relativeDay, shortDate, toDate } from "@/utils/dateUtils"
 import { firstName, listNames } from "@/utils/stringUtils"
+import Modal from "../modal/Modal"
 import { dayOf, useAwayToday } from "../pauses/pauseUtils"
 import MenuSheet, { type Option } from "../sheet/MenuSheet"
+import { toastSuggestion } from "../suggestions/toastSuggestion"
 import { toast } from "../toast/toast"
 import Badge, { type Tone } from "../ui/Badge"
 import { IconButton } from "../ui/Button"
 import Card from "../ui/Card"
 import CheckButton from "../ui/CheckButton"
 import Icon from "../ui/Icon"
+import DeleteItemForm from "./forms/DeleteItemForm"
+import EditItemForm from "./forms/EditItemForm"
+import SnoozeItemForm from "./forms/SnoozeItemForm"
+import ItemHistory from "./ItemHistory"
 import { dueLabel, statusIntensity, statusOf, statusShade, type TimelineStatus } from "./timelineUtils"
 
 export type ItemProps = TimelineItemFragment & {
@@ -42,6 +48,9 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const [showDetails, setShowDetails] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [titleCutOff, setTitleCutOff] = useState(false)
+  const [trashOpen, setTrashOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
+  const [snoozeOpen, setSnoozeOpen] = useState(false)
 
   const status = statusOf(item)
   const lastDone = toDate(lastCompletedAt)
@@ -115,6 +124,8 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
         const skippedUntil = result.data?.skipTimelineItem.nextDueAt
         const next = toDate(skippedUntil)
         const message = `Skipped “${title}” this time` + (next ? `. Next due ${shortDate(next)}.` : "")
+        // Skipped several times in a row, a change may be offered on the spot
+        toastSuggestion(result.data?.skipTimelineItem.suggestion)
         if (!skippedUntil) return toast.success(message)
         toast.withUndo(message, () => apollo.mutate({
           mutation: UndoSkipTimelineItemDocument,
@@ -129,7 +140,11 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
 
   const options: Option[] = [
     { label: "Mark done", icon: "Check", onSelect: markDone },
+    // Only a task with a due date has one to put off
+    ...(item.nextDueAt ? [{ label: "Snooze", icon: "Timer" as const, onSelect: () => setSnoozeOpen(true) }] : []),
     ...(canSkip ? [{ label: "Skip this time", icon: "TrackNext" as const, onSelect: skip }] : []),
+    { label: "Edit", icon: "Pencil1", onSelect: () => setEditOpen(true) },
+    { label: "Delete", icon: "Trash", onSelect: () => setTrashOpen(true), tone: "danger" },
   ]
 
   return (
@@ -190,10 +205,20 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
               Last done {shortDate(lastDone)} <Text style={styles.faint}>· {relativeDay(lastDone)}</Text>
             </Text>
           )}
+          {lastDone && <ItemHistory id={id} />}
         </View>
       )}
 
       <MenuSheet open={menuOpen} onClose={() => setMenuOpen(false)} options={options} />
+      <Modal open={trashOpen} onClose={() => setTrashOpen(false)} title="Delete task?">
+        <DeleteItemForm id={id} title={title} />
+      </Modal>
+      <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit task">
+        {editOpen && <EditItemForm id={id} />}
+      </Modal>
+      <Modal open={snoozeOpen} onClose={() => setSnoozeOpen(false)} title="Snooze task">
+        <SnoozeItemForm id={id} title={title} nextDueAt={item.nextDueAt} assignees={assignees} />
+      </Modal>
     </Card>
   )
 }

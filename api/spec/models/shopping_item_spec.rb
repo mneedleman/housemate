@@ -1,5 +1,32 @@
 require 'rails_helper'
 
+# == Schema Information
+#
+# Table name: shopping_items
+#
+#  id           :bigint           not null, primary key
+#  bought_at    :datetime
+#  name         :string           not null
+#  note         :string
+#  created_at   :datetime         not null
+#  updated_at   :datetime         not null
+#  bought_by_id :bigint
+#  household_id :bigint           not null
+#  user_id      :bigint
+#
+# Indexes
+#
+#  index_shopping_items_on_bought_by_id                (bought_by_id)
+#  index_shopping_items_on_household_id                (household_id)
+#  index_shopping_items_on_household_id_and_bought_at  (household_id,bought_at)
+#  index_shopping_items_on_user_id                     (user_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (bought_by_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (household_id => households.id) ON DELETE => cascade
+#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
+#
 RSpec.describe ShoppingItem, type: :model do
   let(:household) { create(:household) }
   let(:ann) { create(:user, name: "Ann") }

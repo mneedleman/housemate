@@ -122,6 +122,67 @@ RSpec.describe "GraphQL push notifications and reminder settings", type: :reques
     end
   end
 
+  describe "phones with the native app" do
+    let(:token) { "ExponentPushToken[abc_123-XYZ]" }
+    let(:register) { "mutation($t: String!, $p: String!) { registerNativePushToken(token: $t, platform: $p) }" }
+    let(:unregister) { "mutation($t: String!) { unregisterNativePushToken(token: $t) }" }
+    let(:notification) do
+      Notification.create!(user:, household: create(:household), kind: "task_overdue",
+        params: { task_title: "Mop", household_name: "Home", days: -1 })
+    end
+
+    it "registers a phone, which counts as push on, and unregisters it" do
+      expect(gql(register, { t: token, p: "ios" }).dig("data", "registerNativePushToken")).to be(true)
+      expect(user.native_push_tokens.sole).to have_attributes(token:, platform: "ios")
+      expect(gql("{ currentUser { hasPushSubscription } }").dig("data", "currentUser", "hasPushSubscription")).to be(true)
+
+      gql(unregister, { t: token })
+      expect(user.native_push_tokens).to be_empty
+    end
+
+    it "moves the phone to whoever signs in there next" do
+      gql(register, { t: token, p: "android" })
+      gql(register, { t: token, p: "android" }, as: other = create(:user))
+
+      expect(NativePushToken.sole.user).to eq(other)
+    end
+
+    it "only accepts Expo push tokens and known platforms" do
+      expect(gql(register, { t: "https://evil.example.com", p: "ios" })["errors"].first["message"]).to match(/Expo push token/)
+      expect(gql(register, { t: token, p: "windows" })["errors"]).to be_present
+      expect(NativePushToken.count).to eq(0)
+    end
+
+    it "can't unregister someone else's phone" do
+      gql(register, { t: token, p: "ios" }, as: create(:user))
+      gql(unregister, { t: token })
+
+      expect(NativePushToken.count).to eq(1)
+    end
+
+    it "sends notifications through Expo, without the browsers' VAPID keys, and drops phones that are gone" do
+      gql(register, { t: token, p: "ios" })
+      gql(register, { t: "ExponentPushToken[gone]", p: "android" })
+      sent = nil
+      allow(ExpoPush).to receive(:send_messages) { |messages| sent = messages; [ "ExponentPushToken[gone]" ] }
+
+      PushNotificationJob.perform_now(notification)
+
+      expect(sent.map { |m| m[:to] }).to contain_exactly(token, "ExponentPushToken[gone]")
+      expect(sent.first).to include(title: "Overdue", body: "“Mop” in Home is 1 day overdue.", data: { url: "/timeline" })
+      expect(NativePushToken.pluck(:token)).to eq([ token ])
+    end
+
+    it "reads Expo's tickets for phones it can no longer reach" do
+      body = { data: [ { status: "ok", id: "1" }, { status: "error", details: { error: "DeviceNotRegistered" } } ] }.to_json
+      response = Net::HTTPOK.new("1.1", "200", "OK")
+      allow(response).to receive(:body).and_return(body)
+      allow(ExpoPush).to receive(:post).and_return(response)
+
+      expect(ExpoPush.send_messages([ { to: "ExponentPushToken[a]" }, { to: "ExponentPushToken[b]" } ])).to eq([ "ExponentPushToken[b]" ])
+    end
+  end
+
   describe "sending" do
     let(:household) { create(:household) }
     let(:notification) do

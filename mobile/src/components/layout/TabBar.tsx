@@ -5,6 +5,7 @@ import { Pressable, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { makeStyles, useTheme, withAlpha } from "@/lib/theme"
 import MenuSheet from "../sheet/MenuSheet"
+import { useCreate } from "./createContext"
 import Icon, { type IconName } from "../ui/Icon"
 import { MENU_ITEMS, TAB_ITEMS } from "./nav"
 
@@ -25,14 +26,23 @@ const Tab = ({ label, icon, active, onPress }: TabProps) => {
 /** The web's bottom tab bar on phones: Menu (the pages without a tab), then a tab per main page */
 const TabBar = ({ state }: BottomTabBarProps) => {
   const styles = useStyles()
+  const { colors } = useTheme()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const [menuOpen, setMenuOpen] = useState(false)
   const current = state.routes[state.index]?.name
   const go = (path: string) => router.navigate(path as never)
+  const { openCreate, createLabel } = useCreate()
 
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom }]} accessibilityRole="tabbar">
+      {/* The web's floating + on phones, for pages that can create something */}
+      {createLabel && (
+        <Pressable accessibilityRole="button" accessibilityLabel={createLabel} onPress={openCreate}
+          style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
+          <Icon name="Plus" size={24} color={colors.accentInk} />
+        </Pressable>
+      )}
       <View style={styles.row}>
         <Tab label="Menu" icon="HamburgerMenu" active={MENU_ITEMS.some((item) => item.name === current)} onPress={() => setMenuOpen(true)} />
         {TAB_ITEMS.map((item) => (
@@ -48,7 +58,12 @@ const TabBar = ({ state }: BottomTabBarProps) => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, shadow }) => ({
+  fab: {
+    position: "absolute", right: 16, top: -72, width: 56, height: 56, borderRadius: 16,
+    alignItems: "center", justifyContent: "center", backgroundColor: colors.accent, ...shadow.pop,
+  },
+  fabPressed: { transform: [{ scale: 0.95 }] },
   bar: { borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: withAlpha(colors.surface, 0.95) },
   row: { flexDirection: "row", width: "100%", maxWidth: 512, alignSelf: "center" },
   tab: { flex: 1, height: 64, alignItems: "center", justifyContent: "center", gap: 4 },

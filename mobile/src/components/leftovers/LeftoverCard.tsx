@@ -1,9 +1,11 @@
-import { useApolloClient, useMutation } from "@apollo/client/react"
+import { useMutation } from "@apollo/client/react"
 import { useState } from "react"
 import { Text, View } from "react-native"
-import { AddShoppingItemDocument, DeleteLeftoverDocument, type LeftoverFragment, RestoreLeftoverDocument } from "@/__generated__/types"
+import { AddShoppingItemDocument, type LeftoverFragment } from "@/__generated__/types"
 import { makeStyles, text, useTheme } from "@/lib/theme"
 import { daysFromToday, relativeDay, shortDate, toDate, urgencyOf } from "@/utils/dateUtils"
+import Modal from "../modal/Modal"
+import useRestore from "../recoveryBin/useRestore"
 import MenuSheet, { type Option } from "../sheet/MenuSheet"
 import { toast } from "../toast/toast"
 import Badge, { toneColors } from "../ui/Badge"
@@ -11,12 +13,12 @@ import { IconButton } from "../ui/Button"
 import Card from "../ui/Card"
 import CheckButton from "../ui/CheckButton"
 import { urgencyTone } from "../ui/urgencyTone"
+import DeleteLeftoverForm from "./DeleteLeftoverForm"
+import EditLeftoverForm from "./EditLeftoverForm"
+import useDeleteLeftover from "./useDeleteLeftover"
 
 // Long enough to see the check land before the card leaves the list
 const EAT_DELAY_MS = 450
-
-// Restoring puts it back in its list; both change what the bin holds
-const RESTORE_REFETCH = ["recoveryBin", "timelineItems", "leftovers"]
 
 const trashLabel = (date: Date) => {
   const days = daysFromToday(date)
@@ -36,16 +38,10 @@ const LeftoverCard = (leftover: LeftoverFragment) => {
   const tile = toneColors(urgency === "later" ? "accent" : urgencyTone[urgency], colors)
   const [eaten, setEaten] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const apollo = useApolloClient()
-
-  // Drop it from the cache, so it leaves every list (leftovers and dashboard) at once
-  const [deleteLeftover] = useMutation(DeleteLeftoverDocument, {
-    variables: { id },
-    update: (cache) => {
-      cache.evict({ id: cache.identify({ __typename: "Leftover", id }) })
-      cache.gc()
-    },
-  })
+  const [editOpen, setEditOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteLeftover] = useDeleteLeftover(id)
+  const { restoreLeftover } = useRestore()
   const [addToShopping] = useMutation(AddShoppingItemDocument, { refetchQueries: ["shoppingList"] })
 
   const shopFor = () =>
@@ -59,8 +55,7 @@ const LeftoverCard = (leftover: LeftoverFragment) => {
     setEaten(true)
     setTimeout(() => {
       deleteLeftover()
-        .then(() => toast.withUndo(`Enjoy the ${name}!`, () =>
-          apollo.mutate({ mutation: RestoreLeftoverDocument, variables: { id }, refetchQueries: RESTORE_REFETCH }), {
+        .then(() => toast.withUndo(`Enjoy the ${name}!`, () => restoreLeftover(id), {
           undone: `“${name}” is back in the fridge`,
           failed: "Couldn't put that leftover back",
         }))
@@ -74,6 +69,8 @@ const LeftoverCard = (leftover: LeftoverFragment) => {
   const options: Option[] = [
     { label: "Mark eaten", icon: "Check", onSelect: markEaten },
     { label: "Add to shopping list", icon: "ListBullet", onSelect: shopFor },
+    { label: "Edit", icon: "Pencil1", onSelect: () => setEditOpen(true) },
+    { label: "Delete", icon: "Trash", onSelect: () => setDeleteOpen(true), tone: "danger" },
   ]
 
   return (
@@ -99,6 +96,12 @@ const LeftoverCard = (leftover: LeftoverFragment) => {
         <IconButton icon="DotsHorizontal" label={`Options for ${name}`} onPress={() => setMenuOpen(true)} />
       </View>
       <MenuSheet open={menuOpen} onClose={() => setMenuOpen(false)} options={options} />
+      <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit leftover">
+        <EditLeftoverForm leftover={leftover} />
+      </Modal>
+      <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete leftover?">
+        <DeleteLeftoverForm id={id} name={name} />
+      </Modal>
     </Card>
   )
 }

@@ -29,6 +29,17 @@ module Mutations
         description: "Stops push notifications to this device" do
         argument :endpoint, String
       end
+
+      authed_field :register_native_push_token, GraphQL::Types::Boolean, null: false,
+        description: "Sends your notifications to this phone, in the native app. The token is its Expo push token." do
+        argument :token, String
+        argument :platform, String, description: "ios or android"
+      end
+
+      authed_field :unregister_native_push_token, GraphQL::Types::Boolean, null: false,
+        description: "Stops push notifications to this phone (on logging out, or turning them off)" do
+        argument :token, String
+      end
     end
 
     # Only ever your own: scoped through current_user, so other ids are "Not found"
@@ -76,6 +87,22 @@ module Mutations
 
     def unsubscribe_from_push(endpoint:)
       current_user.push_subscriptions.where(endpoint:).delete_all
+      true
+    end
+
+    # Like a browser's subscription, a phone belongs to whoever registered it last
+    def register_native_push_token(token:, platform:)
+      record = NativePushToken.find_or_initialize_by(token:)
+      record.update!(user: current_user, platform:)
+      true
+    rescue ActiveRecord::RecordInvalid => e
+      raise GraphQL::ExecutionError, e.record.errors.full_messages.to_sentence
+    rescue ActiveRecord::RecordNotUnique
+      retry
+    end
+
+    def unregister_native_push_token(token:)
+      current_user.native_push_tokens.where(token:).delete_all
       true
     end
   end
