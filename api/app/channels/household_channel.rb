@@ -13,7 +13,24 @@ class HouseholdChannel < ApplicationCable::Channel
   end
 
   def subscribed
-    household = current_user.households.find_by(id: params[:household_id])
-    household ? stream_from(self.class.stream_name(household.id)) : reject
+    household = current_user.households.find_by(id: params[:household_id]) or return reject
+
+    stream_from self.class.stream_name(household.id), ->(message) { relay(household.id, message) },
+      coder: ActiveSupport::JSON
+  end
+
+  private
+
+  # Membership is checked again for every message, not only on subscribing: someone removed from
+  # the household (or who left it, or whose household was deleted) could otherwise keep an open
+  # connection and go on hearing when the household does things. Their own app stops listening by
+  # itself (useLiveUpdates); this covers a client that doesn't. Private, so clients can't call it as
+  # an action.
+  def relay(household_id, message)
+    if current_user.households.exists?(household_id)
+      transmit message
+    else
+      stop_stream_from self.class.stream_name(household_id)
+    end
   end
 end

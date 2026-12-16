@@ -18,6 +18,34 @@ RSpec.describe HouseholdChannel, type: :channel do
 
     expect(subscription).to be_rejected
   end
+
+  describe "each message" do
+    let(:message) { { "changed" => "timelineItems" } }
+
+    before { subscribe(household_id: home.id) }
+
+    it "is passed on while the user is a member" do
+      subscription.send(:relay, home.id, message)
+
+      expect(transmissions.last).to eq(message)
+      expect(subscription).to have_stream_from("household:#{home.id}")
+    end
+
+    it "isn't passed on once they've been removed, and the stream stops" do
+      home.users.delete(user)
+      subscription.send(:relay, home.id, message)
+
+      expect(transmissions).to be_empty
+      expect(subscription).not_to have_stream_from("household:#{home.id}")
+    end
+
+    it "isn't passed on once the household has been deleted" do
+      home.destroy!
+      subscription.send(:relay, home.id, message)
+
+      expect(transmissions).to be_empty
+    end
+  end
 end
 
 RSpec.describe "Household change broadcasts" do
