@@ -1,0 +1,7 @@
+# import Pet from "../fragments/pet.gql"
+
+query pet($id: ID!) {
+  pet(id: $id) {
+    ...Pet
+  }
+}

@@ -1,0 +1,13 @@
+# import Schedule from "../fragments/schedule.gql"
+query taskTemplates {
+  taskTemplates {
+    id
+    category
+    title
+    schedule {
+      ...Schedule
+    }
+    body
+    inHousehold
+  }
+}

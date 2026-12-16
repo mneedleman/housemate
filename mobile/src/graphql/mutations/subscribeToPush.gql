@@ -1,0 +1,3 @@
+mutation subscribeToPush($endpoint: String!, $p256dh: String!, $auth: String!, $userAgent: String) {
+  subscribeToPush(endpoint: $endpoint, p256dh: $p256dh, auth: $auth, userAgent: $userAgent)
+}

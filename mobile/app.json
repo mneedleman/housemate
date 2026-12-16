@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "No Butler",
+    "slug": "no-butler",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.nobutler.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#f6f5f2",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.nobutler.app"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-secure-store"
+    ],
+    "scheme": "nobutler",
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

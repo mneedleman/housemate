@@ -1,0 +1,8 @@
+fragment Pause on Pause {
+  id
+  startsOn
+  endsOn
+  canEdit
+  user { id name email }
+  household { id name }
+}

@@ -1,0 +1,3 @@
+mutation deleteLeftover($id: ID!) {
+  deleteLeftover(id: $id)
+}

@@ -1,0 +1,6 @@
+mutation restoreLeftover($id: ID!) {
+  restoreLeftover(id: $id) {
+    id
+    deletedAt
+  }
+}

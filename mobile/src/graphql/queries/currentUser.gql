@@ -1,0 +1,18 @@
+query currentUser {
+  currentUser {
+    id
+    email
+    name
+    householdId
+    dynamicItemColors
+    notificationHour
+    timeZone
+    timeZoneManual
+    notifyOverdue1Day
+    notifyOverdue5Days
+    suggestionsEnabled
+    termsAccepted
+    remindersPromptDismissed
+    hasPushSubscription
+  }
+}

@@ -1,0 +1,5 @@
+# import ShoppingItem from "../fragments/shoppingItem.gql"
+
+mutation editShoppingItem($id: ID!, $name: String, $note: String) {
+  editShoppingItem(id: $id, name: $name, note: $note) { ...ShoppingItem }
+}

@@ -1,0 +1,6 @@
+# import TimelineItem from "../fragments/timelineItem.gql"
+mutation addTaskTemplates($templateIds: [ID!]!) {
+  addTaskTemplates(templateIds: $templateIds) {
+    ...TimelineItem
+  }
+}

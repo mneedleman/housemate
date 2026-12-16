@@ -1,0 +1,6 @@
+mutation restoreTimelineItem($id: ID!) {
+  restoreTimelineItem(id: $id) {
+    id
+    deletedAt
+  }
+}

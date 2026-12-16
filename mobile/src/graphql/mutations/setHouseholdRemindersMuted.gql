@@ -1,0 +1,6 @@
+mutation setHouseholdRemindersMuted($id: ID!, $muted: Boolean!) {
+  setHouseholdRemindersMuted(id: $id, muted: $muted) {
+    id
+    remindersMuted
+  }
+}

@@ -1,0 +1,3 @@
+mutation removeUserFromHousehold($id: ID!, $userId: ID!, $assignedTasks: AssignedTasksEnum) {
+  removeUserFromHousehold(id: $id, userId: $userId, assignedTasks: $assignedTasks)
+}

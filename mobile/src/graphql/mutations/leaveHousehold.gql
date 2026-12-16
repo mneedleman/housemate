@@ -1,0 +1,3 @@
+mutation leaveHousehold($id: ID!, $newOwnerId: ID) {
+  leaveHousehold(id: $id, newOwnerId: $newOwnerId)
+}

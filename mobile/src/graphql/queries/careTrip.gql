@@ -1,0 +1,7 @@
+# import CareTrip from "../fragments/careTrip.gql"
+
+query careTrip($householdId: ID) {
+  careTrip(householdId: $householdId) {
+    ...CareTrip
+  }
+}

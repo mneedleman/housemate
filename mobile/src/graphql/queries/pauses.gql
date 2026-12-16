@@ -1,0 +1,5 @@
+# import Pause from "../fragments/pause.gql"
+
+query pauses {
+  pauses { ...Pause }
+}
