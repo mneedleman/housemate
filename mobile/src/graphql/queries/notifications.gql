@@ -1,0 +1,9 @@
+query notifications {
+  notifications {
+    id
+    message
+    read
+    createdAt
+  }
+  unreadNotificationCount
+}

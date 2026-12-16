@@ -9,6 +9,8 @@
 #  due_time          :string
 #  last_completed_at :datetime
 #  next_due_at       :datetime
+#  paused_at         :datetime
+#  paused_until      :datetime
 #  private           :boolean          default(FALSE), not null
 #  schedule          :jsonb
 #  time_zone         :string

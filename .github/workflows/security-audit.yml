@@ -2,7 +2,7 @@ name: Security audit
 
 # New advisories are published without any change to this repo, so CI on push only finds them
 # at the next deploy. This checks the lockfiles every day; GitHub emails you when it fails.
-# Fix with e.g. `bundle update <gem> --conservative` (api/) or `npm audit fix` (client/).
+# Fix with e.g. `bundle update <gem> --conservative` (api/) or `npm audit fix` (client/ or mobile/).
 on:
   schedule:
     - cron: "0 14 * * *" # daily, 14:00 UTC (6-7am Pacific)
@@ -34,4 +34,9 @@ jobs:
       - name: npm packages (npm audit)
         if: success() || failure()
         working-directory: client
+        run: npm audit --audit-level=moderate
+
+      - name: Mobile app npm packages (npm audit)
+        if: success() || failure()
+        working-directory: mobile
         run: npm audit --audit-level=moderate

@@ -1,0 +1,26 @@
+query householdStats($householdId: ID, $days: Int) {
+  householdStats(householdId: $householdId, days: $days) {
+    days
+    done
+    doneOnTime
+    doneWithDueDate
+    household { id name }
+    people {
+      user { id name email }
+      done
+      doneOnTime
+      doneWithDueDate
+      skipped
+      snoozed
+      share
+    }
+    tasks {
+      task { id title repeatLabel }
+      done
+      doneOnTime
+      doneWithDueDate
+      skipped
+      snoozed
+    }
+  }
+}

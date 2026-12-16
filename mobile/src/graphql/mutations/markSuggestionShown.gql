@@ -1,0 +1,4 @@
+# Once it's on screen; only the first time counts
+mutation markSuggestionShown($id: ID!) {
+  markSuggestionShown(id: $id)
+}

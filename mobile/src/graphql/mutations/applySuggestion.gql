@@ -1,0 +1,12 @@
+# import Suggestion from "../fragments/suggestion.gql"
+# import TimelineItem from "../fragments/timelineItem.gql"
+
+mutation applySuggestion($id: ID!) {
+  applySuggestion(id: $id) {
+    ...Suggestion
+    status
+    timelineItem {
+      ...TimelineItem
+    }
+  }
+}

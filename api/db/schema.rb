@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -85,6 +85,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_170000) do
     t.index ["deleted_at"], name: "index_leftovers_on_deleted_at"
     t.index ["household_id"], name: "index_leftovers_on_household_id"
     t.index ["user_id"], name: "index_leftovers_on_user_id"
+  end
+
+  create_table "native_push_tokens", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "token", null: false
+    t.string "platform", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token"], name: "index_native_push_tokens_on_token", unique: true
+    t.index ["user_id"], name: "index_native_push_tokens_on_user_id"
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -290,6 +300,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_170000) do
   add_foreign_key "invitations", "users", column: "inviter_id"
   add_foreign_key "leftovers", "households"
   add_foreign_key "leftovers", "users"
+  add_foreign_key "native_push_tokens", "users", on_delete: :cascade
   add_foreign_key "notifications", "households"
   add_foreign_key "notifications", "users"
   add_foreign_key "notifications", "users", column: "actor_id"

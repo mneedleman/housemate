@@ -5,7 +5,7 @@ module Suggestions
     # Tasks go overdue and no device gets push notifications
     class TurnOnReminders < Rule
       def self.call(context)
-        return [] if !WebPushConfig.enabled? || context.user.push_subscriptions.exists?
+        return [] if !WebPushConfig.enabled? || context.user.push_enabled?
         return [] if (late = context.late_items(1.day)).size < 2
 
         [ candidate(context, household: late.first.household, score: 0.8,

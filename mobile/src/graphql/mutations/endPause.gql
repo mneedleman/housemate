@@ -1,0 +1,3 @@
+mutation endPause($id: ID!, $today: ISO8601Date) {
+  endPause(id: $id, today: $today) { id endsOn }
+}

@@ -48,3 +48,5 @@ id_ed25519*
 # Private notes and reports, not for the repo
 private/
 .env
+# Local docker-compose changes (e.g. publishing the API for the mobile app on a phone)
+docker-compose.override.yml

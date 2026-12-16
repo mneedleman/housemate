@@ -1,0 +1,8 @@
+# import TimelineItem from "../fragments/timelineItem.gql"
+
+# householdIds omitted = the current household
+query timelineItems($householdIds: [ID!]) {
+  timelineItems(householdIds: $householdIds) {
+    ...TimelineItem
+  }
+}

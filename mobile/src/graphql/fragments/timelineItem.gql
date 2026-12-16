@@ -1,0 +1,33 @@
+# import Schedule from "./schedule.gql"
+fragment TimelineItem on TimelineItem {
+  id
+  title
+  body
+  nextDueAt
+  lastCompletedAt
+  schedule {
+    ...Schedule
+  }
+  repeatLabel
+  pausedUntil
+  oneOff
+  done
+  dueTime
+  timeZone
+  private
+  addedByMe
+  household {
+    id
+    name
+  }
+  assignees {
+    id
+    name
+    email
+  }
+  rotation {
+    id
+    name
+    email
+  }
+}

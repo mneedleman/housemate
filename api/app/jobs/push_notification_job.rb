@@ -4,9 +4,10 @@ class PushNotificationJob < ApplicationJob
   discard_on ActiveJob::DeserializationError
 
   def perform(notification)
-    return unless WebPushConfig.enabled?
-
     payload = notification.push_payload
-    notification.user.push_subscriptions.find_each { |subscription| subscription.deliver(payload) }
+    user = notification.user
+    # Browsers need this server's VAPID keys; the native app goes through Expo, which needs none
+    user.push_subscriptions.find_each { |subscription| subscription.deliver(payload) } if WebPushConfig.enabled?
+    NativePushToken.deliver(user.native_push_tokens.to_a, payload)
   end
 end

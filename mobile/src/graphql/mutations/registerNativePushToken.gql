@@ -1,0 +1,3 @@
+mutation registerNativePushToken($token: String!, $platform: String!) {
+  registerNativePushToken(token: $token, platform: $platform)
+}

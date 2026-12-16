@@ -1,0 +1,32 @@
+# import TimelineItem from "../fragments/timelineItem.gql"
+mutation editTimelineItem(
+  $id: ID!
+  $title: String!,
+  $body: String,
+  $schedule: ScheduleInput,
+  $lastCompletedAt: ISO8601DateTime,
+  $nextDueAt: ISO8601DateTime,
+  $dueTime: String,
+  $timeZone: String,
+  $assigneeId: ID,
+  $assigneeIds: [ID!],
+  $private: Boolean,
+  $rotationUserIds: [ID!]
+) {
+  editTimelineItem(
+    id: $id
+    title: $title,
+    body: $body,
+    schedule: $schedule,
+    lastCompletedAt: $lastCompletedAt,
+    nextDueAt: $nextDueAt,
+    dueTime: $dueTime,
+    timeZone: $timeZone,
+    assigneeId: $assigneeId,
+    assigneeIds: $assigneeIds,
+    private: $private,
+    rotationUserIds: $rotationUserIds
+  ) { 
+    ...TimelineItem
+  }
+}

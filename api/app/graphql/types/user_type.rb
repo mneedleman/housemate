@@ -34,7 +34,7 @@ module Types
     end
 
     def has_push_subscription
-      object.push_subscriptions.exists? if mine?
+      object.push_enabled? if mine?
     end
 
     private

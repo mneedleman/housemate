@@ -1,0 +1,3 @@
+mutation clearBoughtShoppingItems($householdId: ID) {
+  clearBoughtShoppingItems(householdId: $householdId)
+}

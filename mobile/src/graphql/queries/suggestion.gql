@@ -1,0 +1,8 @@
+# import Suggestion from "../fragments/suggestion.gql"
+
+# The one suggestion to show now, if any
+query suggestion {
+  suggestion {
+    ...Suggestion
+  }
+}

@@ -30,7 +30,7 @@ module Suggestions
         when "membership"
           current["membership"] = { "reminders_muted" => muted?(user, household) }
         when "push"
-          current["push"] = user.push_subscriptions.exists?
+          current["push"] = user.push_enabled?
         when "skip"
           current["skip"] = value
         end
@@ -42,7 +42,7 @@ module Suggestions
       item = task_of(suggestion)
       return false if suggestion.timeline_item_id && item.nil?
       return overdue_to_skip(suggestion, now:).any? if suggestion.change.key?("skip")
-      return !suggestion.user.push_subscriptions.exists? if suggestion.change.key?("push")
+      return !suggestion.user.push_enabled? if suggestion.change.key?("push")
 
       unchanged?(suggestion, item)
     end
@@ -51,7 +51,7 @@ module Suggestions
       # The device turns push on itself before applying it (Types::SuggestionType#turns_on_push), so
       # by now it has a subscription: that's what makes it applied, not what makes it out of date
       if suggestion.change.key?("push")
-        return if suggestion.user.push_subscriptions.exists?
+        return if suggestion.user.push_enabled?
 
         raise NotApplicable, "Push notifications aren't on for this device yet"
       end

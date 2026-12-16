@@ -1,0 +1,23 @@
+# import CareTrip from "../fragments/careTrip.gql"
+
+mutation editCareTrip(
+  $id: ID!,
+  $sitterName: String,
+  $sitterPhone: String,
+  $startsOn: ISO8601Date,
+  $endsOn: ISO8601Date,
+  $message: String,
+  $petIds: [ID!]
+) {
+  editCareTrip(
+    id: $id,
+    sitterName: $sitterName,
+    sitterPhone: $sitterPhone,
+    startsOn: $startsOn,
+    endsOn: $endsOn,
+    message: $message,
+    petIds: $petIds
+  ) {
+    ...CareTrip
+  }
+}

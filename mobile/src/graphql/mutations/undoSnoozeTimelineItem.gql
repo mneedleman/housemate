@@ -1,0 +1,7 @@
+# import TimelineItem from "../fragments/timelineItem.gql"
+
+mutation undoSnoozeTimelineItem($id: ID!, $snoozedUntil: ISO8601DateTime!, $nextDueAt: ISO8601DateTime!) {
+  undoSnoozeTimelineItem(id: $id, snoozedUntil: $snoozedUntil, nextDueAt: $nextDueAt) {
+    ...TimelineItem
+  }
+}

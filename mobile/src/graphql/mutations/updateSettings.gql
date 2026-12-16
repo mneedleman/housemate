@@ -1,0 +1,36 @@
+mutation updateSettings(
+	$name: String
+	$dynamicItemColors: Boolean
+	$notificationHour: Int
+	$timeZone: String
+	$timeZoneManual: Boolean
+	$deviceTimeZone: String
+	$notifyOverdue1Day: Boolean
+	$notifyOverdue5Days: Boolean
+	$suggestionsEnabled: Boolean
+	$dismissRemindersPrompt: Boolean
+) {
+	updateSettings(
+		name: $name
+		dynamicItemColors: $dynamicItemColors
+		notificationHour: $notificationHour
+		timeZone: $timeZone
+		timeZoneManual: $timeZoneManual
+		deviceTimeZone: $deviceTimeZone
+		notifyOverdue1Day: $notifyOverdue1Day
+		notifyOverdue5Days: $notifyOverdue5Days
+		suggestionsEnabled: $suggestionsEnabled
+		dismissRemindersPrompt: $dismissRemindersPrompt
+	) {
+		id
+		name
+		dynamicItemColors
+		notificationHour
+		timeZone
+		timeZoneManual
+		notifyOverdue1Day
+		notifyOverdue5Days
+		suggestionsEnabled
+		remindersPromptDismissed
+	}
+}

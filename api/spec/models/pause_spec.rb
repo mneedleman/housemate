@@ -1,5 +1,31 @@
 require 'rails_helper'
 
+# == Schema Information
+#
+# Table name: pauses
+#
+#  id            :bigint           not null, primary key
+#  ends_on       :date             not null
+#  starts_on     :date             not null
+#  created_at    :datetime         not null
+#  updated_at    :datetime         not null
+#  created_by_id :bigint
+#  household_id  :bigint
+#  user_id       :bigint
+#
+# Indexes
+#
+#  index_pauses_on_created_by_id  (created_by_id)
+#  index_pauses_on_ends_on        (ends_on)
+#  index_pauses_on_household_id   (household_id)
+#  index_pauses_on_user_id        (user_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (household_id => households.id) ON DELETE => cascade
+#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
+#
 RSpec.describe Pause, type: :model do
   let(:household) { create(:household) }
   let(:ann) { create(:user, name: "Ann", time_zone: "UTC") }

@@ -1,0 +1,23 @@
+# import Pet from "../fragments/pet.gql"
+
+mutation createPet(
+  $name: String!,
+  $species: Species!,
+  $breed: String,
+  $birthday: ISO8601Date,
+  $weight: String,
+  $allergies: String,
+  $microchip: String
+) {
+  createPet(
+    name: $name,
+    species: $species,
+    breed: $breed,
+    birthday: $birthday,
+    weight: $weight,
+    allergies: $allergies,
+    microchip: $microchip
+  ) {
+    ...Pet
+  }
+}

@@ -1,0 +1,12 @@
+# import TimelineItem from "../fragments/timelineItem.gql"
+# import Suggestion from "../fragments/suggestion.gql"
+
+mutation snoozeTimelineItem($id: ID!, $snoozedUntil: ISO8601DateTime!) {
+  snoozeTimelineItem(id: $id, snoozedUntil: $snoozedUntil) {
+    ...TimelineItem
+    # Snoozed several times in a row, a change may be offered on the spot
+    suggestion {
+      ...Suggestion
+    }
+  }
+}
