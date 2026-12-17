@@ -87,6 +87,8 @@ class User < ApplicationRecord
   has_many :push_subscriptions, dependent: :delete_all
   has_many :native_push_tokens, dependent: :delete_all
   has_many :task_reminders, dependent: :delete_all
+  # Tasks they've asked not to be reminded about
+  has_many :task_reminder_mutes, dependent: :delete_all
   has_many :owned_households, class_name: "Household", foreign_key: :owner_id, inverse_of: :owner
   # Invitations they sent stop working; ones they accepted keep their record without them
   has_many :sent_invitations, class_name: "Invitation", foreign_key: :inviter_id, inverse_of: :inviter, dependent: :destroy
@@ -158,11 +160,24 @@ class User < ApplicationRecord
   end
 
   # Tasks they're to hear about: their own, and ones nobody's been given, in households they
-  # haven't muted
+  # haven't muted, leaving out any they've asked not to be reminded about
   def remindable_timeline_items
     household_timeline_items
       .merge(TimelineItem.unassigned.or(TimelineItem.assigned_to(self)))
       .where.not(household_id: household_memberships.where(reminders_muted: true).select(:household_id))
+      .where.not(id: task_reminder_mutes.select(:timeline_item_id))
+  end
+
+  def reminders_muted_for?(item) = task_reminder_mutes.exists?(timeline_item: item)
+
+  # Turns their reminders and overdue notices about one task off (muted) or back on
+  def mute_reminders_for!(item, muted: true)
+    if muted
+      TaskReminderMute.insert_all([ { user_id: id, timeline_item_id: item.id, created_at: Time.current } ],
+        unique_by: [ :user_id, :timeline_item_id ])
+    else
+      task_reminder_mutes.where(timeline_item: item).delete_all
+    end
   end
 
   # Their time zone for reminders; UTC until the app has reported one

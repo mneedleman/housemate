@@ -3,6 +3,12 @@
 Features added to Housemate, newest first, by the date they were committed. Dependency updates and
 internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
+## 2026-12-17
+
+- **"Don't remind me about this," per task,** in a task's menu: no more reminders or overdue
+  notices about that task for you. Housemates still get theirs. It's offered on repeating tasks
+  that are yours or unassigned, and the same menu item turns reminders back on.
+
 ## 2026-12-15
 
 - **Renamed to We Have No Butler** ("No Butler" for short), at nobutler.com: the app, emails,

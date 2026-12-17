@@ -28,11 +28,19 @@ module Types
     end
     field :paused_until, GraphQL::Types::ISO8601Date,
       description: "While a pause covers it today: the pause's last day. It isn't due, and sends no reminders, until after."
+    field :reminders_muted, Boolean, null: false,
+      description: "Whether you've asked not to be reminded about it: no reminders or overdue notices about it go out to you. Only yours; others still hear about it."
     field :rotation, [ Types::UserType ],
       description: "Who takes turns at it, in order; completing it passes it to the next. Null unless it rotates."
     field :suggestion, Types::SuggestionType,
       description: "A suggestion for you about this task, waiting for an answer: offered on the spot when it's been " \
         "snoozed or skipped several times in a row. Only in those mutations' responses; null in queries."
+
+    def reminders_muted
+      return false unless (user = context[:current_user])
+
+      dataloader.with(Sources::RemindersMuted, user).load(object.id)
+    end
 
     def rotation
       return unless (rotation = object.rotation)

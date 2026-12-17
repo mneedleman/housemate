@@ -2,7 +2,7 @@ import { useApolloClient, useMutation } from "@apollo/client/react"
 import { useState } from "react"
 import { Pressable, Text, View } from "react-native"
 import {
-  CompleteTimelineItemDocument, SkipTimelineItemDocument, type TimelineItemFragment,
+  CompleteTimelineItemDocument, SetTimelineItemRemindersMutedDocument, SkipTimelineItemDocument, type TimelineItemFragment,
   UndoCompleteTimelineItemDocument, UndoSkipTimelineItemDocument,
 } from "@/__generated__/types"
 import { useAuth } from "@/auth/authContext"
@@ -138,11 +138,31 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
       .catch((error: Error) => toast.error(error.message || "Couldn't skip that task"))
   }
 
+  // Only theirs: no reminders or overdue notices about it go out to them; others still hear.
+  // Offered where reminders would reach them (a repeating task that's theirs or nobody's), and
+  // always once it's muted, so it can be turned back on.
+  const canMute = item.remindersMuted || (!item.oneOff && (assignees.length === 0 || assignedToMe))
+  const setMuted = (muted: boolean) => {
+    // The response updates remindersMuted in the cache
+    apollo.mutate({ mutation: SetTimelineItemRemindersMutedDocument, variables: { id, muted } })
+      .then(() => toast.withUndo(
+        muted ? `You won't get reminders about “${title}”` : `Reminders about “${title}” are back on`,
+        () => apollo.mutate({ mutation: SetTimelineItemRemindersMutedDocument, variables: { id, muted: !muted } }),
+        { undone: muted ? "Reminders are back on" : "Reminders are off again", failed: "Couldn't undo that" },
+      ))
+      .catch(() => toast.error("Couldn't change reminders for that task"))
+  }
+
   const options: Option[] = [
     { label: "Mark done", icon: "Check", onSelect: markDone },
     // Only a task with a due date has one to put off
     ...(item.nextDueAt ? [{ label: "Snooze", icon: "Timer" as const, onSelect: () => setSnoozeOpen(true) }] : []),
     ...(canSkip ? [{ label: "Skip this time", icon: "TrackNext" as const, onSelect: skip }] : []),
+    ...(canMute ? [{
+      label: item.remindersMuted ? "Remind me about this again" : "Don't remind me about this",
+      icon: "Bell" as const,
+      onSelect: () => setMuted(!item.remindersMuted),
+    }] : []),
     { label: "Edit", icon: "Pencil1", onSelect: () => setEditOpen(true) },
     { label: "Delete", icon: "Trash", onSelect: () => setTrashOpen(true), tone: "danger" },
   ]
