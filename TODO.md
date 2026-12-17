@@ -94,3 +94,9 @@ Ideas that haven't been planned yet. Move an entry up to Outstanding features on
   account have to take people out in code (`Household#release_tasks`, `User`). Also decide whether
   completing a shared task should mean everyone's done or just whoever ticked it. Completion
   history and stats now count it for whoever ticked it.
+- **Should the app's accent color match the new logo?** The logo is black on a bright teal
+  (`#38d4bf`), but the app's accent is still the darker teal from the old house logo (`#0f766e`
+  light, `#2dd4bf` dark, in `client/src/index.css` and `mobile/src/lib/theme.ts`), and so is the
+  Android notification color in `mobile/app.json`. The logo keeps its own colors in both themes.
+  Decide whether to move the accent toward the logo's teal (checking contrast for text and
+  buttons, since `#38d4bf` is too light for white text), or keep the two separate.
