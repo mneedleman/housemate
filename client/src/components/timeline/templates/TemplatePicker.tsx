@@ -28,6 +28,7 @@ const TemplatePicker = () => {
     setValue("title", template.title, options)
     setValue("schedule", toScheduleValue(template.schedule), options)
     setValue("body", template.body ?? "", options)
+    setValue("steps", template.checklist.join("\n"), options)
   }
 
   return (

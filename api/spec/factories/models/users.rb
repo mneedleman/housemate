@@ -8,5 +8,13 @@ FactoryBot.define do
     trait :unverified do
       email_verified_at { nil }
     end
+
+    # A kid: no account (User#child?)
+    trait :child do
+      child { true }
+      email { nil }
+      password { nil }
+      email_verified_at { nil }
+    end
   end
 end

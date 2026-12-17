@@ -1,0 +1,6 @@
+# import Child from "../fragments/child.gql"
+mutation setChildGuardian($id: ID!, $userId: ID!, $guardian: Boolean!, $householdId: ID) {
+  setChildGuardian(id: $id, userId: $userId, guardian: $guardian) {
+    ...Child
+  }
+}

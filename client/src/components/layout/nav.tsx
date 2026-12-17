@@ -1,6 +1,7 @@
-import { BarChartIcon, CookieIcon, ListBulletIcon, CounterClockwiseClockIcon, DashboardIcon, GearIcon, HeartIcon, HomeIcon, LoopIcon } from "@radix-ui/react-icons"
+import { BarChartIcon, CookieIcon, FaceIcon, ListBulletIcon, CounterClockwiseClockIcon, DashboardIcon, GearIcon, HeartIcon, HomeIcon, LoopIcon } from "@radix-ui/react-icons"
 import type { ComponentType, ReactNode } from "react"
 import CreateHouseholdForm from "../households/CreateHouseholdForm"
+import AddKidForm from "../kids/AddKidForm"
 import CreateLeftoverForm from "../leftovers/CreateLeftoverForm"
 import CreatePetForm from "../pets/CreatePetForm"
 import CreateItemForm from "../timeline/forms/CreateItemForm"
@@ -57,6 +58,19 @@ export const NAV_ITEMS: NavItem[] = [
     description: "What the household needs from the store",
     icon: <ListBulletIcon />,
     inMenu: true,
+  },
+  {
+    to: "/kids",
+    label: "Kids",
+    description: "Chores, allowance and care info for the kids",
+    icon: <FaceIcon />,
+    inMenu: true,
+    create: {
+      label: "Add kid",
+      title: "Add kid",
+      description: "Kids don't need an account: they tick off their tasks on your phone or tablet.",
+      Form: AddKidForm,
+    },
   },
   {
     to: "/pets",

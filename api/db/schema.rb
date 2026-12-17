@@ -10,9 +10,29 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "allowance_payouts", force: :cascade do |t|
+    t.bigint "household_id", null: false
+    t.bigint "child_id", null: false
+    t.integer "points", null: false
+    t.integer "amount_cents"
+    t.string "note"
+    t.bigint "paid_by_id"
+    t.datetime "created_at", null: false
+    t.index ["child_id"], name: "index_allowance_payouts_on_child_id"
+    t.index ["household_id"], name: "index_allowance_payouts_on_household_id"
+    t.index ["paid_by_id"], name: "index_allowance_payouts_on_paid_by_id"
+  end
+
+  create_table "care_trip_children", force: :cascade do |t|
+    t.bigint "care_trip_id", null: false
+    t.bigint "child_id", null: false
+    t.index ["care_trip_id", "child_id"], name: "index_care_trip_children_on_care_trip_id_and_child_id", unique: true
+    t.index ["child_id"], name: "index_care_trip_children_on_child_id"
+  end
 
   create_table "care_trip_pets", force: :cascade do |t|
     t.bigint "care_trip_id", null: false
@@ -38,11 +58,49 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_150000) do
     t.index ["user_id"], name: "index_care_trips_on_user_id"
   end
 
+  create_table "child_links", force: :cascade do |t|
+    t.bigint "child_id", null: false
+    t.bigint "created_by_id", null: false
+    t.string "code_digest", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "used_at"
+    t.bigint "used_by_id"
+    t.datetime "created_at", null: false
+    t.index ["child_id"], name: "index_child_links_on_child_id"
+    t.index ["code_digest"], name: "index_child_links_on_code_digest", unique: true
+    t.index ["created_by_id"], name: "index_child_links_on_created_by_id"
+    t.index ["used_by_id"], name: "index_child_links_on_used_by_id"
+  end
+
+  create_table "child_profiles", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.date "birthday"
+    t.string "allergies"
+    t.boolean "needs_approval", default: true, null: false
+    t.jsonb "medications", default: [], null: false
+    t.jsonb "routine", default: [], null: false
+    t.jsonb "contacts", default: [], null: false
+    t.jsonb "school", default: [], null: false
+    t.jsonb "notes", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_child_profiles_on_user_id", unique: true
+  end
+
+  create_table "guardianships", force: :cascade do |t|
+    t.bigint "child_id", null: false
+    t.bigint "guardian_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["child_id"], name: "index_guardianships_on_child_id"
+    t.index ["guardian_id", "child_id"], name: "index_guardianships_on_guardian_id_and_child_id", unique: true
+  end
+
   create_table "households", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "owner_id"
+    t.integer "point_value_cents"
     t.index ["owner_id"], name: "index_households_on_owner_id"
   end
 
@@ -50,6 +108,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_150000) do
     t.bigint "household_id"
     t.bigint "user_id"
     t.boolean "reminders_muted", default: false, null: false
+    t.jsonb "custody"
     t.index ["household_id"], name: "index_households_users_on_household_id"
     t.index ["user_id"], name: "index_households_users_on_user_id"
   end
@@ -237,6 +296,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_150000) do
     t.index ["user_id", "timeline_item_id", "stage", "due_at"], name: "index_task_reminders_once_per_due_date", unique: true
   end
 
+  create_table "task_submissions", force: :cascade do |t|
+    t.bigint "timeline_item_id", null: false
+    t.bigint "child_id", null: false
+    t.datetime "was_due_at"
+    t.datetime "submitted_at", null: false
+    t.string "status", default: "pending", null: false
+    t.text "note"
+    t.bigint "reviewed_by_id"
+    t.datetime "reviewed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["child_id"], name: "index_task_submissions_on_child_id"
+    t.index ["reviewed_by_id"], name: "index_task_submissions_on_reviewed_by_id"
+    t.index ["timeline_item_id"], name: "index_task_submissions_on_timeline_item_id"
+    t.index ["timeline_item_id"], name: "index_task_submissions_one_pending_per_task", unique: true, where: "((status)::text = 'pending'::text)"
+  end
+
   create_table "timeline_item_instances", force: :cascade do |t|
     t.bigint "timeline_item_id", null: false
     t.datetime "completed_at"
@@ -248,6 +324,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_150000) do
     t.datetime "snoozed_at"
     t.datetime "snoozed_until"
     t.integer "assignee_ids", default: [], null: false, array: true
+    t.integer "points"
     t.index ["timeline_item_id", "scheduled_for"], name: "idx_on_timeline_item_id_scheduled_for_0662a50ee2"
     t.index ["user_id", "created_at"], name: "index_timeline_item_instances_on_user_id_and_created_at"
   end
@@ -268,6 +345,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_150000) do
     t.integer "assignee_ids", default: [], null: false, array: true
     t.jsonb "schedule"
     t.string "request_id"
+    t.jsonb "checklist", default: [], null: false
+    t.integer "checklist_done", default: [], null: false, array: true
+    t.integer "points"
     t.index ["assignee_ids"], name: "index_timeline_items_on_assignee_ids", using: :gin
     t.index ["deleted_at"], name: "index_timeline_items_on_deleted_at"
     t.index ["household_id"], name: "index_timeline_items_on_household_id"
@@ -276,9 +356,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_150000) do
   end
 
   create_table "users", force: :cascade do |t|
-    t.string "password_digest", null: false
+    t.string "password_digest"
     t.string "name"
-    t.string "email", null: false
+    t.string "email"
     t.json "tokens"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -296,14 +376,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_150000) do
     t.boolean "suggestions_enabled", default: true, null: false
     t.string "terms_accepted_version"
     t.datetime "terms_accepted_at"
+    t.boolean "child", default: false, null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["household_id"], name: "index_users_on_household_id"
+    t.check_constraint "child OR email IS NOT NULL AND password_digest IS NOT NULL", name: "users_adults_sign_in"
   end
 
+  add_foreign_key "allowance_payouts", "households", on_delete: :cascade
+  add_foreign_key "allowance_payouts", "users", column: "child_id", on_delete: :cascade
+  add_foreign_key "allowance_payouts", "users", column: "paid_by_id", on_delete: :nullify
+  add_foreign_key "care_trip_children", "care_trips", on_delete: :cascade
+  add_foreign_key "care_trip_children", "users", column: "child_id", on_delete: :cascade
   add_foreign_key "care_trip_pets", "care_trips", on_delete: :cascade
   add_foreign_key "care_trip_pets", "pets", on_delete: :cascade
   add_foreign_key "care_trips", "households", on_delete: :cascade
   add_foreign_key "care_trips", "users", on_delete: :nullify
+  add_foreign_key "child_links", "users", column: "child_id", on_delete: :cascade
+  add_foreign_key "child_links", "users", column: "created_by_id", on_delete: :cascade
+  add_foreign_key "child_links", "users", column: "used_by_id", on_delete: :nullify
+  add_foreign_key "child_profiles", "users", on_delete: :cascade
+  add_foreign_key "guardianships", "users", column: "child_id", on_delete: :cascade
+  add_foreign_key "guardianships", "users", column: "guardian_id", on_delete: :cascade
   add_foreign_key "households", "users", column: "owner_id"
   add_foreign_key "invitations", "households"
   add_foreign_key "invitations", "users", column: "accepted_by_id"
@@ -333,6 +426,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_150000) do
   add_foreign_key "task_reminder_mutes", "users", on_delete: :cascade
   add_foreign_key "task_reminders", "timeline_items", on_delete: :cascade
   add_foreign_key "task_reminders", "users", on_delete: :cascade
+  add_foreign_key "task_submissions", "timeline_items", on_delete: :cascade
+  add_foreign_key "task_submissions", "users", column: "child_id", on_delete: :cascade
+  add_foreign_key "task_submissions", "users", column: "reviewed_by_id", on_delete: :nullify
   add_foreign_key "timeline_item_instances", "timeline_items"
   add_foreign_key "timeline_item_instances", "users", on_delete: :nullify
   add_foreign_key "timeline_items", "households"

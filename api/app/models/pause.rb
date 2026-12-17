@@ -134,12 +134,14 @@ class Pause < ApplicationRecord
       .where(id: Rotation.select(:timeline_item_id)).where.not(next_due_at: nil)
   end
 
-  # Who it's for: everyone in the household, or the one person
-  def people = household_wide? ? household.users.to_a : [ user ]
+  # Who it's for: everyone in the household, or the one person. Kids don't sign in, so they're left out.
+  def people = (household_wide? ? household.users.to_a : [ user ]).reject(&:child?)
 
-  # Who can change or end it: the person it's for, or for a household, anyone in it
+  # Who can change or end it: the person it's for (for a kid, their parents), or for a household, anyone in it
   def editable_by?(member)
-    household_wide? ? member.households.exists?(id: household_id) : user_id == member.id
+    return member.households.exists?(id: household_id) if household_wide?
+
+    user_id == member.id || (user.child? && member.guardian_of?(user))
   end
 
   private

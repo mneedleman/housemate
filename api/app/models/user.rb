@@ -5,15 +5,16 @@ require "bcrypt"
 #
 #  id                            :bigint           not null, primary key
 #  auth_version                  :integer          default(0), not null
+#  child                         :boolean          default(FALSE), not null
 #  dynamic_item_colors           :boolean          default(FALSE), not null
-#  email                         :string           not null
+#  email                         :string
 #  email_verified_at             :datetime
 #  last_seen_at                  :datetime
 #  name                          :string
 #  notification_hour             :integer          default(9), not null
 #  notify_overdue_1_day          :boolean          default(TRUE), not null
 #  notify_overdue_5_days         :boolean          default(TRUE), not null
-#  password_digest               :string           not null
+#  password_digest               :string
 #  reminders_prompt_dismissed_at :datetime
 #  suggestions_enabled           :boolean          default(TRUE), not null
 #  terms_accepted_at             :datetime
@@ -35,15 +36,37 @@ require "bcrypt"
 #  fk_rails_...  (household_id => households.id)
 #
 class User < ApplicationRecord
-  # Default validations: password required on create, at most 72 bytes (bcrypt's limit)
-  has_secure_password
-  validates :password, length: { minimum: 8 }, allow_nil: true
+  # Kids (child) are profiles without an account: no email or password, so they can't sign in.
+  # Grown-ups in their households give them tasks, and they tick them off on a parent's device.
+  # They're household members like anyone else otherwise (tasks, turns, history and stats).
+  #
+  # Validations as has_secure_password's own (a password on create, at most 72 bytes, bcrypt's
+  # limit), but only for grown-ups
+  has_secure_password validations: false
+  validates :password, presence: true, on: :create, unless: :child?
+  validates :password, length: { minimum: 8, maximum: ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED },
+    allow_nil: true
+  validates :password, confirmation: true, allow_nil: true
 
   # Stored and looked up lowercased, so "Me@Example.com" and "me@example.com" are one account
   normalizes :email, with: ->(email) { email.strip.downcase }
-  validates :email, presence: true, uniqueness: true, length: { maximum: 254 }, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :email, presence: true, uniqueness: true, length: { maximum: 254 }, format: { with: URI::MailTo::EMAIL_REGEXP },
+    unless: :child?
+  validate { errors.add(:email, "isn't for kids: they don't sign in") if child? && (email.present? || password_digest.present?) }
   normalizes :name, with: ->(name) { name.strip }
   validates :name, length: { maximum: 100 }
+  validates :name, presence: true, if: :child?
+
+  scope :adults, -> { where(child: false) }
+  scope :kids, -> { where(child: true) }
+
+  # A kid's care info, and the grown-ups responsible for them
+  has_one :child_profile, dependent: nil
+  has_many :guardianships_as_child, class_name: "Guardianship", foreign_key: :child_id, inverse_of: :child, dependent: nil
+  has_many :guardians, through: :guardianships_as_child
+  # A grown-up's kids
+  has_many :guardianships, foreign_key: :guardian_id, inverse_of: :guardian, dependent: nil
+  has_many :children, through: :guardianships
   # When reminders and overdue notices arrive: this hour of the day, in their own time zone
   validates :notification_hour, inclusion: { in: 0..23 }
   # IANA names, as browsers report them (Intl.DateTimeFormat().resolvedOptions().timeZone)
@@ -159,11 +182,11 @@ class User < ApplicationRecord
     TimelineItem.where(household_id: households.select(:id)).visible_to(self)
   end
 
-  # Tasks they're to hear about: their own, and ones nobody's been given, in households they
-  # haven't muted, leaving out any they've asked not to be reminded about
+  # Tasks they're to hear about: their own, their kids', and ones nobody's been given, in
+  # households they haven't muted, leaving out any they've asked not to be reminded about
   def remindable_timeline_items
     household_timeline_items
-      .merge(TimelineItem.unassigned.or(TimelineItem.assigned_to(self)))
+      .merge(TimelineItem.unassigned.or(TimelineItem.assigned_to_any([ id, *children.ids ])))
       .where.not(household_id: household_memberships.where(reminders_muted: true).select(:household_id))
       .where.not(id: task_reminder_mutes.select(:timeline_item_id))
   end
@@ -199,15 +222,17 @@ class User < ApplicationRecord
   end
 
   # Deletes the account. Households they own with other members go to the member chosen in
-  # new_owners ({ household_id => user_id }); households where they're the only member are
-  # deleted with their tasks and leftovers. Returns the ids of the households they stay in,
+  # new_owners ({ household_id => user_id }); households where they're the only grown-up are
+  # deleted with their tasks and leftovers (and kids there who have no other household). Kids
+  # they're the only parent of go with them. Returns the ids of the households they stay in,
   # less themselves, so those can be told their members changed.
   def destroy_account!(new_owners: {})
     new_owners = new_owners.to_h { |household_id, user_id| [ household_id.to_s, user_id.to_s ] }
 
     transaction do
+      orphans = children.where.not(id: Guardianship.where.not(guardian_id: id).select(:child_id)).to_a
       remaining = households.includes(:users).filter_map do |household|
-        others = household.users.reject { |member| member.id == id }
+        others = household.users.reject { |member| member.id == id || member.child? }
         if others.empty?
           household.destroy!
           next
@@ -226,9 +251,42 @@ class User < ApplicationRecord
       # Nobody else can see them, so they don't outlive the account
       timeline_items.where(private: true).find_each(&:really_destroy!)
       destroy!
+      orphans.each { |kid| kid.reload.destroy_child! }
       remaining
     end
   end
+
+  # Deletes a kid: out of every rotation first (each turn of theirs passes to whoever's next) and off
+  # every task, keeping what they did in tasks' history, without them
+  def destroy_child!
+    raise ArgumentError, "Only kids are deleted this way" unless child?
+
+    transaction do
+      Rotation.with_member(self).find_each { |rotation| rotation.remove_member!(self) }
+      household_ids = households.ids
+      TimelineItem.with_deleted.where(household_id: household_ids).assigned_to(self).find_each { |item| item.unassign!(self) }
+      child_profile&.destroy!
+      destroy!
+      household_ids.each do |household_id|
+        HouseholdChannel.changed(household_id, "households")
+        HouseholdChannel.changed(household_id, "children")
+      end
+    end
+  end
+
+  # Takes a kid out of one household; one in no household after that is deleted
+  def leave_household_as_child!(household)
+    transaction do
+      household.users.delete(self)
+      reload.households.none? ? destroy_child! : HouseholdChannel.changed(household.id, "children")
+    end
+  end
+
+  # Whether they're one of the kid's parents
+  def guardian_of?(kid) = guardianships.exists?(child_id: kid.id)
+
+  # Whether they're a member of a household this kid is in, so they can see the kid
+  def shares_household_with?(kid) = HouseholdMembership.where(user_id: id, household_id: kid.households.select(:id)).exists?
 
   # Whether any of their devices gets push notifications: a browser (Web Push) or the native app
   def push_enabled? = push_subscriptions.exists? || native_push_tokens.exists?

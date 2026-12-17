@@ -11,6 +11,10 @@ module Types
     field :reminders_muted, Boolean, null: false,
       description: "Whether the current user has turned off reminders and overdue notices for this household"
     field :pending_invitations, [ Types::InvitationType ], description: "Owner only; null for other members"
+    field :point_value_cents, Integer,
+      description: "What a kid's point is worth here, in cents, for their allowance; null if points aren't money"
+    field :pending_submission_count, Integer, null: false,
+      description: "How many tasks kids here say they've done, waiting for a grown-up to check"
 
     def is_owner
       object.owned_by?(current_user)
@@ -22,6 +26,10 @@ module Types
 
     def reminders_muted
       current_user.household_memberships.where(household: object, reminders_muted: true).exists?
+    end
+
+    def pending_submission_count
+      TaskSubmission.pending.where(timeline_item_id: object.timeline_items.select(:id)).count
     end
 
     def pending_invitations

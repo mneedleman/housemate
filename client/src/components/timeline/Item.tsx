@@ -1,8 +1,8 @@
 import { useApolloClient, useMutation } from "@apollo/client/react"
 import { useRef, useState } from "react"
-import { BellIcon, CheckIcon, ChevronDownIcon, ClockIcon, PauseIcon, GroupIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, TargetIcon, TimerIcon, TrackNextIcon, TrashIcon, UpdateIcon } from '@radix-ui/react-icons'
+import { BellIcon, CheckIcon, ChevronDownIcon, ClockIcon, PauseIcon, GroupIcon, HandIcon, HomeIcon, LockClosedIcon, LoopIcon, Pencil1Icon, PersonIcon, ResetIcon, StarIcon, TargetIcon, TimerIcon, TrackNextIcon, TrashIcon, UpdateIcon } from '@radix-ui/react-icons'
 import { toast } from 'react-toastify'
-import { CompleteTimelineItemDocument, SetTimelineItemRemindersMutedDocument, SkipTimelineItemDocument, type TimelineItemFragment, UndoCompleteTimelineItemDocument, UndoSkipTimelineItemDocument } from 'src/__generated__/types'
+import { CompleteTimelineItemDocument, ReviewTaskSubmissionDocument, SetTimelineItemRemindersMutedDocument, SkipTimelineItemDocument, TickChecklistStepDocument, type TimelineItemFragment, UndoCompleteTimelineItemDocument, UndoSkipTimelineItemDocument } from 'src/__generated__/types'
 import { cn } from 'src/utils/cn'
 import { relativeDay, shortDate, toDate } from 'src/utils/dateUtils'
 import useIsTruncated from '../../hooks/useIsTruncated'
@@ -17,6 +17,8 @@ import { firstName, listNames } from 'src/utils/stringUtils'
 import { toastSuggestion } from 'src/utils/toastSuggestion'
 import { toastWithUndo } from 'src/utils/toastWithUndo'
 import { dayOf, useAwayToday } from '../pauses/pauseUtils'
+import SendBackForm from '../kids/SendBackForm'
+import { pointsLabel } from '../kids/kidUtils'
 import DeleteItemForm from './forms/DeleteItemForm'
 import ItemHistory from './ItemHistory'
 import EditItemForm from './forms/EditItemForm'
@@ -51,11 +53,13 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const [trashOpen, toggleTrash, setTrashOpen] = useToggle()
   const [editOpen, toggleEdit, setEditOpen] = useToggle()
   const [snoozeOpen, toggleSnooze, setSnoozeOpen] = useToggle()
+  const [sendBackOpen, toggleSendBack, setSendBackOpen] = useToggle()
 
   const status = statusOf(item)
   const frequency = item.repeatLabel
   const lastDone = toDate(lastCompletedAt)
-  const hasDetails = !!body || !!lastDone
+  const steps = item.checklist
+  const hasDetails = !!body || !!lastDone || steps.length > 0
   // A title too long for one line ends in "…"; opening the item shows all of it, wrapped. Open,
   // it isn't cut off anymore, so it stays openable (to close it) while it's open.
   const titleRef = useRef<HTMLSpanElement>(null)
@@ -89,6 +93,8 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const [completing, setCompleting] = useState(false)
   const markDone = () => {
     if (completing) return
+    // A kid says they've done it: ticking it approves that, so it's theirs (with its points)
+    if (waiting) return review(true)
     setCompleting(true)
     // Undo puts these back; the server keeps no history of its own
     const before = { lastCompletedAt: item.lastCompletedAt ?? null, nextDueAt: item.nextDueAt ?? null }
@@ -162,8 +168,29 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
       .catch(() => toast.error("Couldn't change reminders for that task"))
   }
 
+  // A kid says they've done it: a grown-up approves it (it's marked done by them) or sends it back
+  const waiting = item.submission?.status === "pending" ? item.submission : null
+  const review = (approve: boolean) => {
+    if (!waiting) return
+    apollo.mutate({
+      mutation: ReviewTaskSubmissionDocument,
+      variables: { id: waiting.id, approve },
+      refetchQueries: ["taskSubmissions", "households", "childTasks", "child"],
+    })
+      .then(() => toast.success(`“${title}” is done. Nice work, ${firstName(waiting.child.name)}!`))
+      .catch((error: Error) => toast.error(error.message || "Couldn't approve that"))
+  }
+
+  // Steps can be ticked from here too, as well as on the kid's own screen
+  const tickStep = (index: number, done: boolean) =>
+    apollo.mutate({ mutation: TickChecklistStepDocument, variables: { id, index, done } })
+      .catch(() => toast.error("Couldn't tick that off"))
+
   const options: Option[] = [
-    { label: "Mark done", icon: <CheckIcon />, onSelect: markDone },
+    ...(waiting ? [
+      { label: `Approve ${firstName(waiting.child.name)}'s “done”`, icon: <CheckIcon />, onSelect: () => review(true) },
+      { label: "Send it back", icon: <ResetIcon />, onSelect: toggleSendBack },
+    ] : [{ label: "Mark done", icon: <CheckIcon />, onSelect: markDone }]),
     // Only a task with a due date has one to put off
     ...(item.nextDueAt ? [{ label: "Snooze", icon: <TimerIcon />, onSelect: toggleSnooze }] : []),
     ...(canSkip ? [{ label: "Skip this time", icon: <TrackNextIcon />, onSelect: skip }] : []),
@@ -230,11 +257,23 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
                 {assigneeLabel}
               </Badge>
             )}
+            {waiting && (
+              <Badge tone="ok" icon={<HandIcon className="h-3 w-3" />}>{firstName(waiting.child.name)} says it's done</Badge>
+            )}
+            {!waiting && steps.length > 0 && item.checklistDone.length > 0 && (
+              <Badge>{item.checklistDone.length} of {steps.length} steps</Badge>
+            )}
+            {!!item.points && <Badge icon={<StarIcon className="h-3 w-3" />} title={`Earns ${pointsLabel(item.points)}`}>{item.points}</Badge>}
             {showHousehold && <Badge icon={<HomeIcon className="h-3 w-3" />}>{item.household.name}</Badge>}
           </span>
         </button>
         <div className="flex shrink-0 items-center self-center">
-          <CheckButton checked={completing} onClick={markDone} label={`Mark ${title} done`} title="Done" />
+          <CheckButton
+            checked={completing}
+            onClick={markDone}
+            label={waiting ? `Approve ${firstName(waiting.child.name)}'s “done” for ${title}` : `Mark ${title} done`}
+            title={waiting ? `Approve ${firstName(waiting.child.name)}'s “done”` : "Done"}
+          />
           <DropMenu options={options} label={`Options for ${title}`} />
         </div>
       </div>
@@ -243,6 +282,26 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
       {showDetails && hasDetails && (
         <div className="animate-fade-in space-y-2 border-t border-line px-5 py-3 text-sm">
           {body && <p className="whitespace-pre-line text-ink/90">{body}</p>}
+          {steps.length > 0 && (
+            <ul className="space-y-1">
+              {steps.map((step, index) => {
+                const ticked = item.checklistDone.includes(index)
+                return (
+                  <li key={index}>
+                    <label className="flex cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={ticked}
+                        onChange={() => tickStep(index, !ticked)}
+                        className="h-4 w-4 accent-ok"
+                      />
+                      <span className={cn(ticked && "text-muted line-through")}>{step}</span>
+                    </label>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
           {lastDone && (
             <p className="text-muted">
               Last done {shortDate(lastDone)} <span className="text-muted/70">· {relativeDay(lastDone)}</span>
@@ -257,6 +316,9 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
       </Modal>
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit task">
         <EditItemForm id={id} />
+      </Modal>
+      <Modal open={sendBackOpen} onClose={() => setSendBackOpen(false)} title="Send it back?">
+        {waiting && <SendBackForm submissionId={waiting.id} kidName={waiting.child.name ?? "them"} title={title} />}
       </Modal>
       <Modal open={snoozeOpen} onClose={() => setSnoozeOpen(false)} title="Snooze task">
         <SnoozeItemForm id={id} title={title} nextDueAt={item.nextDueAt} assignees={assignees} />

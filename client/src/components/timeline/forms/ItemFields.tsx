@@ -11,7 +11,7 @@ import { hasSetDays, type ScheduleValue } from "./schedule";
 import VisibilityToggle from "./VisibilityToggle";
 import { firstName, listNames } from "src/utils/stringUtils";
 
-type Member = { id: string, name?: string | null, email: string }
+type Member = { id: string, name?: string | null, email: string, isChild?: boolean }
 
 type Props = {
   /** The household the task is in, whose members it can be assigned to */
@@ -37,6 +37,8 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
   const onSetDays = !!schedule?.setDays || hasSetDays(schedule)
   // Living alone there's nobody else it could be for, or hidden from
   const shared = members.length > 1
+  // Points are for kids' allowance
+  const hasKids = members.some((member) => member.isChild)
   const hiding = !wasPrivate && isPrivate
   const assignedToOthers = (assignees ?? []).filter((member) => member.id !== currentUser?.id)
 
@@ -101,6 +103,26 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
             </>}
         </p>
       </div>
+      <TextAreaInput
+        label="Steps"
+        description="Optional. One per line, ticked off one at a time: handy for routines, like a bedtime checklist."
+        placeholder={"Brush teeth\nPajamas on\nPick out tomorrow's clothes"}
+        fieldName="steps"
+      />
+      {hasKids && !isPrivate && (
+        <FormInput
+          label="Points"
+          description="Optional. Earned toward a kid's allowance each time they do it."
+          placeholder="5"
+          fieldName="points"
+          type="number"
+          min={1}
+          max={1000}
+          step={1}
+          inputMode="numeric"
+          validate={(value) => !value || (Number(value) >= 1 && Number(value) <= 1000) || "From 1 to 1000"}
+        />
+      )}
       <TextAreaInput
         label="Notes"
         placeholder="Anything worth remembering"

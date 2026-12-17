@@ -5,6 +5,7 @@
 #  id               :bigint           not null, primary key
 #  assignee_ids     :integer          default([]), not null, is an Array
 #  completed_at     :datetime
+#  points           :integer
 #  scheduled_for    :datetime
 #  skipped_at       :datetime
 #  snoozed_at       :datetime

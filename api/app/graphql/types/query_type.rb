@@ -16,5 +16,6 @@ module Types
     include Queries::PauseQueryType
     include Queries::HistoryQueryType
     include Queries::ShoppingQueryType
+    include Queries::ChildQueryType
   end
 end

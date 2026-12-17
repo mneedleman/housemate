@@ -36,17 +36,6 @@
 class Pet < ApplicationRecord
   SPECIES = %w[dog cat bird fish reptile small other].freeze
 
-  # Each list's fields, the first of which every entry needs. notes is a plain list of strings.
-  LISTS = {
-    feeding: %w[food time amount notes],
-    medications: %w[name dose schedule notes],
-    routine: %w[task time],
-    contacts: %w[name role phone address notes],
-    supplies: %w[item where]
-  }.freeze
-  MAX_ENTRIES = 30
-  MAX_TEXT = 500
-
   belongs_to :household
   # Blank once the account that added it is deleted
   belongs_to :user, optional: true
@@ -56,36 +45,19 @@ class Pet < ApplicationRecord
   broadcasts_household_changes as: "pets"
 
   normalizes :name, :breed, :weight, :allergies, :microchip, with: ->(value) { value.strip.presence }
-  LISTS.each_key do |list|
-    normalizes list, with: ->(entries) { Pet.clean_entries(entries, LISTS[list]) }
-  end
-  normalizes :notes, with: ->(notes) { Array(notes).filter_map { |note| note.to_s.strip.presence } }
+  # Each list's fields, the first of which every entry needs. notes is a plain list of strings.
+  include CareLists
+  care_lists(
+    feeding: %w[food time amount notes],
+    medications: %w[name dose schedule notes],
+    routine: %w[task time],
+    contacts: %w[name role phone address notes],
+    supplies: %w[item where]
+  )
+  MAX_ENTRIES = CareLists::MAX_ENTRIES
 
   validates :name, presence: true, length: { maximum: 100 }
   validates :species, inclusion: { in: SPECIES }
   validates :breed, :weight, :microchip, length: { maximum: 100 }
-  validates :allergies, length: { maximum: MAX_TEXT }
-  validate :lists_fit
-
-  # Trims every field, drops empty ones and entries with nothing in them, and keeps only known keys
-  def self.clean_entries(entries, fields)
-    Array(entries).filter_map do |entry|
-      entry = entry.to_h.stringify_keys
-      cleaned = fields.to_h { |field| [ field, entry[field].to_s.strip.presence ] }.compact
-      cleaned.presence
-    end
-  end
-
-  private
-
-  def lists_fit
-    LISTS.each do |list, (required, *)|
-      entries = self[list]
-      errors.add(list, "can have at most #{MAX_ENTRIES} entries") if entries.size > MAX_ENTRIES
-      errors.add(list, "needs a #{required} for every entry") if entries.any? { |entry| entry[required].blank? }
-      errors.add(list, "is too long") if entries.any? { |entry| entry.values.any? { |value| value.length > MAX_TEXT } }
-    end
-    errors.add(:notes, "can have at most #{MAX_ENTRIES} entries") if notes.size > MAX_ENTRIES
-    errors.add(:notes, "is too long") if notes.any? { |note| note.length > MAX_TEXT }
-  end
+  validates :allergies, length: { maximum: CareLists::MAX_TEXT }
 end

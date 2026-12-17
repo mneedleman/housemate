@@ -6,6 +6,7 @@ mutation createCareTrip(
   $startsOn: ISO8601Date!,
   $endsOn: ISO8601Date!,
   $message: String,
+  $childIds: [ID!],
   $petIds: [ID!]!
 ) {
   createCareTrip(
@@ -14,7 +15,8 @@ mutation createCareTrip(
     startsOn: $startsOn,
     endsOn: $endsOn,
     message: $message,
-    petIds: $petIds
+    petIds: $petIds,
+    childIds: $childIds
   ) {
     ...CareTrip
   }

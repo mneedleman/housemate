@@ -8,13 +8,14 @@ import { Skeleton } from "src/components/ui/Skeleton"
 import { fromDateInput, localTimeZone, toDateInput } from "src/utils/dateUtils"
 import { type AssignmentValues, assignmentDefaults, assignmentVariables } from "./assignment"
 import ItemFields from "./ItemFields"
+import { type StepsValues, stepsDefaults, toChecklist, toPoints } from "./steps"
 import { hasSetDays, sameSchedule, toScheduleInput, toScheduleValue, type ScheduleValue } from "./schedule"
 
 type Props = {
   id: string
 }
 
-type FormValues = Omit<EditTimelineItemMutationVariables, keyof AssignmentValues | "schedule"> & AssignmentValues & {
+type FormValues = Omit<EditTimelineItemMutationVariables, keyof AssignmentValues | "schedule" | "checklist" | "points"> & AssignmentValues & StepsValues & {
   schedule: ScheduleValue | null
 }
 
@@ -32,12 +33,13 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
       nextDueAt: toDateInput(item.nextDueAt),
       dueTime: item.dueTime ?? "",
       ...assignmentDefaults(item),
+      ...stepsDefaults(item),
       private: item.private,
     }
   })
   const { handleSubmit, formState: { isSubmitting, dirtyFields } } = formMethods
 
-  const onSubmit: SubmitHandler<FormValues> = ({ assignment, assigneeIds, assigneeId, rotationUserIds, schedule, ...data }) => {
+  const onSubmit: SubmitHandler<FormValues> = ({ assignment, assigneeIds, assigneeId, rotationUserIds, schedule, steps, points, ...data }) => {
     // Only sent when it's changed: a changed schedule reschedules it (on set days, to the next of
     // them). Null makes it a one-off.
     const scheduleChanged = !sameSchedule(schedule, toScheduleValue(item.schedule))
@@ -45,6 +47,9 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
       variables: {
         ...data,
         id: item.id,
+        // Changing the steps clears any ticked off, so they're only sent when they've changed
+        checklist: dirtyFields.steps ? toChecklist(steps) : undefined,
+        points: dirtyFields.points ? toPoints(points) : undefined,
         // Dates are only sent when edited: the inputs hold just the day, so re-sending an
         // untouched date would replace its stored time with midnight. A cleared date is sent
         // as null. Left alone, next due only changes on the server if the frequency changed.

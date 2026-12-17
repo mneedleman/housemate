@@ -49,6 +49,7 @@ module Mutations
         argument :ends_on, GraphQL::Types::ISO8601Date
         argument :pet_ids, [ GraphQL::Types::ID ]
         with_options required: false do
+          argument :child_ids, [ GraphQL::Types::ID ], description: "Kids a babysitter is looking after"
           argument :sitter_phone, String
           argument :message, String
         end
@@ -62,6 +63,7 @@ module Mutations
           argument :starts_on, GraphQL::Types::ISO8601Date
           argument :ends_on, GraphQL::Types::ISO8601Date
           argument :pet_ids, [ GraphQL::Types::ID ]
+          argument :child_ids, [ GraphQL::Types::ID ]
           argument :sitter_phone, String
           argument :message, String
         end
@@ -91,18 +93,20 @@ module Mutations
       true
     end
 
-    def create_care_trip(pet_ids:, **trip_args)
+    def create_care_trip(pet_ids:, child_ids: [], **trip_args)
       household = current_user.household
-      CareTrip.create!(**trip_args, pets: household.pets.where(id: pet_ids), user: current_user, household:)
+      raise GraphQL::ExecutionError, "Choose at least one pet or kid" if pet_ids.empty? && child_ids.empty?
+
+      CareTrip.create!(**trip_args, pets: household.pets.where(id: pet_ids), children: household.kids.where(id: child_ids),
+        user: current_user, household:)
     end
 
-    def edit_care_trip(id:, pet_ids: nil, **trip_args)
+    def edit_care_trip(id:, pet_ids: nil, child_ids: nil, **trip_args)
       trip = current_user.household_care_trips.find(id)
-      if pet_ids
-        trip_args[:pets] = trip.household.pets.where(id: pet_ids).to_a
-        # So a change to the pets alone is still saved, and broadcast, as a change to the trip
-        trip_args[:updated_at] = Time.current
-      end
+      trip_args[:pets] = trip.household.pets.where(id: pet_ids).to_a if pet_ids
+      trip_args[:children] = trip.household.kids.where(id: child_ids).to_a if child_ids
+      # So a change to the pets or kids alone is still saved, and broadcast, as a change to the trip
+      trip_args[:updated_at] = Time.current if pet_ids || child_ids
 
       trip.update!(**trip_args)
       trip

@@ -7,6 +7,7 @@ module Types
     field :title, String, null: false
     field :schedule, Types::ScheduleType, null: false
     field :body, String, description: "Notes to start the task with, if any"
+    field :checklist, [ String, null: false ], null: false, description: "Steps to start the task with, if any"
     field :in_household, Boolean, null: false,
       description: "Whether your current household already has a task with this title (that you can see)"
 
