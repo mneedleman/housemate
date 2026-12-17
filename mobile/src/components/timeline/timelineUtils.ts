@@ -5,7 +5,7 @@ import { DAY_MS, daysFromToday, relativeDay, startOfDay, timeOfDay, toDate, type
 export type TimelineStatus = Urgency | "unscheduled"
 
 /** A task is "due soon" (amber) from this many days before its due date through the due date itself. */
-export const SOON_DAYS = 0.1
+export const SOON_DAYS = 2
 
 /** With a due time, a task is late as soon as that time passes; without one, from the next day. */
 const isLate = (due: Date, dueTime?: string | null) => !!dueTime && due.getTime() < Date.now()
