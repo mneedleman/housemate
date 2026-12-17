@@ -154,6 +154,12 @@ Push to `master`. The first deploy builds every image on the server, which takes
   `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails web_push:generate_keys`.
   Keep the keys: changing them stops push on every device until each turns it back on. On iPhones, push only works once
   Housemate is added to the Home Screen.
+- **Announcements:** to send everyone with an account a one-time notification (in the app, and pushed), run
+  `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails notifications:announce
+  KEY=new-logo-2026-12 TITLE="New look" MESSAGE="No Butler has a new logo."`. Add `DRY_RUN=1` first to see how many
+  people it would reach. `KEY` names the announcement: anyone who already has it is skipped, so rerunning it is safe and
+  only reaches people who joined since. Optional: `URL=/households` (the page a push opens; default `/dashboard`) and
+  `PUSH=false` (in the app only). Kids aren't sent it, since they don't sign in.
 - **Suggestions:** a weekly cron job (`generate-suggestions.sh`, Mondays at 06:00 UTC, logged to
   `/opt/housemate/suggestions.log`) offers people changes for tasks and settings that don't seem to fit, such as
   repeating a task less often. On a server set up before this existed, rerun `sudo bash setup-server.sh YOUR_DOMAIN`

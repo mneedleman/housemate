@@ -28,7 +28,7 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class Notification < ApplicationRecord
-  KINDS = %w[child_joined member_left pause_ending suggestion task_due_soon task_overdue task_submitted test turn_passed].freeze
+  KINDS = %w[announcement child_joined member_left pause_ending suggestion task_due_soon task_overdue task_submitted test turn_passed].freeze
 
   belongs_to :user
   # Cleared when they're deleted (params keeps their names)
@@ -123,10 +123,38 @@ class Notification < ApplicationRecord
     )
   end
 
+  # A one-off message from us to everyone with an account (kids can't sign in, so they're left
+  # out), made with `rails notifications:announce`. Each announcement has a key, and anyone who
+  # already has the one with that key is skipped, so running it again only reaches people who
+  # signed up since. Returns how many were sent (or, with dry_run, would be).
+  def self.announce!(key:, message:, title: nil, url: nil, push: true, dry_run: false)
+    raise ArgumentError, "An announcement needs a key and a message" if key.blank? || message.blank?
+    raise ArgumentError, "The link must be a page in the app, like /dashboard" if url.present? && !url.match?(%r{\A/(?!/)})
+
+    already = where(kind: "announcement").where("params ->> 'key' = ?", key).select(:user_id)
+    recipients = User.adults.where.not(id: already)
+    return recipients.count if dry_run
+
+    params = { key:, message:, title: title.presence, url: url.presence, push: }.compact
+    count = 0
+    recipients.find_each do |user|
+      create!(user:, kind: "announcement", params:)
+      count += 1
+    end
+    count
+  end
+
   def read? = read_at.present?
 
-  # Everything goes to devices with push on, except suggestions not marked to
-  def push? = kind != "suggestion" || params["push"] == true
+  # Everything goes to devices with push on, except suggestions not marked to and announcements
+  # marked not to
+  def push?
+    case kind
+    when "suggestion" then params["push"] == true
+    when "announcement" then params["push"] != false
+    else true
+    end
+  end
 
   # What a push notification shows: a title, the message, and the page tapping it opens
   def push_payload
@@ -139,6 +167,7 @@ class Notification < ApplicationRecord
     when "task_submitted" then [ "Check a task", "/kids" ]
     when "child_joined" then [ "#{params['child_name']} has another home", "/kids" ]
     when "pause_ending" then [ "Back tomorrow", "/timeline" ]
+    when "announcement" then [ params["title"] || "No Butler", params["url"] || "/dashboard" ]
     else [ "No Butler", "/households" ]
     end
     { title:, body: message, url:, tag: "notification-#{id}" }
@@ -146,6 +175,8 @@ class Notification < ApplicationRecord
 
   def message
     case kind
+    when "announcement"
+      params["message"]
     when "member_left"
       parts = [ "#{params['member_name']} left #{params['household_name']}." ]
       parts << "You're now its owner." if params["made_owner"]
