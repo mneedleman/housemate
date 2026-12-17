@@ -103,15 +103,18 @@ class Invitation < ApplicationRecord
   end
 
   # Adds the user to the household, makes it their current household, and closes the invitation.
+  # Already accepted by them, who are still in it (they've opened the link again), there's nothing
+  # more to do. Checked under a lock, so it can't be accepted twice at once.
   def accept!(user)
-    ensure_acceptable_by!(user.email)
+    joined = with_lock do
+      next false if accepted_by_id == user.id && household.users.exists?(user.id)
 
-    transaction do
+      ensure_acceptable_by!(user.email)
       household.users << user unless household.users.exists?(user.id)
       user.update!(household: household)
       update!(accepted_at: Time.current, accepted_by: user)
     end
-    HouseholdChannel.changed(household_id, "households")
+    HouseholdChannel.changed(household_id, "households") if joined
   end
 
   def cancel!

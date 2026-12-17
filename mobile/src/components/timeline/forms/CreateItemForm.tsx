@@ -1,8 +1,10 @@
+import { useState } from "react"
 import { useMutation } from "@apollo/client/react"
 import { FormProvider, useForm } from "react-hook-form"
 import { View } from "react-native"
 import { CreateTimelineItemDocument, type CreateTimelineItemMutationVariables } from "@/__generated__/types"
 import { useAuth } from "@/auth/authContext"
+import { newRequestId } from "@/utils/requestId"
 import { fromDateInput, localTimeZone } from "@/utils/dateUtils"
 import FormActions from "../../forms/FormActions"
 import { useModal } from "../../modal/modalContext"
@@ -12,7 +14,7 @@ import TemplatePicker from "../templates/TemplatePicker"
 import { type AssignmentValues, assignmentDefaults, assignmentVariables } from "./assignment"
 import ItemFields from "./ItemFields"
 
-type FormValues = Omit<CreateTimelineItemMutationVariables, keyof AssignmentValues | "schedule"> & AssignmentValues & {
+type FormValues = Omit<CreateTimelineItemMutationVariables, keyof AssignmentValues | "schedule" | "requestId"> & AssignmentValues & {
   schedule: ScheduleValue | null
 }
 
@@ -21,6 +23,8 @@ const CreateItemForm = () => {
   const formMethods = useForm<FormValues>({ defaultValues: { schedule: DEFAULT_SCHEDULE, ...assignmentDefaults() } })
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const { close } = useModal()
+  // One per form: resubmitting after an error is a retry, not a second task
+  const [requestId] = useState(newRequestId)
   // New tasks go into the current household
   const { currentUser } = useAuth()
 
@@ -36,6 +40,7 @@ const CreateItemForm = () => {
         // The due time and set days are in this phone's time zone
         timeZone: localTimeZone(),
         private: !!data.private,
+        requestId,
         ...assignmentVariables({ assignment, assigneeIds, assigneeId, rotationUserIds }, !!data.private),
       },
       refetchQueries: ["timelineItems"],

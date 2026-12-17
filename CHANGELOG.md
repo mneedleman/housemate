@@ -8,6 +8,11 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 - **"Don't remind me about this," per task,** in a task's menu: no more reminders or overdue
   notices about that task for you. Housemates still get theirs. It's offered on repeating tasks
   that are yours or unassigned, and the same menu item turns reminders back on.
+- **No more doing things twice by accident.** Two housemates marking the same task done at once,
+  or skipping it, no longer moves it on twice or skips someone's turn: the second is told it's
+  already changed. Undoing, snoozing or ticking off a shopping item twice is harmless, as is opening
+  an invitation link again after joining. Adding a task again after an error that hid that it had
+  been added no longer adds it twice.
 
 ## 2026-12-15
 

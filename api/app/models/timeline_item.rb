@@ -18,14 +18,16 @@
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
 #  household_id      :bigint           not null
+#  request_id        :string
 #  user_id           :bigint
 #
 # Indexes
 #
-#  index_timeline_items_on_assignee_ids  (assignee_ids) USING gin
-#  index_timeline_items_on_deleted_at    (deleted_at)
-#  index_timeline_items_on_household_id  (household_id)
-#  index_timeline_items_on_user_id       (user_id)
+#  index_timeline_items_on_assignee_ids            (assignee_ids) USING gin
+#  index_timeline_items_on_deleted_at              (deleted_at)
+#  index_timeline_items_on_household_id            (household_id)
+#  index_timeline_items_on_user_id                 (user_id)
+#  index_timeline_items_on_user_id_and_request_id  (user_id,request_id) UNIQUE WHERE (request_id IS NOT NULL)
 #
 # Foreign Keys
 #
@@ -179,10 +181,20 @@ class TimelineItem < ApplicationRecord
   # The due dates pauses moved; the database deletes them with it for good
   has_many :paused_due_dates, dependent: nil
 
+  # Given in place of a due date the caller saw, when they didn't say which they saw
+  UNSEEN = Object.new.freeze
+
   # Taking turns, it then passes to whoever's next. A one-off is then done: it has no next due
-  # date, and leaves the timeline. `by` is who did it, for its history.
-  def complete!(at: Time.current, by: nil)
-    transaction do
+  # date, and leaves the timeline. `by` is who did it, for its history. `was_due` is the due date
+  # they saw (nil: none): if it's moved since, say because a housemate just marked it done, it's
+  # refused rather than done twice, which would move it on twice and skip someone's turn.
+  def complete!(at: Time.current, by: nil, was_due: UNSEEN)
+    with_lock do
+      raise ChangedSince, "It's already been marked done" if done?
+      unless was_due.equal?(UNSEEN) || same_time?(next_due_at, was_due)
+        raise ChangedSince, "It's changed since you last saw it. Have another look."
+      end
+
       record_instance!(by:, completed_at: at)
       next update!(last_completed_at: at, next_due_at: nil) if one_off?
 
@@ -197,14 +209,17 @@ class TimelineItem < ApplicationRecord
   class CompletedSince < StandardError; end
 
   # Takes back the completion made at completed_at, putting the dates back as they were before
-  # it. Refused once it's been completed again since, so nobody else's completion is lost.
-  # (Timestamps reach the client to the second, hence the leeway.)
+  # it. Refused once it's been completed again since, so nobody else's completion is lost. Already
+  # taken back (a retry), it's left as it is. Checked under a lock, so two at once can't both
+  # pass and step a rotation back twice.
   def undo_complete!(completed_at:, last_completed_at:, next_due_at:)
-    unless self.last_completed_at && (self.last_completed_at - completed_at).abs < 1
-      raise CompletedSince, "It's been marked done again since"
-    end
+    with_lock do
+      unless same_time?(self.last_completed_at, completed_at)
+        next if same_time?(self.last_completed_at, last_completed_at) && same_time?(self.next_due_at, next_due_at)
 
-    transaction do
+        raise CompletedSince, "It's been marked done again since"
+      end
+
       instances_near(:completed_at, completed_at).last&.destroy!
       update!(last_completed_at:, next_due_at:)
       # Completing passed it on, so it goes back to whoever had it
@@ -246,13 +261,15 @@ class TimelineItem < ApplicationRecord
   # Puts it off until `to` without marking it done: only the due date moves, so the next completion
   # still schedules from when it's actually done. Reminders follow the new date, since they're
   # recorded per due date (TaskReminder). Never brings a task forward. `by` is who snoozed it,
-  # for its history.
+  # for its history. Already put off until `to` (a retry, or a housemate who chose the same
+  # date), it's left as it is.
   def snooze!(to:, now: Time.current, by: nil)
-    raise CannotSnooze, "It has no due date to put off" if next_due_at.nil?
-    raise CannotSnooze, "Pick a date after it's due" if to <= [ now, next_due_at ].max
-    raise CannotSnooze, "It can be put off a year at most" if to > now + MAX_SNOOZE
+    with_lock do
+      next if same_time?(next_due_at, to)
+      raise CannotSnooze, "It has no due date to put off" if next_due_at.nil?
+      raise CannotSnooze, "Pick a date after it's due" if to <= [ now, next_due_at ].max
+      raise CannotSnooze, "It can be put off a year at most" if to > now + MAX_SNOOZE
 
-    transaction do
       record_instance!(by:, snoozed_at: now, snoozed_until: to)
       self.keeping_due_date = true
       update!(next_due_at: to)
@@ -263,13 +280,15 @@ class TimelineItem < ApplicationRecord
 
   # Takes back the snooze to snoozed_until, putting back the due date it had before. Refused once
   # the due date has changed since (completed, edited or snoozed again), so nobody's change is lost.
-  # (Timestamps reach the client to the second, hence the leeway.)
+  # Already taken back (a retry), it's left as it is.
   def undo_snooze!(snoozed_until:, next_due_at:)
-    unless self.next_due_at && (self.next_due_at - snoozed_until).abs < 1
-      raise ChangedSince, "Its due date has changed since"
-    end
+    with_lock do
+      unless same_time?(self.next_due_at, snoozed_until)
+        next if same_time?(self.next_due_at, next_due_at)
 
-    transaction do
+        raise ChangedSince, "Its due date has changed since"
+      end
+
       instances_near(:snoozed_until, snoozed_until).where(scheduled_for: (next_due_at - 1)..(next_due_at + 1))
         .last&.destroy!
       update!(next_due_at:)
@@ -282,15 +301,19 @@ class TimelineItem < ApplicationRecord
   # skipped one is recorded (timeline_item_instances). Like snoozing, it isn't marked done, so
   # last_completed_at stays, and taking turns, whoever has it keeps it. Overdue by more than
   # one interval, it moves on until it's due in the future again. `by` is who skipped it.
-  def skip!(now: Time.current, by: nil)
-    raise CannotSkip, "It has no due date to skip" if next_due_at.nil?
-    raise CannotSkip, "A one-off can't be skipped: it isn't due again" if one_off?
-    raise CannotSkip, "It doesn't repeat, so there's no next time to skip to" if interval.nil?
+  # `was_due` is the due date they saw: if it's moved since (say it's just been skipped), it's
+  # refused rather than skipping the next one too.
+  def skip!(now: Time.current, by: nil, was_due: UNSEEN)
+    with_lock do
+      raise CannotSkip, "It has no due date to skip" if next_due_at.nil?
+      raise CannotSkip, "A one-off can't be skipped: it isn't due again" if one_off?
+      raise CannotSkip, "It doesn't repeat, so there's no next time to skip to" if interval.nil?
+      unless was_due.equal?(UNSEEN) || same_time?(next_due_at, was_due)
+        raise ChangedSince, "It's changed since you last saw it. Have another look."
+      end
 
-    skipped = next_due_at
-    due = next_due_after(skipped)
-    due = next_due_after(due) until due > now
-    transaction do
+      due = next_due_after(next_due_at)
+      due = next_due_after(due) until due > now
       record_instance!(by:, skipped_at: now)
       update!(next_due_at: due)
     end
@@ -298,13 +321,15 @@ class TimelineItem < ApplicationRecord
 
   # Takes back the skip that moved it on to skipped_until, putting back the due date it had
   # (next_due_at) and forgetting the skip. Refused once the due date has changed since, like
-  # undo_snooze!.
+  # undo_snooze!, and left as it is once already taken back.
   def undo_skip!(skipped_until:, next_due_at:)
-    unless self.next_due_at && (self.next_due_at - skipped_until).abs < 1
-      raise ChangedSince, "Its due date has changed since"
-    end
+    with_lock do
+      unless same_time?(self.next_due_at, skipped_until)
+        next if same_time?(self.next_due_at, next_due_at)
 
-    transaction do
+        raise ChangedSince, "Its due date has changed since"
+      end
+
       timeline_item_instances.skips.where(scheduled_for: (next_due_at - 1)..(next_due_at + 1))
         .order(:skipped_at).last&.destroy!
       update!(next_due_at:)
@@ -393,6 +418,12 @@ class TimelineItem < ApplicationRecord
   # and with the assignees it has before the change
   def record_instance!(by:, **attributes)
     timeline_item_instances.create!(user: by, scheduled_for: next_due_at, assignee_ids:, **attributes)
+  end
+
+  # The same moment, as far as the client can tell: timestamps reach it to the second, hence
+  # the leeway, as in the undos. Two nils are the same (no date either way).
+  def same_time?(time, other)
+    time.nil? || other.nil? ? time.nil? && other.nil? : (time - other).abs < 1
   end
 
   # Its history rows whose `column` is `time`. Timestamps reach the client to the second, hence

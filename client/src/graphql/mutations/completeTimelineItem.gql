@@ -1,7 +1,8 @@
 # import TimelineItem from "../fragments/timelineItem.gql"
 
-mutation completeTimelineItem($id: ID!) {
-  completeTimelineItem(id: $id) {
+# nextDueAt: the due date on screen, so a completion someone else got in first is refused, not repeated
+mutation completeTimelineItem($id: ID!, $nextDueAt: ISO8601DateTime) {
+  completeTimelineItem(id: $id, nextDueAt: $nextDueAt) {
     ...TimelineItem
   }
 }

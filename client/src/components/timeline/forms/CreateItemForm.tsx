@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useMutation } from "@apollo/client/react"
 import { FormProvider, SubmitHandler, useForm } from "react-hook-form";
 import { toast } from "react-toastify";
@@ -5,6 +6,7 @@ import { CreateTimelineItemDocument, CreateTimelineItemMutationVariables } from 
 import FormActions from "src/components/forms/FormActions";
 import { useAuth } from "src/components/auth/authContext";
 import { useModal } from "src/components/modal/modalContext";
+import { newRequestId } from "src/utils/requestId";
 import { fromDateInput, localTimeZone } from "src/utils/dateUtils";
 import { type AssignmentValues, assignmentDefaults, assignmentVariables } from "./assignment";
 import ItemFields from "./ItemFields";
@@ -12,7 +14,7 @@ import { DEFAULT_SCHEDULE, toScheduleInput, type ScheduleValue } from "./schedul
 import TemplatePicker from "../templates/TemplatePicker";
 
 
-type FormValues = Omit<CreateTimelineItemMutationVariables, keyof AssignmentValues | "schedule"> & AssignmentValues & {
+type FormValues = Omit<CreateTimelineItemMutationVariables, keyof AssignmentValues | "schedule" | "requestId"> & AssignmentValues & {
   schedule: ScheduleValue | null
 }
 
@@ -21,6 +23,8 @@ const CreateItemForm = () => {
   const formMethods = useForm<FormValues>({ defaultValues: { schedule: DEFAULT_SCHEDULE, ...assignmentDefaults() } })
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const { close } = useModal()
+  // One per form: resubmitting after an error is a retry, not a second task
+  const [requestId] = useState(newRequestId)
   // New tasks go into the current household
   const { currentUser } = useAuth()
 
@@ -36,6 +40,7 @@ const CreateItemForm = () => {
         // The due time and set days are in this device's time zone
         timeZone: localTimeZone(),
         private: !!data.private,
+        requestId,
         ...assignmentVariables({ assignment, assigneeIds, assigneeId, rotationUserIds }, !!data.private),
       },
       refetchQueries: ["timelineItems"],

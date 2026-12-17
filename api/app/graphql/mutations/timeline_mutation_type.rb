@@ -24,6 +24,9 @@ module Mutations
             description: "Only you can see it. Private tasks can't be assigned."
           argument :rotation_user_ids, [ GraphQL::Types::ID ],
             description: "Members who take turns at it, in order (at least two); completing it passes it to the next. assigneeId says who goes first (defaults to the first)."
+          argument :request_id, String,
+            description: "Any id the app picks for this task, up to 64 characters, sent again with every retry. If a task was " \
+              "already added with it (an error hid that it worked), that task is returned, not added again."
         end
       end
 
@@ -60,6 +63,9 @@ module Mutations
       authed_field :complete_timeline_item, Types::TimelineItemType, null: true,
         description: "Mark an item done now and schedule its next due date. Any member of the item's household can do this." do
         argument :id, GraphQL::Types::ID
+        argument :next_due_at, GraphQL::Types::ISO8601DateTime, required: false,
+          description: "The nextDueAt you saw (null: none). If it's changed since, say a housemate has just marked it done, " \
+            "it's refused rather than done twice. Omitted, it isn't checked."
       end
 
       authed_field :undo_complete_timeline_item, Types::TimelineItemType, null: false,
@@ -74,7 +80,8 @@ module Mutations
       end
 
       authed_field :snooze_timeline_item, Types::TimelineItemType, null: false,
-        description: "Put off an item until a later date without marking it done. Any member of the item's household can do this." do
+        description: "Put off an item until a later date without marking it done. Any member of the item's household can do this. " \
+          "Already put off until that date, it's left as it is." do
         argument :id, GraphQL::Types::ID
         argument :snoozed_until, GraphQL::Types::ISO8601DateTime,
           description: "Its new due date: after it's due now, in the future, and at most a year away"
@@ -92,6 +99,9 @@ module Mutations
       authed_field :skip_timeline_item, Types::TimelineItemType, null: false,
         description: "Skip the time a repeating item is due without doing it: it moves on to the due date after (until that's in the future), and the skip is recorded. It isn't marked done, and taking turns, whoever has it keeps it. Any member of the item's household can do this." do
         argument :id, GraphQL::Types::ID
+        argument :next_due_at, GraphQL::Types::ISO8601DateTime, required: false,
+          description: "The nextDueAt you saw. If it's changed since, say it's just been skipped, it's refused rather than " \
+            "skipping the next one too. Omitted, it isn't checked."
       end
 
       authed_field :undo_skip_timeline_item, Types::TimelineItemType, null: false,
@@ -110,7 +120,13 @@ module Mutations
       end
     end
 
-    def create_timeline_item(rotation_user_ids: nil, **item_args)
+    def create_timeline_item(rotation_user_ids: nil, request_id: nil, **item_args)
+      raise GraphQL::ExecutionError, "requestId is too long" if request_id && request_id.size > 64
+      if request_id && (added = added_by_request(request_id))
+        return added
+      end
+
+      item_args[:request_id] = request_id
       item_args[:time_zone] ||= current_user.time_zone
       take_assignee_ids(item_args, rotating: rotation_user_ids.present?)
       return TimelineItem.create!(**item_args, user: current_user, household: current_user.household) if rotation_user_ids.blank?
@@ -121,7 +137,15 @@ module Mutations
         TimelineItem.create!(**item_args, user: current_user, household: current_user.household)
           .rotate_between!(rotation_user_ids, start:)
       end
+    rescue ActiveRecord::RecordNotUnique
+      # The same request at the same moment, which added it first
+      raise unless request_id && (added = added_by_request(request_id))
+
+      added
     end
+
+    # Including one deleted since: that's still what that request did
+    def added_by_request(request_id) = TimelineItem.with_deleted.find_by(user: current_user, request_id:)
 
     def edit_timeline_item(id:, rotation_user_ids: nil, **item_args)
       item = current_user.household_timeline_items.find(id)
@@ -165,13 +189,17 @@ module Mutations
     end
 
     def delete_timeline_item(id:)
-      current_user.household_timeline_items.find(id)&.destroy!
+      current_user.household_timeline_items.find(id).destroy!
+      true
     end
 
-    def complete_timeline_item(id:)
+    # Omitted, nextDueAt isn't checked (older apps don't send it); null means they saw none
+    def complete_timeline_item(id:, **seen)
       item = current_user.household_timeline_items.find(id)
-      item.complete!(by: current_user)
+      item.complete!(by: current_user, **seen_due(seen))
       item
+    rescue TimelineItem::ChangedSince => e
+      raise GraphQL::ExecutionError, e.message
     end
 
     def undo_complete_timeline_item(id:, **dates)
@@ -201,14 +229,16 @@ module Mutations
       raise GraphQL::ExecutionError, e.message
     end
 
-    def skip_timeline_item(id:)
+    def skip_timeline_item(id:, **seen)
       item = current_user.household_timeline_items.find(id)
-      item.skip!(by: current_user)
+      item.skip!(by: current_user, **seen_due(seen))
       Suggestions.safely(timeline_item_id: item.id) { Suggestions::OnTheSpot.check!(item, current_user) }
       item
-    rescue TimelineItem::CannotSkip => e
+    rescue TimelineItem::CannotSkip, TimelineItem::ChangedSince => e
       raise GraphQL::ExecutionError, e.message
     end
+
+    def seen_due(args) = args.key?(:next_due_at) ? { was_due: args[:next_due_at] } : {}
 
     def set_timeline_item_reminders_muted(id:, muted:)
       item = current_user.household_timeline_items.find(id)

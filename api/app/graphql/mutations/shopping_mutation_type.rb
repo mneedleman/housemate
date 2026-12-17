@@ -35,10 +35,14 @@ module Mutations
       end
     end
 
+    # The household is locked while it looks, so two adds at once (a double tap, or two
+    # housemates) can't both miss the other and list it twice
     def add_shopping_item(name:, note: nil, household_id: nil)
       household = shopping_household(household_id)
-      household.shopping_items.to_buy.named(name).first ||
-        household.shopping_items.create!(name:, note:, user: current_user)
+      household.with_lock do
+        household.shopping_items.to_buy.named(name).first ||
+          household.shopping_items.create!(name:, note:, user: current_user)
+      end
     end
 
     def edit_shopping_item(id:, **changes)
@@ -60,9 +64,10 @@ module Mutations
 
     # Kept for "usual" re-adding: only hidden from the list, by dating them past SHOW_BOUGHT_FOR
     def clear_bought_shopping_items(household_id: nil)
-      items = shopping_household(household_id).shopping_items.bought.on_list
-      cleared = items.update_all(bought_at: Time.current - ShoppingItem::SHOW_BOUGHT_FOR - 1.second)
-      HouseholdChannel.changed(shopping_household(household_id).id, "shoppingList") if cleared.positive?
+      household = shopping_household(household_id)
+      cleared = household.shopping_items.bought.on_list
+        .update_all(bought_at: Time.current - ShoppingItem::SHOW_BOUGHT_FOR - 1.second)
+      HouseholdChannel.changed(household.id, "shoppingList") if cleared.positive?
       cleared
     end
 

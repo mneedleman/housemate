@@ -21,10 +21,11 @@ module Mutations
       raise GraphQL::ExecutionError, "That's too many at once" if template_ids.size > MAX_TEMPLATES_AT_ONCE
 
       templates = template_ids.uniq.map { |id| TaskTemplates.find(id) }
-      existing = TimelineItem.where(household:).visible_to(current_user).open
-        .pluck(Arel.sql("lower(title)")).to_set
+      # Locked while it looks, so adding the same ones twice at once can't add them twice
+      household.with_lock do
+        existing = TimelineItem.where(household:).visible_to(current_user).open
+          .pluck(Arel.sql("lower(title)")).to_set
 
-      TimelineItem.transaction do
         templates.reject { |template| existing.include?(template.title.downcase) }.map do |template|
           TimelineItem.create!(**template.item_attributes, user: current_user, household:,
             time_zone: current_user.time_zone)

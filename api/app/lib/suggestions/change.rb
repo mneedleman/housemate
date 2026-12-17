@@ -143,12 +143,15 @@ module Suggestions
       end
     end
 
-    # Skips each one still overdue, and notes where each moved from and to, for undoing
+    # Skips each one still overdue, and notes where each moved from and to, for undoing. One
+    # that's moved on meanwhile (someone's just done or skipped it) is left alone.
     def skip_overdue!(suggestion, now:)
-      overdue_to_skip(suggestion, now:).map do |item|
+      overdue_to_skip(suggestion, now:).filter_map do |item|
         from = item.next_due_at
-        item.skip!(now:, by: suggestion.user)
+        item.skip!(now:, by: suggestion.user, was_due: from)
         { "id" => item.id, "from" => json(from), "to" => json(item.next_due_at) }
+      rescue TimelineItem::ChangedSince
+        next
       end
     end
 

@@ -92,7 +92,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
     setCompleting(true)
     // Undo puts these back; the server keeps no history of its own
     const before = { lastCompletedAt: item.lastCompletedAt ?? null, nextDueAt: item.nextDueAt ?? null }
-    Promise.all([complete({ variables: { id } }), new Promise((resolve) => setTimeout(resolve, DONE_DELAY_MS))])
+    Promise.all([complete({ variables: { id, nextDueAt: before.nextDueAt } }), new Promise((resolve) => setTimeout(resolve, DONE_DELAY_MS))])
       .then(([result]) => {
         const completedAt = result.data?.completeTimelineItem?.lastCompletedAt
         // Taking turns, it's passed on to whoever's next
@@ -116,7 +116,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
           failed: "Couldn't undo that",
         })
       })
-      .catch(() => toast.error("Couldn't update that task"))
+      .catch((error: Error) => toast.error(error.message || "Couldn't update that task"))
       .finally(() => setCompleting(false))
   }
 
@@ -127,7 +127,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const skip = () => {
     const before = item.nextDueAt
     if (!before) return
-    apollo.mutate({ mutation: SkipTimelineItemDocument, variables: { id } })
+    apollo.mutate({ mutation: SkipTimelineItemDocument, variables: { id, nextDueAt: before } })
       .then((result) => {
         const skippedUntil = result.data?.skipTimelineItem.nextDueAt
         const next = toDate(skippedUntil)

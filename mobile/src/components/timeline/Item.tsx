@@ -90,7 +90,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
     if (completing) return
     setCompleting(true)
     const before = { lastCompletedAt: item.lastCompletedAt ?? null, nextDueAt: item.nextDueAt ?? null }
-    Promise.all([complete({ variables: { id } }), new Promise((resolve) => setTimeout(resolve, DONE_DELAY_MS))])
+    Promise.all([complete({ variables: { id, nextDueAt: before.nextDueAt } }), new Promise((resolve) => setTimeout(resolve, DONE_DELAY_MS))])
       .then(([result]) => {
         const completedAt = result.data?.completeTimelineItem?.lastCompletedAt
         const nextUp = item.rotation && result.data?.completeTimelineItem?.assignees[0]
@@ -109,7 +109,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
           failed: "Couldn't undo that",
         })
       })
-      .catch(() => toast.error("Couldn't update that task"))
+      .catch((error: Error) => toast.error(error.message || "Couldn't update that task"))
       .finally(() => setCompleting(false))
   }
 
@@ -119,7 +119,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const skip = () => {
     const before = item.nextDueAt
     if (!before) return
-    apollo.mutate({ mutation: SkipTimelineItemDocument, variables: { id } })
+    apollo.mutate({ mutation: SkipTimelineItemDocument, variables: { id, nextDueAt: before } })
       .then((result) => {
         const skippedUntil = result.data?.skipTimelineItem.nextDueAt
         const next = toDate(skippedUntil)

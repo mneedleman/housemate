@@ -18,14 +18,16 @@
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
 #  household_id      :bigint           not null
+#  request_id        :string
 #  user_id           :bigint
 #
 # Indexes
 #
-#  index_timeline_items_on_assignee_ids  (assignee_ids) USING gin
-#  index_timeline_items_on_deleted_at    (deleted_at)
-#  index_timeline_items_on_household_id  (household_id)
-#  index_timeline_items_on_user_id       (user_id)
+#  index_timeline_items_on_assignee_ids            (assignee_ids) USING gin
+#  index_timeline_items_on_deleted_at              (deleted_at)
+#  index_timeline_items_on_household_id            (household_id)
+#  index_timeline_items_on_user_id                 (user_id)
+#  index_timeline_items_on_user_id_and_request_id  (user_id,request_id) UNIQUE WHERE (request_id IS NOT NULL)
 #
 # Foreign Keys
 #

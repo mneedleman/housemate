@@ -1,8 +1,9 @@
 # import TimelineItem from "../fragments/timelineItem.gql"
 # import Suggestion from "../fragments/suggestion.gql"
 
-mutation skipTimelineItem($id: ID!) {
-  skipTimelineItem(id: $id) {
+# nextDueAt: the due date on screen, so a second skip doesn't skip the next one too
+mutation skipTimelineItem($id: ID!, $nextDueAt: ISO8601DateTime) {
+  skipTimelineItem(id: $id, nextDueAt: $nextDueAt) {
     ...TimelineItem
     # Skipped several times in a row, a change may be offered on the spot
     suggestion {

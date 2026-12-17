@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -267,9 +267,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
     t.string "time_zone"
     t.integer "assignee_ids", default: [], null: false, array: true
     t.jsonb "schedule"
+    t.string "request_id"
     t.index ["assignee_ids"], name: "index_timeline_items_on_assignee_ids", using: :gin
     t.index ["deleted_at"], name: "index_timeline_items_on_deleted_at"
     t.index ["household_id"], name: "index_timeline_items_on_household_id"
+    t.index ["user_id", "request_id"], name: "index_timeline_items_on_user_id_and_request_id", unique: true, where: "(request_id IS NOT NULL)"
     t.index ["user_id"], name: "index_timeline_items_on_user_id"
   end
 

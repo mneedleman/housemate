@@ -74,8 +74,9 @@ class ShoppingItem < ApplicationRecord
 
   def bought? = bought_at.present?
 
+  # Already ticked off, it stays as it was: whoever bought it first keeps the credit
   def mark_bought!(by:, at: Time.current)
-    update!(bought_at: at, bought_by: by)
+    update!(bought_at: at, bought_by: by) unless bought_at
   end
 
   def unmark_bought!
