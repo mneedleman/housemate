@@ -44,7 +44,7 @@ module Suggestions
 
     # Everyone in a household who can be offered one
     def people(now:)
-      User.where(id: HouseholdMembership.select(:user_id), suggestions_enabled: true)
+      User.adults.where(id: HouseholdMembership.select(:user_id), suggestions_enabled: true)
         .where(created_at: ..now - NEW_USER_GRACE).find_each
     end
 

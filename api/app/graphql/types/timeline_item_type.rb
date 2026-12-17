@@ -32,6 +32,13 @@ module Types
       description: "Whether you've asked not to be reminded about it: no reminders or overdue notices about it go out to you. Only yours; others still hear about it."
     field :rotation, [ Types::UserType ],
       description: "Who takes turns at it, in order; completing it passes it to the next. Null unless it rotates."
+    field :checklist, [ String, null: false ], null: false, description: "Steps within it, in order"
+    field :checklist_done, [ Integer, null: false ], null: false,
+      description: "Which steps are ticked off, by position from 0; cleared each time it's due again"
+    field :points, Integer, description: "What doing it earns toward a kid's allowance; null: nothing"
+    field :submission, Types::TaskSubmissionType,
+      description: "A kid saying they've done it, waiting for a grown-up to check; or else, the last one sent back " \
+        "for the time it's due now (so they can see why). Null otherwise."
     field :suggestion, Types::SuggestionType,
       description: "A suggestion for you about this task, waiting for an answer: offered on the spot when it's been " \
         "snoozed or skipped several times in a row. Only in those mutations' responses; null in queries."
@@ -40,6 +47,14 @@ module Types
       return false unless (user = context[:current_user])
 
       dataloader.with(Sources::RemindersMuted, user).load(object.id)
+    end
+
+    def submission
+      dataloader.with(Sources::TaskSubmissions).load(object.id).then do |submissions|
+        submissions.find(&:pending?) ||
+          submissions.select { |sub| sub.status == "returned" && same_time?(sub.was_due_at, object.next_due_at) }
+            .max_by(&:reviewed_at)
+      end
     end
 
     def rotation
@@ -75,6 +90,8 @@ module Types
     end
 
     def paused_until = object.pause_today&.ends_on
+
+    def same_time?(time, other) = time.nil? || other.nil? ? time.nil? && other.nil? : (time - other).abs < 1
 
     def history(limit: 10)
       object.timeline_item_instances

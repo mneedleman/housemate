@@ -11,7 +11,9 @@ mutation editTimelineItem(
   $assigneeId: ID,
   $assigneeIds: [ID!],
   $private: Boolean,
-  $rotationUserIds: [ID!]
+  $rotationUserIds: [ID!],
+  $checklist: [String!],
+  $points: Int
 ) {
   editTimelineItem(
     id: $id
@@ -25,7 +27,9 @@ mutation editTimelineItem(
     assigneeId: $assigneeId,
     assigneeIds: $assigneeIds,
     private: $private,
-    rotationUserIds: $rotationUserIds
+    rotationUserIds: $rotationUserIds,
+    checklist: $checklist,
+    points: $points
   ) { 
     ...TimelineItem
   }

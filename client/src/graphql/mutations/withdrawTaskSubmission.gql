@@ -1,0 +1,6 @@
+# import TimelineItem from "../fragments/timelineItem.gql"
+mutation withdrawTaskSubmission($id: ID!) {
+  withdrawTaskSubmission(id: $id) {
+    ...TimelineItem
+  }
+}

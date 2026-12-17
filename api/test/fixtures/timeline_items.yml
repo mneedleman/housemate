@@ -5,12 +5,15 @@
 #  id                :bigint           not null, primary key
 #  assignee_ids      :integer          default([]), not null, is an Array
 #  body              :text
+#  checklist         :jsonb            not null
+#  checklist_done    :integer          default([]), not null, is an Array
 #  deleted_at        :datetime
 #  due_time          :string
 #  last_completed_at :datetime
 #  next_due_at       :datetime
 #  paused_at         :datetime
 #  paused_until      :datetime
+#  points            :integer
 #  private           :boolean          default(FALSE), not null
 #  schedule          :jsonb
 #  time_zone         :string

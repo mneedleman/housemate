@@ -1,8 +1,10 @@
 module Types
   class UserType < BaseObject
-    field :email, String, null: false
+    field :email, String, null: false, description: "Empty for a kid: kids don't have accounts"
     field :id, ID, null: false
     field :name, String
+    field :is_child, Boolean, null: false, method: :child?,
+      description: "A kid: a profile without an account, who ticks off their tasks on a parent's device"
     field :household_id, ID
     field :dynamic_item_colors, Boolean, null: false,
       description: "Color timeline items by where they are in their repeat cycle instead of by due status"
@@ -24,6 +26,8 @@ module Types
         "again after). Yours only: null for anyone else."
     field :has_push_subscription, Boolean,
       description: "Whether any of your devices gets push notifications. Yours only: null for anyone else."
+
+    def email = object.email.to_s
 
     def terms_accepted
       object.terms_accepted? if mine?

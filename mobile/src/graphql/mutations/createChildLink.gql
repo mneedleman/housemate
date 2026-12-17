@@ -1,0 +1,6 @@
+mutation createChildLink($id: ID!) {
+  createChildLink(id: $id) {
+    code
+    expiresAt
+  }
+}

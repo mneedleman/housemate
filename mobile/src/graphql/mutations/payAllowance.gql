@@ -1,0 +1,5 @@
+mutation payAllowance($id: ID!, $householdId: ID!, $points: Int, $note: String) {
+  payAllowance(id: $id, householdId: $householdId, points: $points, note: $note) {
+    id
+  }
+}

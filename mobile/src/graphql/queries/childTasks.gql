@@ -1,0 +1,6 @@
+# import TimelineItem from "../fragments/timelineItem.gql"
+query childTasks($id: ID!, $householdId: ID) {
+  childTasks(id: $id, householdId: $householdId) {
+    ...TimelineItem
+  }
+}

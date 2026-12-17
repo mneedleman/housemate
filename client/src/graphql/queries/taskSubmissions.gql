@@ -1,0 +1,6 @@
+# import TaskSubmission from "../fragments/taskSubmission.gql"
+query taskSubmissions($householdId: ID) {
+  taskSubmissions(householdId: $householdId) {
+    ...TaskSubmission
+  }
+}

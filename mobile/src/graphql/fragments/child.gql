@@ -1,0 +1,30 @@
+fragment Child on Child {
+  id
+  name
+  birthday
+  age
+  allergies
+  needsApproval
+  isMine
+  householdCount
+  hereToday(householdId: $householdId)
+  custody(householdId: $householdId) {
+    pattern
+    startsOn
+    weekdays
+    label
+  }
+  openTaskCount(householdId: $householdId)
+  allowance(householdId: $householdId) {
+    balance
+    earnedThisWeek
+    balanceCents
+    pointValueCents
+  }
+  medications { name dose schedule notes }
+  routine { task time }
+  contacts { name role phone address notes }
+  school { item details }
+  notes
+  guardians { id name email }
+}

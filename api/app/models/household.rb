@@ -2,11 +2,12 @@
 #
 # Table name: households
 #
-#  id         :bigint           not null, primary key
-#  name       :string           not null
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
-#  owner_id   :bigint
+#  id                :bigint           not null, primary key
+#  name              :string           not null
+#  point_value_cents :integer
+#  created_at        :datetime         not null
+#  updated_at        :datetime         not null
+#  owner_id          :bigint
 #
 # Indexes
 #
@@ -42,10 +43,27 @@ class Household < ApplicationRecord
     inverse_of: :household, dependent: :nullify
 
   has_many :rotations, through: :timeline_items
+  has_many :allowance_payouts, dependent: nil
+
+  # What a kid's point is worth here, in cents (AllowancePayout); nil: points aren't money
+  validates :point_value_cents, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 10_000 },
+    allow_nil: true
+
+  # Kids who are only here go with it: nobody could see them anymore
+  before_destroy { @kid_ids = users.kids.ids }
+  after_destroy do
+    next if @kid_ids.blank?
+
+    User.kids.where(id: @kid_ids).where.not(id: HouseholdMembership.select(:user_id)).find_each(&:destroy_child!)
+  end
 
   def owned_by?(user)
     user.present? && owner_id == user.id
   end
+
+  # Members who aren't kids: they sign in, own households and check kids' tasks
+  def adults = users.adults
+  def kids = users.kids
 
   private
 

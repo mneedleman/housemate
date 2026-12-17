@@ -10,8 +10,9 @@ import { toast } from "../../toast/toast"
 import { SkeletonList } from "../../ui/Skeleton"
 import { type AssignmentValues, assignmentDefaults, assignmentVariables } from "./assignment"
 import ItemFields from "./ItemFields"
+import { type StepsValues, stepsDefaults, toChecklist, toPoints } from "./steps"
 
-type FormValues = Omit<EditTimelineItemMutationVariables, keyof AssignmentValues | "schedule"> & AssignmentValues & {
+type FormValues = Omit<EditTimelineItemMutationVariables, keyof AssignmentValues | "schedule" | "checklist" | "points"> & AssignmentValues & StepsValues & {
   schedule: ScheduleValue | null
 }
 
@@ -29,18 +30,22 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
       nextDueAt: toDateInput(item.nextDueAt),
       dueTime: item.dueTime ?? "",
       ...assignmentDefaults(item),
+      ...stepsDefaults(item),
       private: item.private,
     },
   })
   const { handleSubmit, formState: { isSubmitting, dirtyFields } } = formMethods
 
-  const submit = handleSubmit(({ assignment, assigneeIds, assigneeId, rotationUserIds, schedule, ...data }) => {
+  const submit = handleSubmit(({ assignment, assigneeIds, assigneeId, rotationUserIds, schedule, steps, points, ...data }) => {
     // Only sent when it's changed: a changed schedule reschedules it. Null makes it a one-off.
     const scheduleChanged = !sameSchedule(schedule, toScheduleValue(item.schedule))
     return editItem({
       variables: {
         ...data,
         id: item.id,
+        // Changing the steps clears any ticked off, so they're only sent when they've changed
+        checklist: dirtyFields.steps ? toChecklist(steps) : undefined,
+        points: dirtyFields.points ? toPoints(points) : undefined,
         // Dates are only sent when edited: the fields hold just the day, so re-sending an
         // untouched date would replace its stored time with midnight. A cleared date is sent as null.
         lastCompletedAt: dirtyFields.lastCompletedAt ? (fromDateInput(data.lastCompletedAt) ?? null) : undefined,

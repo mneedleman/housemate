@@ -11,6 +11,10 @@ import VerifyEmailPage from './components/auth/VerifyEmailPage';
 import DashboardPage from './components/dashboard/DashboardPage';
 import HouseholdsPage from './components/households/HouseholdsPage';
 import InvitePage from './components/invitations/InvitePage';
+import KidDetailPage from './components/kids/KidDetailPage';
+import KidModePage from './components/kids/KidModePage';
+import KidModeRoute from './components/kids/KidModeRoute';
+import KidsPage from './components/kids/KidsPage';
 import LeftoversPage from './components/leftovers/LeftoversPage';
 import CareSheetPage from './components/pets/CareSheetPage';
 import PetDetailPage from './components/pets/PetDetailPage';
@@ -44,6 +48,10 @@ const App = () => {
         <Route path={'/leftovers'} element={<AuthedRoute><LeftoversPage /></AuthedRoute>} />
         <Route path={'/pets'} element={<AuthedRoute><PetsPage /></AuthedRoute>} />
         <Route path={'/pets/:id'} element={<AuthedRoute><PetDetailPage /></AuthedRoute>} />
+        <Route path={'/kids'} element={<AuthedRoute><KidsPage /></AuthedRoute>} />
+        <Route path={'/kids/:id'} element={<AuthedRoute><KidDetailPage /></AuthedRoute>} />
+        {/* A kid's own screen, on a parent's device: no menus around it */}
+        <Route path={'/kids/:id/tasks'} element={<KidModeRoute><KidModePage /></KidModeRoute>} />
         <Route path={'/households'} element={<AuthedRoute><HouseholdsPage /></AuthedRoute>} />
         <Route path={'/shopping'} element={<AuthedRoute><ShoppingPage /></AuthedRoute>} />
         <Route path={'/stats'} element={<AuthedRoute><StatsPage /></AuthedRoute>} />

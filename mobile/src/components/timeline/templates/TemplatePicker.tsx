@@ -29,6 +29,7 @@ const TemplatePicker = () => {
     setValue("title", template.title, options)
     setValue("schedule", toScheduleValue(template.schedule), options)
     setValue("body", template.body ?? "", options)
+    setValue("steps", template.checklist.join("\n"), options)
   }
 
   // The sheet has no option groups, so each is labelled with its category instead

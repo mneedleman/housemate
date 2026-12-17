@@ -24,6 +24,8 @@ module Mutations
             description: "Only you can see it. Private tasks can't be assigned."
           argument :rotation_user_ids, [ GraphQL::Types::ID ],
             description: "Members who take turns at it, in order (at least two); completing it passes it to the next. assigneeId says who goes first (defaults to the first)."
+          argument :checklist, [ String ], description: "Steps within it, in order, ticked off one at a time"
+          argument :points, Integer, description: "What doing it earns toward a kid's allowance"
           argument :request_id, String,
             description: "Any id the app picks for this task, up to 64 characters, sent again with every retry. If a task was " \
               "already added with it (an error hid that it worked), that task is returned, not added again."
@@ -53,6 +55,8 @@ module Mutations
             description: "Only whoever added it can change this. Making it private unassigns it and stops it rotating. Omitted, it's kept."
           argument :rotation_user_ids, [ GraphQL::Types::ID ],
             description: "Members who take turns at it, in order (at least two); completing it passes it to the next. assigneeId says who goes first; omitted, whoever has it keeps it if they're in the rotation. Empty stops it rotating. Omitted (or null), it's kept."
+          argument :checklist, [ String ], description: "Steps within it, in order; empty clears them. Omitted (or null), they're kept."
+          argument :points, Integer, description: "What doing it earns toward a kid's allowance; null: nothing. Omitted, it's kept."
         end
       end
 
@@ -61,7 +65,8 @@ module Mutations
       end
 
       authed_field :complete_timeline_item, Types::TimelineItemType, null: true,
-        description: "Mark an item done now and schedule its next due date. Any member of the item's household can do this." do
+        description: "Mark an item done now and schedule its next due date. Any member of the item's household can do this. " \
+          "If a kid says they've done it (waiting to be checked), this approves that: it's marked done by them, when they said so." do
         argument :id, GraphQL::Types::ID
         argument :next_due_at, GraphQL::Types::ISO8601DateTime, required: false,
           description: "The nextDueAt you saw (null: none). If it's changed since, say a housemate has just marked it done, " \
@@ -152,6 +157,7 @@ module Mutations
       # Null means leave it as it is, like omitting it
       item_args.delete(:private) if item_args[:private].nil?
       item_args.delete(:time_zone) if item_args[:time_zone].nil?
+      item_args.delete(:checklist) if item_args[:checklist].nil?
       take_assignee_ids(item_args, rotating: rotation_user_ids.present?)
       if item_args.key?(:private) && item_args[:private] != item.private? && item.user_id != current_user.id
         raise GraphQL::ExecutionError, "Only the person who added this task can change who sees it"
@@ -196,8 +202,16 @@ module Mutations
     # Omitted, nextDueAt isn't checked (older apps don't send it); null means they saw none
     def complete_timeline_item(id:, **seen)
       item = current_user.household_timeline_items.find(id)
+      # A kid says they've done it: marking it done is checking it, so it's theirs (and so are its points)
+      if (submission = item.task_submissions.pending.first)
+        submission.approve!(by: current_user)
+        return item.reload
+      end
+
       item.complete!(by: current_user, **seen_due(seen))
       item
+    rescue TaskSubmission::CannotReview => e
+      raise GraphQL::ExecutionError, e.message
     rescue TimelineItem::ChangedSince => e
       raise GraphQL::ExecutionError, e.message
     end

@@ -17,7 +17,7 @@ import LeaveHouseholdForm from "./LeaveHouseholdForm"
 import RemoveMemberForm from "./RemoveMemberForm"
 import PauseForm from "../pauses/PauseForm"
 
-type Member = { id: string, name?: string | null, email: string }
+type Member = { id: string, name?: string | null, email: string, isChild?: boolean }
 
 type Props = {
   name: string
@@ -102,10 +102,12 @@ const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitation
                 <Avatar name={memberName} email={email} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{memberName || email}</p>
-                  {memberName && <p className="truncate text-xs text-muted">{email}</p>}
+                  {memberName && email && <p className="truncate text-xs text-muted">{email}</p>}
                 </div>
+                {member.isChild && <Badge>Kid</Badge>}
                 {isMemberOwner && <Badge>Owner</Badge>}
-                {isOwner && !isMemberOwner && (
+                {/* Kids are removed from their own page (Kids), by their parents or the owner */}
+                {isOwner && !isMemberOwner && !member.isChild && (
                   <IconButton
                     label={`Remove ${memberName || email}`}
                     onClick={() => setRemoving(member)}
@@ -180,7 +182,8 @@ const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitation
           name={name}
           isOwner={isOwner}
           privateTaskCount={myPrivateTaskCount}
-          otherMembers={members.filter((member) => member.id !== currentUser?.id)}
+          // Kids can't take over a household, and don't keep it going without a grown-up
+          otherMembers={members.filter((member) => member.id !== currentUser?.id && !member.isChild)}
         />
       </Modal>
     </Card>

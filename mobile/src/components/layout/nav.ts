@@ -18,6 +18,7 @@ export const NAV_ITEMS: NavItem[] = [
   { name: "timeline", path: "/timeline", label: "Timeline", description: "Recurring tasks and when they're next due", icon: "Loop" },
   { name: "leftovers", path: "/leftovers", label: "Leftovers", description: "What's in the fridge and when to toss it", icon: "Cookie" },
   { name: "shopping", path: "/shopping", label: "Shopping list", description: "What the household needs from the store", icon: "ListBullet", inMenu: true },
+  { name: "kids", path: "/kids", label: "Kids", description: "Chores, allowance and care info for the kids", icon: "Face", inMenu: true },
   { name: "pets", path: "/pets", label: "Pets", description: "Care info for whoever's looking after them", icon: "Heart", inMenu: true },
   { name: "households", path: "/households", label: "Households", description: "The homes you share and who's in them", icon: "Home", inMenu: true },
   { name: "stats", path: "/stats", label: "Stats", description: "Who's doing what, and how often tasks get done on time", icon: "BarChart", inMenu: true },

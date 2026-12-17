@@ -5,12 +5,15 @@
 #  id                :bigint           not null, primary key
 #  assignee_ids      :integer          default([]), not null, is an Array
 #  body              :text
+#  checklist         :jsonb            not null
+#  checklist_done    :integer          default([]), not null, is an Array
 #  deleted_at        :datetime
 #  due_time          :string
 #  last_completed_at :datetime
 #  next_due_at       :datetime
 #  paused_at         :datetime
 #  paused_until      :datetime
+#  points            :integer
 #  private           :boolean          default(FALSE), not null
 #  schedule          :jsonb
 #  time_zone         :string
@@ -58,6 +61,8 @@ class TimelineItem < ApplicationRecord
   # What someone can see in their households: everything shared, plus their own private tasks
   scope :visible_to, ->(user) { where(private: false).or(where(user_id: user.id)) }
   scope :assigned_to, ->(user) { where("timeline_items.assignee_ids @> ARRAY[?]::integer[]", user.id) }
+  # Assigned to any of these people (user ids)
+  scope :assigned_to_any, ->(ids) { where("timeline_items.assignee_ids && ARRAY[?]::integer[]", ids.presence || [ 0 ]) }
   scope :unassigned, -> { where(assignee_ids: []) }
   # Still to do: everything but one-offs that are done (completed, with no due date left). Those
   # stay in the database, so undoing the completion brings them back.
@@ -71,6 +76,20 @@ class TimelineItem < ApplicationRecord
 
   validates :title, presence: true, length: { maximum: 200 }
   validates :body, length: { maximum: 5000 }
+
+  # Steps within it ("Brush teeth", "Get dressed"), ticked off one at a time: checklist_done holds
+  # the positions ticked. They're cleared each time it's due again, and when the steps change.
+  MAX_CHECKLIST_STEPS = 30
+  normalizes :checklist, with: ->(steps) { Array(steps).filter_map { |step| step.to_s.strip.presence } }
+  validate :checklist_fits
+  before_save :clear_checklist_ticks
+
+  # What doing it earns (a kid's allowance, AllowancePayout); nil: nothing
+  validates :points, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 1000 }, allow_nil: true
+
+  # Kids saying they've done it, waiting for (or after) a grown-up's check; the database deletes
+  # them with it for good
+  has_many :task_submissions, dependent: nil
 
   # Which reminders went out; deleted with it (by the database, so also on purge)
   has_many :task_reminders, dependent: nil
@@ -195,7 +214,9 @@ class TimelineItem < ApplicationRecord
         raise ChangedSince, "It's changed since you last saw it. Have another look."
       end
 
-      record_instance!(by:, completed_at: at)
+      record_instance!(by:, completed_at: at, points:)
+      # Done, a kid's word that they've done it is no longer waiting to be checked
+      task_submissions.pending.update_all(status: "withdrawn", updated_at: Time.current)
       next update!(last_completed_at: at, next_due_at: nil) if one_off?
 
       # Done ahead of time, the next set day comes after the one it was due on, not the one it
@@ -376,6 +397,28 @@ class TimelineItem < ApplicationRecord
   # Snoozing to a date leaves it there, even in a pause: it was chosen
   attr_accessor :keeping_due_date
 
+  # Whether it's due at `time` (nil: has no due date), to the second, as the client sees it
+  def due_at?(time) = same_time?(next_due_at, time)
+
+  # What the kids it's for see: a submission waiting to be checked, or else one sent back for the
+  # time it's due now (sent back, they try again)
+  def current_submission
+    task_submissions.pending.order(:created_at).last ||
+      task_submissions.where(status: "returned", was_due_at: next_due_at).order(:reviewed_at).last
+  end
+
+  # Ticks off the step at `index` (or unticks it)
+  def tick_step!(index, done: true)
+    with_lock do
+      raise ArgumentError, "There's no step #{index + 1}" unless index.between?(0, checklist.size - 1)
+
+      ticked = done ? (checklist_done | [ index ]).sort : checklist_done - [ index ]
+      update_column(:checklist_done, ticked) unless ticked == checklist_done
+    end
+    HouseholdChannel.changed(household_id, "timelineItems")
+    self
+  end
+
   private
 
   def keep_clear_of_pauses
@@ -385,17 +428,57 @@ class TimelineItem < ApplicationRecord
       will_save_change_to_assignee_ids? || will_save_change_to_private?
 
     pauses = Pause.covering(self).where(ends_on: (next_due_at.in_time_zone(zone).to_date - 1)..).to_a
-    return if pauses.empty?
+    custody = custody_covering
+    return if pauses.empty? && custody.nil?
 
     due = next_due_at
-    # Pauses can follow one another, so it may take a few moves
+    # Pauses can follow one another, or a kid's time away, so it may take a few moves
     10.times do
-      pause = pauses.find { |candidate| candidate.on?(due.in_time_zone(zone).to_date) } or break
-      moved_to = due_past(pause, due)
-      @pause_moves << [ pause, due, moved_to ]
-      due = moved_to
+      date = due.in_time_zone(zone).to_date
+      if (pause = pauses.find { |candidate| candidate.on?(date) })
+        moved_to = due_past(pause, due)
+        @pause_moves << [ pause, due, moved_to ]
+        due = moved_to
+      elsif custody && !custody.here_on?(date)
+        due = due_when_here(custody, due)
+      else
+        break
+      end
     end
     self.next_due_at = due
+  end
+
+  # A kid's custody here, if it's theirs alone (see paused_with_person_id): while they're at their
+  # other home, it isn't due here. Not recorded like a pause's moves: it's for good, not a while.
+  def custody_covering
+    (person = paused_with_person_id) && Custody.for(person, household_id)
+  end
+
+  # On set days, the next of them they're here; otherwise the first day they're back, at the same
+  # time of day
+  def due_when_here(custody, due)
+    if on_set_days?
+      candidate = due
+      30.times do
+        candidate = next_due_after(candidate)
+        return candidate if custody.here_on?(candidate.in_time_zone(zone).to_date)
+      end
+    end
+    date = due.in_time_zone(zone).to_date
+    days = (custody.next_here_on_or_after(date) - date).to_i
+    due_time ? at_due_time(date + days) : due + days.days
+  end
+
+  def checklist_fits
+    errors.add(:checklist, "can have at most #{MAX_CHECKLIST_STEPS} steps") if checklist.size > MAX_CHECKLIST_STEPS
+    errors.add(:checklist, "steps can be 200 characters at most") if checklist.any? { |step| step.length > 200 }
+  end
+
+  def clear_checklist_ticks
+    return if checklist_done.empty?
+    return unless will_save_change_to_next_due_at? || will_save_change_to_last_completed_at? || will_save_change_to_checklist?
+
+    self.checklist_done = []
   end
 
   # The first due date on or after the day the pause ends; a one-off is due that day

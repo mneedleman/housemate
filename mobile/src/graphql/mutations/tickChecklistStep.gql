@@ -1,0 +1,6 @@
+# import TimelineItem from "../fragments/timelineItem.gql"
+mutation tickChecklistStep($id: ID!, $index: Int!, $done: Boolean!) {
+  tickChecklistStep(id: $id, index: $index, done: $done) {
+    ...TimelineItem
+  }
+}

@@ -11,6 +11,8 @@ mutation createTimelineItem(
   $assigneeIds: [ID!],
   $private: Boolean,
   $rotationUserIds: [ID!],
+  $checklist: [String!],
+  $points: Int,
   # The same with each retry, so a retry after an error that hid a success doesn't add it twice
   $requestId: String
 ) {
@@ -26,6 +28,8 @@ mutation createTimelineItem(
     assigneeIds: $assigneeIds,
     private: $private,
     rotationUserIds: $rotationUserIds,
+    checklist: $checklist,
+    points: $points,
     requestId: $requestId
   ) { 
     ...TimelineItem

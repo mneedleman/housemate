@@ -17,6 +17,7 @@ import Label from "../forms/Label"
 import TextAreaInput from "../forms/TextAreaInput"
 import { useModal } from "../modal/modalContext"
 import { useAuth } from "../auth/authContext"
+import Avatar from "../ui/Avatar"
 import PetAvatar from "./PetAvatar"
 
 type Values = {
@@ -26,18 +27,28 @@ type Values = {
   endsOn: string
   message: string
   petIds: string[]
+  childIds: string[]
   /** Planning one: pause the household's tasks for the same dates */
   pauseTasks: boolean
 }
 
 type Props = {
   pets: PetFragment[]
+  /** The household's kids, for a babysitter */
+  kids?: { id: string, name: string }[]
   /** Editing this trip; otherwise planning a new one */
   trip?: CareTripFragment
+  /** Planning babysitting: starts with the kids chosen rather than the pets */
+  forKids?: boolean
 }
 
-/** Who's looking after which pets, and when. */
-const PlanTripForm = ({ pets, trip }: Props) => {
+const chipClass = cn(
+  "flex items-center gap-2 rounded-xl border border-line py-1.5 pr-3 pl-1.5 text-sm font-medium transition-colors",
+  "peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent-soft-ink peer-focus-visible:ring-4 peer-focus-visible:ring-accent/15"
+)
+
+/** Who's looking after which pets and kids, and when. */
+const PlanTripForm = ({ pets, kids = [], trip, forKids }: Props) => {
   const [createTrip] = useMutation(CreateCareTripDocument)
   const [editTrip] = useMutation(EditCareTripDocument)
   const [createPause] = useMutation(CreatePauseDocument, { refetchQueries: ["pauses", "timelineItems"] })
@@ -49,16 +60,21 @@ const PlanTripForm = ({ pets, trip }: Props) => {
       endsOn: trip?.endsOn ?? "",
       message: trip?.message ?? "",
       // Usually it's all of them
-      petIds: trip ? trip.pets.map((p) => p.id) : pets.map((p) => p.id),
+      petIds: trip ? trip.pets.map((p) => p.id) : forKids ? [] : pets.map((p) => p.id),
+      childIds: trip ? trip.children.map((k) => k.id) : forKids ? kids.map((k) => k.id) : [],
       pauseTasks: false,
     },
   })
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = formMethods
+  const { register, handleSubmit, getValues, formState: { errors, isSubmitting } } = formMethods
+  // A pet, a kid, or both
+  const someone = () => getValues("petIds").length + getValues("childIds").length > 0 || "Choose at least one"
   const { close } = useModal()
   const { currentUser } = useAuth()
 
   const onSubmit: SubmitHandler<Values> = ({ pauseTasks, ...values }) => {
-    const variables = { ...values, sitterPhone: values.sitterPhone || null, message: values.message || null }
+    // Kids are only sent when there are any to choose from, so a pet sitter's trip keeps its kids (none)
+    const { childIds, ...rest } = values
+    const variables = { ...rest, ...(kids.length ? { childIds } : {}), sitterPhone: values.sitterPhone || null, message: values.message || null }
     const saved = trip
       ? editTrip({ variables: { id: trip.id, ...variables } })
       : createTrip({ variables, refetchQueries: ["careTrip"] })
@@ -96,38 +112,47 @@ const PlanTripForm = ({ pets, trip }: Props) => {
           />
         </div>
 
-        <fieldset>
-          <Label label="Which pets?" />
-          <div className="flex flex-wrap gap-2">
-            {pets.map(({ id, name, species }) => (
-              <label key={id} className="cursor-pointer">
-                <input
-                  type="checkbox"
-                  value={id}
-                  {...register("petIds", { validate: (ids) => ids.length > 0 || "Choose at least one" })}
-                  className="peer sr-only"
-                />
-                <span
-                  className={cn(
-                    "flex items-center gap-2 rounded-xl border border-line py-1.5 pr-3 pl-1.5 text-sm font-medium transition-colors",
-                    "peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent-soft-ink peer-focus-visible:ring-4 peer-focus-visible:ring-accent/15"
-                  )}
-                >
-                  <PetAvatar species={species} size="sm" />
-                  {name}
-                </span>
-              </label>
-            ))}
-          </div>
-          <Error errorField={errors.petIds as FieldError | undefined} />
-        </fieldset>
+        {kids.length > 0 && (
+          <fieldset>
+            <Label label="Which kids?" />
+            <div className="flex flex-wrap gap-2">
+              {kids.map(({ id, name }) => (
+                <label key={id} className="cursor-pointer">
+                  <input type="checkbox" value={id} {...register("childIds", { validate: someone })} className="peer sr-only" />
+                  <span className={chipClass}>
+                    <Avatar name={name} size="sm" />
+                    {name}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <Error errorField={errors.childIds as FieldError | undefined} />
+          </fieldset>
+        )}
+        {pets.length > 0 && (
+          <fieldset>
+            <Label label="Which pets?" />
+            <div className="flex flex-wrap gap-2">
+              {pets.map(({ id, name, species }) => (
+                <label key={id} className="cursor-pointer">
+                  <input type="checkbox" value={id} {...register("petIds", { validate: someone })} className="peer sr-only" />
+                  <span className={chipClass}>
+                    <PetAvatar species={species} size="sm" />
+                    {name}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <Error errorField={errors.petIds as FieldError | undefined} />
+          </fieldset>
+        )}
 
         <TextAreaInput<Values>
           label="A note for them (optional)"
           placeholder="Thanks so much! Help yourself to anything in the fridge."
           fieldName="message"
         />
-        {!trip && (
+        {!trip && !forKids && (
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" {...register("pauseTasks")} className="mt-0.5 h-4 w-4 accent-accent" />
             <span>

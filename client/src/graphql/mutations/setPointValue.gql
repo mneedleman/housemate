@@ -1,0 +1,6 @@
+mutation setPointValue($householdId: ID!, $cents: Int) {
+  setPointValue(householdId: $householdId, cents: $cents) {
+    id
+    pointValueCents
+  }
+}

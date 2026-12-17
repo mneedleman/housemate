@@ -7,6 +7,7 @@ import { cn } from "src/utils/cn"
 import { daysFromToday, toDate } from "src/utils/dateUtils"
 import { firstName } from "src/utils/stringUtils"
 import { useAuth } from "../auth/authContext"
+import ReviewList from "../kids/ReviewList"
 import { LeftoverCard } from "../leftovers/LeftoversList"
 import Item from "../timeline/Item"
 import { byDueDate, statusOf } from "../timeline/timelineUtils"
@@ -133,6 +134,9 @@ const DashboardPage = () => {
           hint={household?.name}
         />
       </div>
+
+      {/* Only when kids here have ticked something off */}
+      {!!household?.pendingSubmissionCount && <ReviewList householdId={householdId} />}
 
       <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-6">
         <Section title="Needs attention" to="/timeline">

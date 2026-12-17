@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { Pressable, Text, View } from "react-native"
 import { HouseholdsDocument, LeftoversDocument, TimelineItemsDocument } from "@/__generated__/types"
 import { useAuth } from "@/auth/authContext"
+import ReviewList from "@/components/kids/ReviewList"
 import Page from "@/components/layout/Page"
 import LeftoverCard from "@/components/leftovers/LeftoverCard"
 import Item from "@/components/timeline/Item"
@@ -143,6 +144,9 @@ export default function DashboardScreen() {
           hint={household?.name}
         />
       </View>
+
+      {/* Only when kids here have ticked something off */}
+      {!!household?.pendingSubmissionCount && <ReviewList householdId={currentUser?.householdId} />}
 
       <Section title="Needs attention" to="/timeline">
         {!needsAttention && <Skeleton height={80} radius={16} />}

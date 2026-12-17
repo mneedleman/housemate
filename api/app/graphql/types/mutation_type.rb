@@ -14,5 +14,6 @@ module Types
     include Mutations::TaskTemplateMutationType
     include Mutations::PauseMutationType
     include Mutations::ShoppingMutationType
+    include Mutations::ChildMutationType
   end
 end

@@ -5,9 +5,9 @@
 #
 # Ids are stable: clients send them back, so rename a title freely but never reuse or change an id.
 module TaskTemplates
-  Template = Data.define(:id, :category, :title, :schedule, :body) do
+  Template = Data.define(:id, :category, :title, :schedule, :body, :checklist) do
     def item_attributes
-      { title:, schedule:, body: }
+      { title:, schedule:, body:, checklist: }
     end
   end
 
@@ -52,8 +52,20 @@ module TaskTemplates
 
     # Outdoors
     [ "mow_lawn", "Outdoors", "Mow the lawn", { "every" => 1, "unit" => "weeks" }, nil ],
-    [ "clean_gutters", "Outdoors", "Clean the gutters", { "every" => 6, "unit" => "months" }, "Spring and fall." ]
-  ].map { |id, category, title, schedule, body| Template.new(id:, category:, title:, schedule: Schedule.from(schedule), body:) }.freeze
+    [ "clean_gutters", "Outdoors", "Clean the gutters", { "every" => 6, "unit" => "months" }, "Spring and fall." ],
+
+    # Kids: routines are checklists, ticked off a step at a time
+    [ "morning_routine", "Kids", "Morning routine", { "every" => 1, "unit" => "days" }, nil,
+      [ "Make your bed", "Get dressed", "Eat breakfast", "Brush your teeth", "Pack your school bag" ] ],
+    [ "bedtime_routine", "Kids", "Bedtime routine", { "every" => 1, "unit" => "days" }, nil,
+      [ "Tidy up your toys", "Bath or shower", "Pajamas on", "Brush your teeth", "Pick out tomorrow's clothes" ] ],
+    [ "tidy_room", "Kids", "Tidy your room", { "every" => 1, "unit" => "weeks" }, nil,
+      [ "Put clothes in the hamper", "Put toys away", "Clear the floor", "Make your bed" ] ],
+    [ "set_table", "Kids", "Set the table", { "every" => 1, "unit" => "days" }, nil, [] ],
+    [ "homework", "Kids", "Homework", { "every" => 1, "unit" => "days" }, nil, [] ]
+  ].map do |id, category, title, schedule, body, checklist|
+    Template.new(id:, category:, title:, schedule: Schedule.from(schedule), body:, checklist: checklist || [])
+  end.freeze
 
   BY_ID = ALL.index_by(&:id).freeze
 

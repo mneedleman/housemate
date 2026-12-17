@@ -17,7 +17,7 @@ import HouseholdInvites from "./HouseholdInvites"
 import LeaveHouseholdForm from "./LeaveHouseholdForm"
 import RemoveMemberForm from "./RemoveMemberForm"
 
-type Member = { id: string, name?: string | null, email: string }
+type Member = { id: string, name?: string | null, email: string, isChild?: boolean }
 
 type Props = NonNullable<HouseholdsQuery["households"]>[number]
 
@@ -97,10 +97,12 @@ const HouseholdItem = ({ id, name, users, isOwner, owner, pendingInvitations, my
                 <Avatar name={member.name} email={member.email} size="sm" />
                 <View style={styles.flex}>
                   <Text style={styles.memberName} numberOfLines={1}>{member.name || member.email}</Text>
-                  {member.name && <Text style={styles.small} numberOfLines={1}>{member.email}</Text>}
+                  {!!member.name && !!member.email && <Text style={styles.small} numberOfLines={1}>{member.email}</Text>}
                 </View>
+                {member.isChild && <Badge>Kid</Badge>}
                 {isMemberOwner && <Badge>Owner</Badge>}
-                {isOwner && !isMemberOwner && (
+                {/* Kids are removed from their own page (Kids), by their parents or the owner */}
+                {isOwner && !isMemberOwner && !member.isChild && (
                   <IconButton icon="Cross2" size={16} label={`Remove ${member.name || member.email}`} onPress={() => setRemoving(member)}
                     style={styles.removeButton} />
                 )}
@@ -149,7 +151,8 @@ const HouseholdItem = ({ id, name, users, isOwner, owner, pendingInvitations, my
       </Modal>
       <Modal open={leaveOpen} onClose={() => setLeaveOpen(false)} title={`Leave ${name}?`}>
         <LeaveHouseholdForm id={id} name={name} isOwner={isOwner} privateTaskCount={myPrivateTaskCount}
-          otherMembers={members.filter((member) => member.id !== currentUser?.id)} />
+          // Kids can't take over a household, and don't keep it going without a grown-up
+          otherMembers={members.filter((member) => member.id !== currentUser?.id && !member.isChild)} />
       </Modal>
     </Card>
   )

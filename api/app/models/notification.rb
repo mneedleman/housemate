@@ -28,7 +28,7 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class Notification < ApplicationRecord
-  KINDS = %w[member_left pause_ending suggestion task_due_soon task_overdue test turn_passed].freeze
+  KINDS = %w[child_joined member_left pause_ending suggestion task_due_soon task_overdue task_submitted test turn_passed].freeze
 
   belongs_to :user
   # Cleared when they're deleted (params keeps their names)
@@ -59,12 +59,39 @@ class Notification < ApplicationRecord
     )
   end
 
-  # A reminder that a task is coming up (days > 0) or overdue (days < 0). See TaskReminder.
-  def self.task_reminder!(user:, item:, days:)
+  # A reminder that a task is coming up (days > 0) or overdue (days < 0). See TaskReminder. A kid's
+  # task (child: theirs, not the recipient's) goes to the kid's parents, saying whose it is.
+  def self.task_reminder!(user:, item:, days:, child: nil)
     create!(
       user:, household: item.household, kind: days.negative? ? "task_overdue" : "task_due_soon",
-      params: { task_title: item.title, household_name: item.household.name, timeline_item_id: item.id, days: }
+      params: { task_title: item.title, household_name: item.household.name, timeline_item_id: item.id, days:,
+                child_name: child&.name }.compact
     )
+  end
+
+  # Someone used a code (ChildLink) to add a kid to their household, becoming one of the kid's
+  # parents: the kid's other parents hear about it. Not linked to that household, which they aren't in.
+  def self.child_joined!(user:, child:, by:, household:)
+    create!(
+      user:, actor: by, kind: "child_joined",
+      params: { child_name: child.name, adder_name: by.name.presence || by.email, household_name: household.name }
+    )
+  end
+
+  # A kid says they've done a task: their parents in its household are asked to check it (anyone
+  # in the household, if none of their parents are). See TaskSubmission.
+  def self.task_submitted!(submission)
+    item = submission.timeline_item
+    kid = submission.child
+    adults = item.household.adults.to_a
+    parents = adults.select { |adult| adult.guardian_of?(kid) }
+    (parents.presence || adults).each do |user|
+      create!(
+        user:, household: item.household, kind: "task_submitted",
+        params: { task_title: item.title, household_name: item.household.name, timeline_item_id: item.id,
+                  child_name: kid.name, task_submission_id: submission.id }
+      )
+    end
   end
 
   # A change offered to them (Suggestion), while it's waiting for an answer. Only pushed when
@@ -78,11 +105,14 @@ class Notification < ApplicationRecord
 
   # A rotating task's turn came to them because whoever's turn it was is away (Pause). Who's away
   # isn't said: only that it's theirs.
+  # A kid's turn goes to their parents there, saying whose it is.
   def self.turn_passed!(user:, item:)
-    create!(
-      user:, household: item.household, kind: "turn_passed",
-      params: { task_title: item.title, household_name: item.household.name, timeline_item_id: item.id }
-    )
+    params = { task_title: item.title, household_name: item.household.name, timeline_item_id: item.id }
+    return create!(user:, household: item.household, kind: "turn_passed", params:) unless user.child?
+
+    item.household.adults.where(id: user.guardians.select(:id)).each do |parent|
+      create!(user: parent, household: item.household, kind: "turn_passed", params: params.merge(child_name: user.name))
+    end
   end
 
   # The day before a pause ends: what's coming up once it does
@@ -105,7 +135,9 @@ class Notification < ApplicationRecord
     when "task_overdue" then [ "Overdue", "/timeline" ]
     when "test" then [ "Test notification", "/dashboard" ]
     when "suggestion" then [ "A suggestion", "/timeline" ]
-    when "turn_passed" then [ "Your turn", "/timeline" ]
+    when "turn_passed" then [ params["child_name"] ? "#{params['child_name']}'s turn" : "Your turn", "/timeline" ]
+    when "task_submitted" then [ "Check a task", "/kids" ]
+    when "child_joined" then [ "#{params['child_name']} has another home", "/kids" ]
     when "pause_ending" then [ "Back tomorrow", "/timeline" ]
     else [ "No Butler", "/households" ]
     end
@@ -126,12 +158,17 @@ class Notification < ApplicationRecord
       params["title"]
     when "task_due_soon"
       days = params["days"].to_i
-      "#{task_name} is due #{days == 1 ? 'tomorrow' : "in #{days} days"}."
+      "#{whose}#{task_name} is due #{days == 1 ? 'tomorrow' : "in #{days} days"}."
     when "task_overdue"
       days = -params["days"].to_i
-      "#{task_name} is #{days} #{'day'.pluralize(days)} overdue."
+      "#{whose}#{task_name} is #{days} #{'day'.pluralize(days)} overdue."
     when "turn_passed"
-      "#{task_name} is your turn next."
+      "#{task_name} is #{params['child_name'] ? "#{params['child_name']}'s" : 'your'} turn next."
+    when "task_submitted"
+      "#{params['child_name']} says #{task_name} is done. Check it?"
+    when "child_joined"
+      "#{params['adder_name']} added #{params['child_name']} to #{params['household_name']}, and is now one of their parents. " \
+        "If that's not right, remove them as a parent on #{params['child_name']}'s page."
     when "pause_ending"
       count = params["due_this_week"].to_i
       due = count.zero? ? "Nothing's due in the week after." : "#{count} #{'task'.pluralize(count)} due in the week after."
@@ -140,6 +177,9 @@ class Notification < ApplicationRecord
   end
 
   private
+
+  # "Sam's " for a reminder about a kid's task
+  def whose = params["child_name"] ? "#{params['child_name']}'s " : ""
 
   def task_name
     "\u201C#{params['task_title']}\u201D in #{params['household_name']}"

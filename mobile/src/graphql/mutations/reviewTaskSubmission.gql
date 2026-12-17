@@ -1,0 +1,6 @@
+# import TimelineItem from "../fragments/timelineItem.gql"
+mutation reviewTaskSubmission($id: ID!, $approve: Boolean!, $note: String) {
+  reviewTaskSubmission(id: $id, approve: $approve, note: $note) {
+    ...TimelineItem
+  }
+}

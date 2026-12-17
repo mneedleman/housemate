@@ -25,10 +25,23 @@ fragment TimelineItem on TimelineItem {
     id
     name
     email
+    isChild
   }
   rotation {
     id
     name
     email
+    isChild
+  }
+  checklist
+  checklistDone
+  points
+  # A kid saying they've done it, waiting to be checked (or the last one sent back)
+  submission {
+    id
+    status
+    note
+    submittedAt
+    child { id name }
   }
 }

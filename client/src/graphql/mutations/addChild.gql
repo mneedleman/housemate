@@ -1,0 +1,6 @@
+mutation addChild($name: String!, $birthday: ISO8601Date, $needsApproval: Boolean, $guardianIds: [ID!]) {
+  addChild(name: $name, birthday: $birthday, needsApproval: $needsApproval, guardianIds: $guardianIds) {
+    id
+    name
+  }
+}

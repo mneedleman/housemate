@@ -1,6 +1,7 @@
 import { usePathname } from "expo-router"
 import { type ComponentType, type ReactNode, useMemo, useState } from "react"
 import CreateHouseholdForm from "../households/CreateHouseholdForm"
+import AddKidForm from "../kids/AddKidForm"
 import CreateLeftoverForm from "../leftovers/CreateLeftoverForm"
 import Modal from "../modal/Modal"
 import CreatePetForm from "../pets/CreatePetForm"
@@ -22,6 +23,12 @@ const CREATE: Record<string, Create> = {
     title: "Add leftover",
     description: "Log it now so nothing gets forgotten at the back of the fridge.",
     Form: CreateLeftoverForm,
+  },
+  "/kids": {
+    label: "Add kid",
+    title: "Add kid",
+    description: "Kids don't need an account: they tick off their tasks on your phone or tablet.",
+    Form: AddKidForm,
   },
   "/pets": {
     label: "Add pet",

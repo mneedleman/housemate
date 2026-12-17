@@ -7,4 +7,5 @@ fragment CareTrip on CareTrip {
   message
   shareToken
   pets { id name }
+  children { id name }
 }

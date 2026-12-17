@@ -16,14 +16,21 @@ import Icon from "../ui/Icon"
 import { careSheetUrl, localDate } from "./petUtils"
 import PlanTripForm from "./PlanTripForm"
 
-/** Who's looking after the pets while the household is away, and a link to hand them */
-const CareTripCard = ({ trip, pets }: { trip: CareTripFragment, pets: PetFragment[] }) => {
+/** Who's looking after the pets and kids while the household is away, and a link to hand them */
+type Props = {
+  trip: CareTripFragment
+  pets: PetFragment[]
+  /** The household's kids, so editing can choose them (the Kids page) */
+  kids?: { id: string, name: string }[]
+}
+
+const CareTripCard = ({ trip, pets, kids }: Props) => {
   const styles = useStyles()
   const { colors } = useTheme()
   const start = localDate(trip.startsOn)
   const end = localDate(trip.endsOn)
   const underway = daysFromToday(start) <= 0
-  const names = trip.pets.map((p) => p.name)
+  const names = [...trip.children.map((k) => k.name), ...trip.pets.map((p) => p.name)]
   const [editOpen, setEditOpen] = useState(false)
   const [endTrip, { loading: ending }] = useMutation(EndCareTripDocument, { refetchQueries: ["careTrip"] })
 
@@ -37,7 +44,7 @@ const CareTripCard = ({ trip, pets }: { trip: CareTripFragment, pets: PetFragmen
       <View style={styles.top}>
         <Avatar name={trip.sitterName} />
         <View style={styles.flex}>
-          <Text style={styles.title}>{trip.sitterName} is watching {names.length ? listNames(names) : "your pets"}</Text>
+          <Text style={styles.title}>{trip.sitterName} is watching {names.length ? listNames(names) : "everyone"}</Text>
           <View style={styles.badge}>
             <Badge tone={underway ? "ok" : "accent"}>{underway ? "Away now" : `Starts ${relativeDay(start)}`}</Badge>
           </View>
@@ -67,7 +74,7 @@ const CareTripCard = ({ trip, pets }: { trip: CareTripFragment, pets: PetFragmen
         </View>
       </View>
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit trip">
-        <PlanTripForm pets={pets} trip={trip} />
+        <PlanTripForm pets={pets} kids={kids} trip={trip} />
       </Modal>
     </Card>
   )

@@ -8,6 +8,7 @@ query taskTemplates {
       ...Schedule
     }
     body
+    checklist
     inHousehold
   }
 }

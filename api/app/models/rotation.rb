@@ -40,7 +40,7 @@ class Rotation < ApplicationRecord
   def next_user_id = user_ids[(current_index + 1) % user_ids.size]
 
   # Passes the task to the next person in line, past anyone who's away when it's next due
-  # (Pause): the order stays the same, so they're back in line when they return
+  # (Pause, or a kid's Custody): the order stays the same, so they're back in line when they return
   def advance!
     index = next_present_index((current_index + 1) % user_ids.size)
     update!(current_index: index, completion_count: completion_count + 1)
@@ -93,7 +93,9 @@ class Rotation < ApplicationRecord
     return start if due.nil?
 
     date = due.in_time_zone(timeline_item.zone).to_date
-    away = Pause.where(user_id: user_ids).on(date).pluck(:user_id)
+    # Away on a pause, or a kid at their other home that day (Custody)
+    away = Pause.where(user_id: user_ids).on(date).pluck(:user_id) |
+      Custody.away_ids(user_ids, timeline_item.household_id, date)
     return start if away.empty?
 
     user_ids.size.times.map { |step| (start + step) % user_ids.size }

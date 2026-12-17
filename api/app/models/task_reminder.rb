@@ -1,7 +1,8 @@
 # A reminder or overdue notice that's gone out to someone, for one due date of a task. Kept so
 # each goes out once, however often the sweep runs and even if the notification is deleted.
 #
-# Everyone hears about tasks assigned to them and ones assigned to nobody, at their chosen hour
+# Everyone hears about tasks assigned to them, to their kids (User#children: kids don't sign in, so
+# their parents hear instead), and ones assigned to nobody, at their chosen hour
 # (User#notification_hour) in their own time zone:
 # - upcoming: tasks repeating monthly get one the day before they're due; yearly, a week before
 # - overdue_1 and overdue_5: any task 1 day and 5 days past its due date
@@ -47,7 +48,8 @@ class TaskReminder < ApplicationRecord
   # Sends whatever's due to everyone whose hour has come today. Run hourly (lib/tasks/reminders.rake).
   # Returns how many went out.
   def self.send_due!(now: Time.current)
-    members = User.where(id: User.joins(:households).select(:id))
+    # Kids don't sign in: what's theirs goes to their parents (User#remindable_timeline_items)
+    members = User.adults.where(id: User.joins(:households).select(:id))
     sent = members.find_each.sum { |user| send_due_to!(user, now:) }
     where(created_at: ...now - KEEP_FOR).delete_all
     sent
@@ -65,11 +67,14 @@ class TaskReminder < ApplicationRecord
     latest = OVERDUE_STAGES.values.map(&:end).max
     window = (today - latest).in_time_zone(zone)...(today + longest_lead + 1).in_time_zone(zone)
 
+    kids = user.children.to_a
     user.remindable_timeline_items.not_one_off.where(next_due_at: window).includes(:household, :rotation).count do |item|
       next false if item.pause_today
 
       days = (item.next_due_at.in_time_zone(zone).to_date - today).to_i
-      (stage = stage_for(item, days)) && wants?(user, stage) && remind!(user, item, stage, days)
+      # Theirs, or nobody's, it's about them; otherwise one of their kids'
+      child = kids.find { |kid| item.assigned_to?(kid) } unless item.assignee_ids.empty? || item.assigned_to?(user)
+      (stage = stage_for(item, days)) && wants?(user, stage) && remind!(user, item, stage, days, child:)
     end
   end
 
@@ -87,13 +92,13 @@ class TaskReminder < ApplicationRecord
     (setting = OVERDUE_OPT_OUTS[stage]).nil? || user.public_send(setting)
   end
 
-  def self.remind!(user, item, stage, days)
+  def self.remind!(user, item, stage, days, child: nil)
     return false if exists?(user:, timeline_item: item, stage:, due_at: item.next_due_at)
 
     # A savepoint, so losing a race with another run doesn't spoil an outer transaction
     transaction(requires_new: true) do
       create!(user:, timeline_item: item, stage:, due_at: item.next_due_at)
-      Notification.task_reminder!(user:, item:, days:)
+      Notification.task_reminder!(user:, item:, days:, child:)
     end
     true
   rescue ActiveRecord::RecordNotUnique

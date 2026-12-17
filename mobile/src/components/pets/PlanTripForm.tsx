@@ -1,5 +1,6 @@
 import { CombinedGraphQLErrors } from "@apollo/client"
 import { useMutation } from "@apollo/client/react"
+import type { ReactNode } from "react"
 import { FormProvider, useController, useForm, useWatch } from "react-hook-form"
 import { Pressable, Text, View } from "react-native"
 import { type CareTripFragment, CreateCareTripDocument, CreatePauseDocument, EditCareTripDocument, type PetFragment } from "@/__generated__/types"
@@ -12,6 +13,7 @@ import FormInput from "../forms/FormInput"
 import { useFieldStyles } from "../forms/fieldStyles"
 import { useModal } from "../modal/modalContext"
 import { toast } from "../toast/toast"
+import Avatar from "../ui/Avatar"
 import Checkbox from "../ui/Checkbox"
 import PetAvatar from "./PetAvatar"
 
@@ -22,37 +24,44 @@ type Values = {
   endsOn: string
   message: string
   petIds: string[]
+  childIds: string[]
   /** Planning one: pause the household's tasks for the same dates */
   pauseTasks: boolean
 }
 
 type Props = {
   pets: PetFragment[]
+  /** The household's kids, for a babysitter */
+  kids?: { id: string, name: string }[]
   /** Editing this trip; otherwise planning a new one */
   trip?: CareTripFragment
+  /** Planning babysitting: starts with the kids chosen rather than the pets */
+  forKids?: boolean
 }
 
-/** Which pets, as chips to tick */
-const PetPicker = ({ pets }: { pets: PetFragment[] }) => {
+type Chip = { id: string, name: string, avatar: ReactNode }
+
+/** Which pets or kids, as chips to tick. A trip needs at least one of either. */
+const ChipPicker = ({ name, label, chips }: { name: "petIds" | "childIds", label: string, chips: Chip[] }) => {
   const styles = useStyles()
   const fieldStyles = useFieldStyles()
-  const { field, fieldState } = useController<Values, "petIds">({
-    name: "petIds",
-    rules: { validate: (ids) => ids.length > 0 || "Choose at least one" },
+  const { field, fieldState } = useController<Values, typeof name>({
+    name,
+    rules: { validate: (_, { petIds, childIds }) => petIds.length + childIds.length > 0 || "Choose at least one" },
   })
   const ids: string[] = field.value
   return (
     <View>
-      <Text style={fieldStyles.label}>Which pets?</Text>
+      <Text style={fieldStyles.label}>{label}</Text>
       <View style={styles.chips}>
-        {pets.map(({ id, name, species }) => {
+        {chips.map(({ id, name: chipName, avatar }) => {
           const on = ids.includes(id)
           return (
             <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
               onPress={() => field.onChange(on ? ids.filter((other) => other !== id) : [...ids, id])}
               style={[styles.chip, on && styles.chipOn]}>
-              <PetAvatar species={species} size="sm" />
-              <Text style={[styles.chipText, on && styles.chipTextOn]}>{name}</Text>
+              {avatar}
+              <Text style={[styles.chipText, on && styles.chipTextOn]}>{chipName}</Text>
             </Pressable>
           )
         })}
@@ -62,8 +71,8 @@ const PetPicker = ({ pets }: { pets: PetFragment[] }) => {
   )
 }
 
-/** Who's looking after which pets, and when */
-const PlanTripForm = ({ pets, trip }: Props) => {
+/** Who's looking after which pets and kids, and when */
+const PlanTripForm = ({ pets, kids = [], trip, forKids }: Props) => {
   const styles = useStyles()
   const [createTrip] = useMutation(CreateCareTripDocument)
   const [editTrip] = useMutation(EditCareTripDocument)
@@ -76,7 +85,8 @@ const PlanTripForm = ({ pets, trip }: Props) => {
       endsOn: trip?.endsOn ?? "",
       message: trip?.message ?? "",
       // Usually it's all of them
-      petIds: trip ? trip.pets.map((p) => p.id) : pets.map((p) => p.id),
+      petIds: trip ? trip.pets.map((p) => p.id) : forKids ? [] : pets.map((p) => p.id),
+      childIds: trip ? trip.children.map((k) => k.id) : forKids ? kids.map((k) => k.id) : [],
       pauseTasks: false,
     },
   })
@@ -86,7 +96,9 @@ const PlanTripForm = ({ pets, trip }: Props) => {
   const { currentUser } = useAuth()
 
   const submit = handleSubmit(({ pauseTasks, ...values }) => {
-    const variables = { ...values, sitterName: values.sitterName.trim(), sitterPhone: values.sitterPhone || null, message: values.message || null }
+    // Kids are only sent when there are any to choose from, so a pet sitter's trip keeps its kids (none)
+    const { childIds, ...rest } = values
+    const variables = { ...rest, ...(kids.length ? { childIds } : {}), sitterName: values.sitterName.trim(), sitterPhone: values.sitterPhone || null, message: values.message || null }
     const saved = trip
       ? editTrip({ variables: { id: trip.id, ...variables } })
       : createTrip({ variables, refetchQueries: ["careTrip"] })
@@ -114,10 +126,17 @@ const PlanTripForm = ({ pets, trip }: Props) => {
         <FormDate<Values> name="startsOn" label="From" errorMessage="When do you leave?" required allowPast={!!trip} />
         <FormDate<Values> name="endsOn" label="Until" errorMessage="When are you back?" required
           validate={(value, { startsOn }) => !value || !startsOn || value >= startsOn || "Can't be before you leave"} />
-        <PetPicker pets={pets} />
+        {kids.length > 0 && (
+          <ChipPicker name="childIds" label="Which kids?"
+            chips={kids.map(({ id, name }) => ({ id, name, avatar: <Avatar name={name} size="sm" /> }))} />
+        )}
+        {pets.length > 0 && (
+          <ChipPicker name="petIds" label="Which pets?"
+            chips={pets.map(({ id, name, species }) => ({ id, name, avatar: <PetAvatar species={species} size="sm" /> }))} />
+        )}
         <FormInput<Values> name="message" label="A note for them (optional)" multiline
           placeholder="Thanks so much! Help yourself to anything in the fridge." />
-        {!trip && (
+        {!trip && !forKids && (
           <Checkbox
             checked={pauseTasks}
             onChange={(on) => setValue("pauseTasks", on)}

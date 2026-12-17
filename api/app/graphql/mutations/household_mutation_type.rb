@@ -85,9 +85,10 @@ module Mutations
 
     def leave_household(id:, new_owner_id: nil)
       household = current_user.households.find(id)
-      others = household.users.where.not(id: current_user.id)
+      # Kids don't count: they can't sign in to use it, or own it
+      others = household.adults.where.not(id: current_user.id)
 
-      # The last one out: nobody is left to use it, so it goes, like deleting it
+      # The last grown-up out: nobody is left to use it, so it goes, like deleting it
       if others.none?
         destroy_household!(household)
         return true
@@ -120,6 +121,13 @@ module Mutations
 
       user = household.users.find(user_id)
       raise GraphQL::ExecutionError, "The owner can't be removed" if household.owned_by?(user)
+
+      # A kid in no other household is deleted (User#leave_household_as_child!)
+      if user.child?
+        user.leave_household_as_child!(household)
+        HouseholdChannel.changed(household.id, "households")
+        return true
+      end
 
       Household.transaction do
         # Otherwise removing them unassigns their tasks (see Household). Tasks that take turns
