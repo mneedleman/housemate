@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -219,6 +219,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
     t.index ["user_id", "status"], name: "index_suggestions_on_user_id_and_status"
   end
 
+  create_table "task_reminder_mutes", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "timeline_item_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["timeline_item_id"], name: "index_task_reminder_mutes_on_timeline_item_id"
+    t.index ["user_id", "timeline_item_id"], name: "index_task_reminder_mutes_on_user_id_and_timeline_item_id", unique: true
+  end
+
   create_table "task_reminders", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "timeline_item_id", null: false
@@ -319,6 +327,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
   add_foreign_key "suggestions", "households", on_delete: :cascade
   add_foreign_key "suggestions", "timeline_items", on_delete: :cascade
   add_foreign_key "suggestions", "users", on_delete: :cascade
+  add_foreign_key "task_reminder_mutes", "timeline_items", on_delete: :cascade
+  add_foreign_key "task_reminder_mutes", "users", on_delete: :cascade
   add_foreign_key "task_reminders", "timeline_items", on_delete: :cascade
   add_foreign_key "task_reminders", "users", on_delete: :cascade
   add_foreign_key "timeline_item_instances", "timeline_items"

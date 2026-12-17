@@ -2,8 +2,6 @@
 
 Features that have been planned but not built yet. Remove an entry once it ships.
 
-- **"Don't remind me about this" per task.** Only if users ask for it. Put it in the task's existing
-  menu, not the create/edit form, which is already a full screen tall on mobile.
 <!-- - **Email reminders.** Email as a second channel for reminders, for people who can't or won't use
   push (e.g. iPhone users who haven't added the app to their home screen). Email reputation matters
   more than reach, so it doesn't ship until all of these are in place:

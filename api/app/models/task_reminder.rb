@@ -6,7 +6,8 @@
 # - upcoming: tasks repeating monthly get one the day before they're due; yearly, a week before
 # - overdue_1 and overdue_5: any task 1 day and 5 days past its due date
 # One-offs get neither: whether to offer them is an open question (TODO.md). Nothing goes out
-# about tasks that are paused today, or to anyone who's away (Pause).
+# about tasks that are paused today, or to anyone who's away (Pause), or about a task to anyone
+# who's asked not to be reminded about it (TaskReminderMute).
 # == Schema Information
 #
 # Table name: task_reminders

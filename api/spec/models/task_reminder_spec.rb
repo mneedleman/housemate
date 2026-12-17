@@ -202,6 +202,27 @@ RSpec.describe TaskReminder do
       expect(me.notifications.count).to eq(1)
     end
 
+    it "leaves out tasks they've asked not to be reminded about, for them only" do
+      muted = due(-1, title: "Muted")
+      due(-1, title: "Other")
+      me.mute_reminders_for!(muted)
+
+      described_class.send_due!
+      expect(messages).to eq([ "“Other” in Home is 1 day overdue." ])
+      expect(housemate.notifications.count).to eq(2)
+    end
+
+    it "catches up once a task's reminders are back on" do
+      item = due(-1)
+      me.mute_reminders_for!(item)
+      me.mute_reminders_for!(item)
+      described_class.send_due!
+
+      me.mute_reminders_for!(item, muted: false)
+      described_class.send_due!
+      expect(me.notifications.count).to eq(1)
+    end
+
     it "leaves out other households" do
       create(:timeline_item, household: create(:household), next_due_at: 1.day.ago, schedule: { "every" => 1, "unit" => "days" })
 

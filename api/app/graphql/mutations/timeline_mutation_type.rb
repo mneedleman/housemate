@@ -102,6 +102,12 @@ module Mutations
         argument :next_due_at, GraphQL::Types::ISO8601DateTime,
           description: "Its nextDueAt before that skip"
       end
+
+      authed_field :set_timeline_item_reminders_muted, Types::TimelineItemType, null: false,
+        description: "Turns the current user's reminders and overdue notices about one task off (muted) or back on. Nobody else's change." do
+        argument :id, GraphQL::Types::ID
+        argument :muted, GraphQL::Types::Boolean
+      end
     end
 
     def create_timeline_item(rotation_user_ids: nil, **item_args)
@@ -202,6 +208,12 @@ module Mutations
       item
     rescue TimelineItem::CannotSkip => e
       raise GraphQL::ExecutionError, e.message
+    end
+
+    def set_timeline_item_reminders_muted(id:, muted:)
+      item = current_user.household_timeline_items.find(id)
+      current_user.mute_reminders_for!(item, muted:)
+      item
     end
 
     def undo_skip_timeline_item(id:, skipped_until:, next_due_at:)

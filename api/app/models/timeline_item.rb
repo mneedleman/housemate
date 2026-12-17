@@ -72,6 +72,8 @@ class TimelineItem < ApplicationRecord
 
   # Which reminders went out; deleted with it (by the database, so also on purge)
   has_many :task_reminders, dependent: nil
+  # Who's asked not to be reminded about it (TaskReminderMute); deleted with it by the database too
+  has_many :task_reminder_mutes, dependent: nil
 
   # What happened each time it was due (TimelineItemInstance). Kept while it's in the recovery bin
   # (a soft delete runs dependent: :destroy, so that's not used here); deleted only with the item
