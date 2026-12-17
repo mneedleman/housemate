@@ -1,0 +1,8 @@
+# import Child from "../fragments/child.gql"
+
+# householdId: named so each household has its own cache entry (as on the pets page)
+query children($householdId: ID) {
+  children(householdId: $householdId) {
+    ...Child
+  }
+}

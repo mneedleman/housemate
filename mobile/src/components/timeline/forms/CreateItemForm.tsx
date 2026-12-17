@@ -13,14 +13,15 @@ import { toast } from "../../toast/toast"
 import TemplatePicker from "../templates/TemplatePicker"
 import { type AssignmentValues, assignmentDefaults, assignmentVariables } from "./assignment"
 import ItemFields from "./ItemFields"
+import { type StepsValues, stepsDefaults, toChecklist, toPoints } from "./steps"
 
-type FormValues = Omit<CreateTimelineItemMutationVariables, keyof AssignmentValues | "schedule" | "requestId"> & AssignmentValues & {
+type FormValues = Omit<CreateTimelineItemMutationVariables, keyof AssignmentValues | "schedule" | "requestId" | "checklist" | "points"> & AssignmentValues & StepsValues & {
   schedule: ScheduleValue | null
 }
 
 const CreateItemForm = () => {
   const [createItem] = useMutation(CreateTimelineItemDocument)
-  const formMethods = useForm<FormValues>({ defaultValues: { schedule: DEFAULT_SCHEDULE, ...assignmentDefaults() } })
+  const formMethods = useForm<FormValues>({ defaultValues: { schedule: DEFAULT_SCHEDULE, ...assignmentDefaults(), ...stepsDefaults() } })
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const { close } = useModal()
   // One per form: resubmitting after an error is a retry, not a second task
@@ -28,10 +29,12 @@ const CreateItemForm = () => {
   // New tasks go into the current household
   const { currentUser } = useAuth()
 
-  const submit = handleSubmit(({ assignment, assigneeIds, assigneeId, rotationUserIds, ...data }) =>
+  const submit = handleSubmit(({ assignment, assigneeIds, assigneeId, rotationUserIds, steps, points, ...data }) =>
     createItem({
       variables: {
         ...data,
+        checklist: toChecklist(steps),
+        points: data.private ? null : toPoints(points),
         lastCompletedAt: fromDateInput(data.lastCompletedAt),
         nextDueAt: fromDateInput(data.nextDueAt),
         dueTime: data.dueTime || undefined,

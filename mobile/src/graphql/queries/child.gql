@@ -1,0 +1,19 @@
+# import Child from "../fragments/child.gql"
+
+query child($id: ID!, $householdId: ID) {
+  child(id: $id) {
+    ...Child
+    allowance(householdId: $householdId) {
+      earned
+      paid
+      payouts {
+        id
+        points
+        amountCents
+        note
+        createdAt
+        paidBy { id name email }
+      }
+    }
+  }
+}

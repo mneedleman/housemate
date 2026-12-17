@@ -28,7 +28,7 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class Notification < ApplicationRecord
-  KINDS = %w[member_left pause_ending suggestion task_due_soon task_overdue task_submitted test turn_passed].freeze
+  KINDS = %w[child_joined member_left pause_ending suggestion task_due_soon task_overdue task_submitted test turn_passed].freeze
 
   belongs_to :user
   # Cleared when they're deleted (params keeps their names)
@@ -66,6 +66,15 @@ class Notification < ApplicationRecord
       user:, household: item.household, kind: days.negative? ? "task_overdue" : "task_due_soon",
       params: { task_title: item.title, household_name: item.household.name, timeline_item_id: item.id, days:,
                 child_name: child&.name }.compact
+    )
+  end
+
+  # Someone used a code (ChildLink) to add a kid to their household, becoming one of the kid's
+  # parents: the kid's other parents hear about it. Not linked to that household, which they aren't in.
+  def self.child_joined!(user:, child:, by:, household:)
+    create!(
+      user:, actor: by, kind: "child_joined",
+      params: { child_name: child.name, adder_name: by.name.presence || by.email, household_name: household.name }
     )
   end
 
@@ -128,6 +137,7 @@ class Notification < ApplicationRecord
     when "suggestion" then [ "A suggestion", "/timeline" ]
     when "turn_passed" then [ params["child_name"] ? "#{params['child_name']}'s turn" : "Your turn", "/timeline" ]
     when "task_submitted" then [ "Check a task", "/kids" ]
+    when "child_joined" then [ "#{params['child_name']} has another home", "/kids" ]
     when "pause_ending" then [ "Back tomorrow", "/timeline" ]
     else [ "No Butler", "/households" ]
     end
@@ -156,6 +166,9 @@ class Notification < ApplicationRecord
       "#{task_name} is #{params['child_name'] ? "#{params['child_name']}'s" : 'your'} turn next."
     when "task_submitted"
       "#{params['child_name']} says #{task_name} is done. Check it?"
+    when "child_joined"
+      "#{params['adder_name']} added #{params['child_name']} to #{params['household_name']}, and is now one of their parents. " \
+        "If that's not right, remove them as a parent on #{params['child_name']}'s page."
     when "pause_ending"
       count = params["due_this_week"].to_i
       due = count.zero? ? "Nothing's due in the week after." : "#{count} #{'task'.pluralize(count)} due in the week after."

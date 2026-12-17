@@ -14,7 +14,11 @@ query households {
       id
       name
       email
+      isChild
     }
+    pointValueCents
+    # Kids' tasks waiting for a grown-up to check
+    pendingSubmissionCount
     # Owner only (null for other members)
     pendingInvitations {
       id

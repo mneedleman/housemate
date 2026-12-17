@@ -25,6 +25,9 @@ const Routes = () => {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(app)" />
+        {/* A kid's own screen, on a parent's phone: full screen, without the app's tabs and menus,
+            and no swiping back, so it's left by its Done button */}
+        <Stack.Screen name="kid/[id]" options={{ gestureEnabled: false, fullScreenGestureEnabled: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />

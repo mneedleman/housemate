@@ -280,6 +280,10 @@ RSpec.describe "GraphQL kids", type: :request do
       expect(body.dig("data", "useChildLink", "name")).to eq("Sam")
       expect(kid.households).to contain_exactly(home, other_home)
       expect(kid.guardians).to contain_exactly(parent, other_parent)
+      expect(parent.notifications.last.message).to eq(
+        "Dee added Sam to Dad's, and is now one of their parents. If that's not right, remove them as a parent on Sam's page."
+      )
+      expect(other_parent.notifications).to be_empty
     end
 
     it "only takes a code once, and not after it expires" do

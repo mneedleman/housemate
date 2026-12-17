@@ -2,13 +2,15 @@ import { useApolloClient, useMutation } from "@apollo/client/react"
 import { useState } from "react"
 import { Pressable, Text, View } from "react-native"
 import {
-  CompleteTimelineItemDocument, SetTimelineItemRemindersMutedDocument, SkipTimelineItemDocument, type TimelineItemFragment,
-  UndoCompleteTimelineItemDocument, UndoSkipTimelineItemDocument,
+  CompleteTimelineItemDocument, ReviewTaskSubmissionDocument, SetTimelineItemRemindersMutedDocument, SkipTimelineItemDocument,
+  TickChecklistStepDocument, type TimelineItemFragment, UndoCompleteTimelineItemDocument, UndoSkipTimelineItemDocument,
 } from "@/__generated__/types"
 import { useAuth } from "@/auth/authContext"
 import { makeStyles, text, useTheme } from "@/lib/theme"
 import { relativeDay, shortDate, toDate } from "@/utils/dateUtils"
 import { firstName, listNames } from "@/utils/stringUtils"
+import { errorText, pointsLabel } from "../kids/kidUtils"
+import SendBackForm from "../kids/SendBackForm"
 import Modal from "../modal/Modal"
 import { dayOf, useAwayToday } from "../pauses/pauseUtils"
 import MenuSheet, { type Option } from "../sheet/MenuSheet"
@@ -18,6 +20,7 @@ import Badge, { type Tone } from "../ui/Badge"
 import { IconButton } from "../ui/Button"
 import Card from "../ui/Card"
 import CheckButton from "../ui/CheckButton"
+import Checkbox from "../ui/Checkbox"
 import Icon from "../ui/Icon"
 import DeleteItemForm from "./forms/DeleteItemForm"
 import EditItemForm from "./forms/EditItemForm"
@@ -51,10 +54,12 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const [trashOpen, setTrashOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [snoozeOpen, setSnoozeOpen] = useState(false)
+  const [sendBackOpen, setSendBackOpen] = useState(false)
 
   const status = statusOf(item)
   const lastDone = toDate(lastCompletedAt)
-  const hasDetails = !!body || !!lastDone
+  const steps = item.checklist
+  const hasDetails = !!body || !!lastDone || steps.length > 0
   // A title too long for one line ends in "…"; opening the item shows all of it
   const canOpen = hasDetails || titleCutOff || showDetails
 
@@ -88,6 +93,8 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const [completing, setCompleting] = useState(false)
   const markDone = () => {
     if (completing) return
+    // A kid says they've done it: ticking it approves that, so it's theirs (with its points)
+    if (waiting) return review()
     setCompleting(true)
     const before = { lastCompletedAt: item.lastCompletedAt ?? null, nextDueAt: item.nextDueAt ?? null }
     Promise.all([complete({ variables: { id, nextDueAt: before.nextDueAt } }), new Promise((resolve) => setTimeout(resolve, DONE_DELAY_MS))])
@@ -153,8 +160,32 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
       .catch(() => toast.error("Couldn't change reminders for that task"))
   }
 
+  // A kid says they've done it: a grown-up approves it (it's marked done by them) or sends it back
+  const waiting = item.submission?.status === "pending" ? item.submission : null
+  const kid = waiting ? firstName(waiting.child.name) ?? "them" : null
+  const review = () => {
+    if (!waiting) return
+    setCompleting(true)
+    apollo.mutate({
+      mutation: ReviewTaskSubmissionDocument,
+      variables: { id: waiting.id, approve: true },
+      refetchQueries: ["taskSubmissions", "households", "childTasks", "child"],
+    })
+      .then(() => toast.success(`“${title}” is done. Nice work, ${kid}!`))
+      .catch((error) => toast.error(errorText(error, "Couldn't approve that")))
+      .finally(() => setCompleting(false))
+  }
+
+  // Steps can be ticked from here too, as well as on the kid's own screen
+  const tickStep = (index: number, done: boolean) =>
+    apollo.mutate({ mutation: TickChecklistStepDocument, variables: { id, index, done } })
+      .catch(() => toast.error("Couldn't tick that off"))
+
   const options: Option[] = [
-    { label: "Mark done", icon: "Check", onSelect: markDone },
+    ...(waiting ? [
+      { label: `Approve ${kid}'s “done”`, icon: "Check" as const, onSelect: review },
+      { label: "Send it back", icon: "Reset" as const, onSelect: () => setSendBackOpen(true) },
+    ] : [{ label: "Mark done", icon: "Check" as const, onSelect: markDone }]),
     // Only a task with a due date has one to put off
     ...(item.nextDueAt ? [{ label: "Snooze", icon: "Timer" as const, onSelect: () => setSnoozeOpen(true) }] : []),
     ...(canSkip ? [{ label: "Skip this time", icon: "TrackNext" as const, onSelect: skip }] : []),
@@ -208,11 +239,17 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
                 {assigneeLabel}
               </Badge>
             )}
+            {waiting && <Badge tone="ok" icon="Hand">{kid} says it&apos;s done</Badge>}
+            {!waiting && steps.length > 0 && item.checklistDone.length > 0 && (
+              <Badge>{item.checklistDone.length} of {steps.length} steps</Badge>
+            )}
+            {!!item.points && <Badge icon="Star">{item.points}</Badge>}
             {showHousehold && <Badge icon="Home">{item.household.name}</Badge>}
           </View>
         </Pressable>
         <View style={styles.actions}>
-          <CheckButton checked={completing} onPress={markDone} label={`Mark ${title} done`} />
+          <CheckButton checked={completing} onPress={markDone}
+            label={waiting ? `Approve ${kid}'s “done” for ${title}` : `Mark ${title} done`} />
           <IconButton icon="DotsHorizontal" label={`Options for ${title}`} onPress={() => setMenuOpen(true)} />
         </View>
       </View>
@@ -220,6 +257,18 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
       {showDetails && hasDetails && (
         <View style={styles.details}>
           {body && <Text style={styles.body}>{body}</Text>}
+          {steps.length > 0 && (
+            <View>
+              {steps.map((step, index) => {
+                const ticked = item.checklistDone.includes(index)
+                return (
+                  <Checkbox key={index} checked={ticked} onChange={() => tickStep(index, !ticked)}
+                    label={<Text style={[styles.body, ticked && styles.stepDone]}>{step}</Text>} />
+                )
+              })}
+            </View>
+          )}
+          {!!item.points && <Text style={styles.muted}>Earns {pointsLabel(item.points)} each time a kid does it</Text>}
           {lastDone && (
             <Text style={styles.muted}>
               Last done {shortDate(lastDone)} <Text style={styles.faint}>· {relativeDay(lastDone)}</Text>
@@ -235,6 +284,9 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
       </Modal>
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit task">
         {editOpen && <EditItemForm id={id} />}
+      </Modal>
+      <Modal open={sendBackOpen} onClose={() => setSendBackOpen(false)} title="Send it back?">
+        {waiting && <SendBackForm submissionId={waiting.id} kidName={waiting.child.name ?? "them"} title={title} />}
       </Modal>
       <Modal open={snoozeOpen} onClose={() => setSnoozeOpen(false)} title="Snooze task">
         <SnoozeItemForm id={id} title={title} nextDueAt={item.nextDueAt} assignees={assignees} />
@@ -259,6 +311,7 @@ const useStyles = makeStyles(({ colors }) => ({
   body: { ...text.sm, color: colors.ink, opacity: 0.9 },
   muted: { ...text.sm, color: colors.muted },
   faint: { opacity: 0.7 },
+  stepDone: { color: colors.muted, textDecorationLine: "line-through" },
 }))
 
 export default Item

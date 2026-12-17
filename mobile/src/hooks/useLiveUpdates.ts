@@ -8,21 +8,24 @@ import { type Cable, createCable } from "@/lib/cable"
 import { getToken } from "@/lib/token"
 
 // What the server can announce, as the names of the queries to refetch
-const LIVE_QUERIES = ["timelineItems", "leftovers", "households", "pets", "careTrip", "pauses", "shoppingList"] as const
+const LIVE_QUERIES = ["timelineItems", "leftovers", "households", "pets", "careTrip", "pauses", "shoppingList", "children"] as const
 type LiveQuery = (typeof LIVE_QUERIES)[number]
 const isLiveQuery = (value: unknown): value is LiveQuery => LIVE_QUERIES.includes(value as LiveQuery)
 
 // Deleting, restoring or purging a task or leftover also changes the recovery bin
 const ALSO_REFETCH: Partial<Record<LiveQuery, string[]>> = {
-  timelineItems: ["recoveryBin"],
+  // A kid's own list and page, and tasks waiting to be checked, are tasks too
+  timelineItems: ["recoveryBin", "childTasks", "child", "taskSubmissions"],
   leftovers: ["recoveryBin"],
   // A pet's own page, and the trip, which lists pets by name
   pets: ["pet", "careTrip"],
+  // A kid's page; the trip lists kids by name
+  children: ["child", "careTrip"],
 }
 const queriesFor = (changed: LiveQuery) => [changed, ...(ALSO_REFETCH[changed] ?? [])]
 
 // Everything that depends on which households you're in
-const MEMBERSHIP_QUERIES = ["households", "currentUser", "timelineItems", "leftovers", "recoveryBin", "pets", "careTrip", "pauses", "shoppingList"]
+const MEMBERSHIP_QUERIES = ["households", "currentUser", "timelineItems", "leftovers", "recoveryBin", "pets", "careTrip", "pauses", "shoppingList", "children"]
 
 type UserMessage = { removedFrom?: { id: string, name: string }, changed?: "notifications" }
 

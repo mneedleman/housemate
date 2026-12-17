@@ -1,0 +1,30 @@
+# import Child from "../fragments/child.gql"
+
+mutation editChild(
+  $id: ID!,
+  $householdId: ID,
+  $name: String,
+  $birthday: ISO8601Date,
+  $allergies: String,
+  $needsApproval: Boolean,
+  $medications: [MedicationEntryInput!],
+  $routine: [RoutineEntryInput!],
+  $contacts: [ContactEntryInput!],
+  $school: [SchoolEntryInput!],
+  $notes: [String!]
+) {
+  editChild(
+    id: $id,
+    name: $name,
+    birthday: $birthday,
+    allergies: $allergies,
+    needsApproval: $needsApproval,
+    medications: $medications,
+    routine: $routine,
+    contacts: $contacts,
+    school: $school,
+    notes: $notes
+  ) {
+    ...Child
+  }
+}

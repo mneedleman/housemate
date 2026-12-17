@@ -37,7 +37,9 @@ Ideas that haven't been planned yet. Move an entry up to Outstanding features on
 
 - **Splitting costs.** Record shared expenses and who owes whom.
 - **Effort weighting, points and gamification.** Weight tasks by effort so a bathroom clean counts
-  for more than watering a plant, with points or other rewards for doing them.
+  for more than watering a plant, with points or other rewards for doing them. Tasks can already
+  carry points, but only kids earn them (toward their allowance); this would extend effort and
+  rewards to the grown-ups, and to fairness in stats.
 - **Calendar sync.** Show tasks' due dates in people's calendars, e.g. an iCal feed or Google Calendar.
 - **Pausing a single task.** Pause one repeating task until a date, or until it's resumed, for
   seasonal jobs such as watering the garden or clearing gutters. While paused it isn't due, sends no
@@ -50,18 +52,25 @@ Ideas that haven't been planned yet. Move an entry up to Outstanding features on
 - **Shopping list extras.** Private items, several lists (e.g. one per store), categories for
   sorting in the shop, and telling housemates someone's at the store. Build these if people use
   the list.
-- **Checklists inside a task.** Steps within a task, e.g. "Deep clean the kitchen" broken into its parts.
 - **Rooms.** Group tasks by room or area.
 - **Pet care.** Keep track of the household's pets: feeding, walks, medication and vet visits.
-- **Child care.** Like the Pets page, for the household's kids: routines (meals, naps, bedtime),
-  allergies and medications, doctor and emergency contacts, school and pickup details, and house
-  rules. A babysitter gets a read-only care sheet link for the evening or trip, as pet sitters do
-  now. Needs more care with privacy than pets: what a sitter's link shows, and for how long.
+- **A lock on the kid's screen.** A kid's own screen ("Open Sam's tasks") runs on a parent's
+  phone, and its Done button goes straight back to the parent's app, where a kid could approve
+  their own tasks or pay themselves out. A parent's PIN (or a press-and-hold) to leave it would keep
+  them in. On the phone app, swiping back and Android's back button are already blocked there.
+  Decide whether the PIN is per parent or per household, how it's reset if forgotten, and whether
+  it also guards approving and paying out.
 - **Disaster prep.** Help a household get and stay ready for emergencies: an emergency kit and
   supplies to keep stocked and replace before they expire, and a shared plan for what to do.
 
 # Open questions
 
+- **Who gets the credit when a grown-up marks a kid's task done?** If a kid has said they've done
+  a task, a grown-up marking it done approves that, and the kid gets the credit and its points. But
+  if the kid hasn't, the grown-up who ticks it off gets the credit, since the app can't tell
+  whether the grown-up did it themselves. A parent ticking things off on a kid's behalf (a younger
+  kid without the app, say) leaves them without points. Decide whether marking done a task that's
+  only a kid's should ask "Did Sam do it?", credit the kid by default, or stay as it is.
 - **Should snoozing an overdue task notify anyone?** Snoozing a task someone's late on quietly
   moves its due date, and its assignee isn't told. Decide whether the assignee (or the household)
   should get a notification when someone else snoozes an overdue task.

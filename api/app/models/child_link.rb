@@ -34,15 +34,19 @@ class ChildLink < ApplicationRecord
   # Adds the kid to the household and makes `user` one of their parents. Checked under a lock, so
   # it can't be used twice at once.
   def use!(user, household)
-    with_lock do
+    parents = with_lock do
       raise Unusable, "That code has already been used. Ask for a new one." if used_at
       raise Unusable, "That code has expired. Ask for a new one." unless usable?
       raise Unusable, "Kids can't do that" if user.child?
 
+      # Told afterwards: who's a parent already, apart from whoever's using it
+      before = child.guardians.where.not(id: user.id).to_a
       household.users << child unless household.users.exists?(child.id)
       Guardianship.find_or_create_by!(child:, guardian: user)
       update!(used_at: Time.current, used_by: user)
+      before
     end
+    parents.each { |parent| Notification.child_joined!(user: parent, child:, by: user, household:) }
     HouseholdChannel.changed(household.id, "households")
     HouseholdChannel.changed(household.id, "children")
   end

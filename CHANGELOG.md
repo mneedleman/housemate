@@ -5,6 +5,29 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-17
 
+- **Kids,** in the menu, on the web and the phone app. Add your kids to a household without
+  giving them an account; they're assigned tasks and take turns like anyone else. Each kid's page
+  has their tasks, allowance, parents and care info (daily routine, medications, doctor and
+  emergency contacts, school and pickup, house rules), with "Share care info" to send it as text.
+- **A kid's own screen.** "Open Sam's tasks" turns the phone into big, simple cards for what's due
+  today and this week, with steps to tick and an "I did it!" button. If their tasks are checked
+  (on by default), a grown-up approves what they tick off or sends it back with a note, from the
+  dashboard, the Kids page or the task itself; ticking the task off approves it too.
+- **Steps inside a task.** A task can have a checklist, ticked off one step at a time, which
+  starts fresh each time it comes round. The kids' templates come with steps.
+- **Points and allowance.** Tasks can carry points that kids earn each time they're done. A kid's
+  page shows what they've earned and lets a parent pay it out, as money (set what a point is worth)
+  or a reward.
+- **Babysitting.** Plan babysitting from the Kids page, or add kids to a pet trip: the sitter's
+  care sheet link shows each kid's first name, age, allergies and care info, and stops working at
+  the end of the last day.
+- **Kids with two homes.** A parent makes a one-time code that the kid's other parent uses to add
+  them to their household. Each home sets when the kid is there, every other week or on set days,
+  and their tasks there are only due on those days, with turns passing to the next person while
+  they're away. The kid's other parents are told when they're added to another home.
+- **Reminders go to parents.** Kids never get notifications: reminders and overdue notices about
+  their tasks, and their turns coming round, go to their parents.
+- **Terms and privacy policy updated** for kids, effective December 31, 2026.
 - **"Don't remind me about this," per task,** in a task's menu: no more reminders or overdue
   notices about that task for you. Housemates still get theirs. It's offered on repeating tasks
   that are yours or unassigned, and the same menu item turns reminders back on.

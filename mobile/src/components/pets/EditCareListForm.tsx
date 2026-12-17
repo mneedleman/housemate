@@ -8,30 +8,33 @@ import FormInput from "../forms/FormInput"
 import { useModal } from "../modal/modalContext"
 import { toast } from "../toast/toast"
 import Button, { IconButton } from "../ui/Button"
-import { CARE_LISTS, type CareListKey, type CareRow, fromRows, toRows } from "./careLists"
-
-type Props = {
-  pet: PetFragment
-  list: CareListKey
-}
+import { CARE_LISTS, type CareField, type CareListKey, type CareRow, fromRows, toRows } from "./careLists"
 
 type Values = { rows: CareRow[] }
 
-/** Edits one of a pet's care lists as a whole: add, change, reorder and remove entries, then save */
-const EditCareListForm = ({ pet, list }: Props) => {
+type FormProps = {
+  columns: CareField[]
+  addLabel: string
+  existing: CareRow[]
+  /** Saves the rows (empty ones are dropped by whoever saves them) */
+  save: (rows: CareRow[]) => Promise<unknown>
+}
+
+/**
+ * Edits a care list as a whole: add, change, reorder and remove entries, then save. A pet's lists
+ * and a kid's use it.
+ */
+export const CareListForm = ({ columns, addLabel, existing, save }: FormProps) => {
   const styles = useStyles()
-  const { fields: columns, addLabel } = CARE_LISTS[list]
   const blank = () => Object.fromEntries(columns.map(({ name }) => [name, ""]))
-  const existing = toRows(pet, list)
 
   const formMethods = useForm<Values>({ defaultValues: { rows: existing.length ? existing : [blank()] } })
   const { control, handleSubmit, formState: { isSubmitting } } = formMethods
   const { fields, append, remove, move } = useFieldArray({ control, name: "rows" })
-  const [editPet] = useMutation(EditPetDocument)
   const { close } = useModal()
 
   const submit = handleSubmit(({ rows }) =>
-    editPet({ variables: { id: pet.id, [list]: fromRows(list, rows) } })
+    save(rows)
       .then(() => {
         toast.success("Saved")
         close()
@@ -73,6 +76,16 @@ const EditCareListForm = ({ pet, list }: Props) => {
         <FormActions submitLabel="Save" submitting={isSubmitting} onSubmit={() => submit()} />
       </View>
     </FormProvider>
+  )
+}
+
+/** Edits one of a pet's care lists */
+const EditCareListForm = ({ pet, list }: { pet: PetFragment, list: CareListKey }) => {
+  const [editPet] = useMutation(EditPetDocument)
+  const { fields, addLabel } = CARE_LISTS[list]
+  return (
+    <CareListForm columns={fields} addLabel={addLabel} existing={toRows(pet, list)}
+      save={(rows) => editPet({ variables: { id: pet.id, [list]: fromRows(list, rows) } })} />
   )
 }
 

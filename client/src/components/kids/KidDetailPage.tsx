@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from "@apollo/client/react"
-import { ArrowLeftIcon, CalendarIcon, EnterIcon, HomeIcon, Pencil1Icon, Share1Icon, TrashIcon } from "@radix-ui/react-icons"
+import { ArrowLeftIcon, CalendarIcon, EnterIcon, HomeIcon, Pencil1Icon, Share1Icon, Share2Icon, TrashIcon } from "@radix-ui/react-icons"
 import { useState } from "react"
 import { Link, Navigate, useNavigate, useParams } from "react-router"
 import { toast } from "react-toastify"
 import { ChildDocument, ChildTasksDocument, EditChildDocument, HouseholdsDocument, RemoveChildDocument } from "src/__generated__/types"
 import useToggle from "src/hooks/useToggle"
+import { shareText } from "src/utils/share"
 import { useAuth } from "../auth/authContext"
 import Modal from "../modal/Modal"
 import { useModal } from "../modal/modalContext"
@@ -18,6 +19,7 @@ import AllowanceCard from "./AllowanceCard"
 import CustodyForm from "./CustodyForm"
 import EditKidForm from "./EditKidForm"
 import KidCareSections, { KidHeader } from "./KidCareSections"
+import { kidCareText } from "./kidCareText"
 import { KID_LISTS, type KidListKey, fromKidRows, toKidRows } from "./kidLists"
 import { kidName } from "./kidUtils"
 import ParentsSection from "./ParentsSection"
@@ -83,9 +85,20 @@ const KidDetailPage = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link to="/kids" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
-        <ArrowLeftIcon /> All kids
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link to="/kids" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
+          <ArrowLeftIcon /> All kids
+        </Link>
+        {/* For a babysitter or relative who isn't on No Butler */}
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<Share2Icon />}
+          onClick={() => shareText({ title: `Looking after ${kid.name}`, text: kidCareText(kid), copied: `${kid.name}'s care info copied` })}
+        >
+          Share care info
+        </Button>
+      </div>
 
       <KidHeader kid={kid}>
         <div className="flex w-full gap-2 sm:w-auto">

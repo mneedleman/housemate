@@ -11,5 +11,16 @@ query careSheet($token: String!) {
     pets {
       ...Pet
     }
+    children {
+      id
+      name
+      age
+      allergies
+      medications { name dose schedule notes }
+      routine { task time }
+      contacts { name role phone address notes }
+      school { item details }
+      notes
+    }
   }
 }

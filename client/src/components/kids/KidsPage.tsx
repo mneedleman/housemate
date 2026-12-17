@@ -1,8 +1,10 @@
 import { useQuery } from "@apollo/client/react"
-import { ChevronRightIcon, EnterIcon, FaceIcon, PaperPlaneIcon, PlusIcon } from "@radix-ui/react-icons"
+import { ChevronRightIcon, EnterIcon, FaceIcon, PaperPlaneIcon, PlusIcon, Share2Icon } from "@radix-ui/react-icons"
 import { Link } from "react-router"
 import { CareTripDocument, type ChildFragment, ChildrenDocument, PetsDocument } from "src/__generated__/types"
 import useToggle from "src/hooks/useToggle"
+import { shortDate } from "src/utils/dateUtils"
+import { shareText } from "src/utils/share"
 import { useAuth } from "../auth/authContext"
 import { useCreate } from "../layout/CreateContext"
 import Modal from "../modal/Modal"
@@ -15,6 +17,8 @@ import Card from "../ui/Card"
 import EmptyState from "../ui/EmptyState"
 import { SkeletonList } from "../ui/Skeleton"
 import JoinKidForm from "./JoinKidForm"
+import { kidsCareText } from "./kidCareText"
+import { localDate } from "../pets/petUtils"
 import ReviewList from "./ReviewList"
 import { ageLabel, kidName, money, pointsLabel } from "./kidUtils"
 
@@ -91,6 +95,18 @@ const KidsPage = () => {
     )
   }
 
+  // As text, for a babysitter who'd rather not open a link. With babysitting planned, just its kids,
+  // with its dates and note up top.
+  const tripKids = trip ? kids.filter((kid) => trip.children.some((k) => k.id === kid.id)) : []
+  const shareAll = () => {
+    const shared = tripKids.length ? tripKids : kids
+    const intro = tripKids.length && trip ? [
+      `Babysitting, ${shortDate(localDate(trip.startsOn))} – ${shortDate(localDate(trip.endsOn))}`,
+      trip.message,
+    ].filter(Boolean).join("\n\n") : undefined
+    shareText({ title: "Care info for the kids", text: kidsCareText(shared, intro), copied: "Care info copied" })
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <ReviewList householdId={householdId} />
@@ -113,8 +129,11 @@ const KidsPage = () => {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {kids.map((kid) => <KidCard key={kid.id} {...kid} />)}
       </div>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={toggleJoin}>Add a kid with a code</Button>
+        <Button variant="secondary" size="sm" icon={<Share2Icon />} onClick={shareAll}>
+          {tripKids.length ? "Share babysitting care info" : "Share care info"}
+        </Button>
       </div>
 
       {joinModal}

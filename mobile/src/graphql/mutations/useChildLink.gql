@@ -1,0 +1,6 @@
+mutation useChildLink($code: String!) {
+  useChildLink(code: $code) {
+    id
+    name
+  }
+}

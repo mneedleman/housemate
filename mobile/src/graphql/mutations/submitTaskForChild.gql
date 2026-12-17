@@ -1,0 +1,8 @@
+# import TimelineItem from "../fragments/timelineItem.gql"
+
+# nextDueAt: the due date on screen, so a task someone's just done isn't done again
+mutation submitTaskForChild($id: ID!, $childId: ID!, $nextDueAt: ISO8601DateTime) {
+  submitTaskForChild(id: $id, childId: $childId, nextDueAt: $nextDueAt) {
+    ...TimelineItem
+  }
+}
