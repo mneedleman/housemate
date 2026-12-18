@@ -1,5 +1,5 @@
 import type { TimelineItemFragment } from "src/__generated__/types"
-import { DAY_MS, daysFromToday, relativeDay, startOfDay, timeOfDay, toDate, type Urgency, urgencyOf } from "src/utils/dateUtils"
+import { daysFromToday, relativeDay, timeOfDay, toDate, type Urgency, urgencyOf } from "src/utils/dateUtils"
 
 export type TimelineStatus = Urgency | "unscheduled"
 
@@ -34,51 +34,33 @@ export const byDueDate = (a: Pick<TimelineItemFragment, "nextDueAt">, b: Pick<Ti
   return da - db
 }
 
-/** The date one repeat interval before `date`, or null for a one-off. */
-const intervalBefore = (date: Date, { schedule }: Pick<TimelineItemFragment, "schedule">) => {
-  if (!schedule) return null
-  const before = new Date(date)
-  const { every, unit } = schedule
-  if (unit === "days") before.setDate(before.getDate() - every)
-  else if (unit === "weeks") before.setDate(before.getDate() - 7 * every)
-  else if (unit === "months") before.setMonth(before.getMonth() - every)
-  else if (unit === "years") before.setFullYear(before.getFullYear() - every)
-  else return null
-  return before
-}
-
-/** The repeat interval in calendar days (so a monthly item uses its month's length), or null. */
-const frequencyDays = (due: Date, item: Pick<TimelineItemFragment, "schedule">) => {
-  const start = intervalBefore(due, item)
-  if (!start) return null
-  const days = Math.round((startOfDay(due).getTime() - startOfDay(start).getTime()) / DAY_MS)
-  return days > 0 ? days : null
-}
-
 const clamp01 = (t: number) => Math.min(Math.max(t, 0), 1)
 
+// Dynamic item colors: how many days the shading spans on either side of the "soon" window
+/** A "later" item is at its greenest this many days or more before it's due. */
+const LATER_SPAN_DAYS = 14
+/** An overdue item reaches its full red this many days after it was due. */
+const OVERDUE_SPAN_DAYS = 7
+
 /**
- * Dynamic item colors: how far an item is through its status, from 0 to 1 (see statusShade).
- * The status (and so the color) is the same as without dynamic colors; this only sets the shade.
- * - later: from just done (0) to about to become due soon (1)
+ * Dynamic item colors: how far an item is through its status, from 0 to 1 (see statusShade),
+ * from the number of days until it's due. The status (and so the color) is the same as without
+ * dynamic colors; this only sets the shade.
+ * - later: from LATER_SPAN_DAYS or more out (0) to the day before it turns due soon (1)
  * - soon: from SOON_DAYS out (0) to due today (1)
- * - overdue: from 1 day overdue (0) to a whole repeat overdue (1)
- * Null when the status has no range to shade: unscheduled, or no repeat for later/overdue.
+ * - overdue: from 1 day overdue (0) to OVERDUE_SPAN_DAYS overdue (1)
+ * Null when unscheduled.
  */
-export const statusIntensity = (item: Pick<TimelineItemFragment, "nextDueAt" | "schedule"> & Partial<Pick<TimelineItemFragment, "dueTime">>) => {
+export const statusIntensity = (item: Pick<TimelineItemFragment, "nextDueAt"> & Partial<Pick<TimelineItemFragment, "dueTime">>) => {
   const due = toDate(item.nextDueAt)
   if (!due) return null
   const days = daysFromToday(due)
   // Late today, past its due time: only just overdue
   if (days === 0 && isLate(due, item.dueTime)) return 0
-  if (days >= 0 && days <= SOON_DAYS) return clamp01((SOON_DAYS - days) / SOON_DAYS)
-
-  const frequency = frequencyDays(due, item)
-  if (!frequency) return null
-  if (days < 0) return clamp01((-days - 1) / Math.max(frequency - 1, 1))
+  if (days < 0) return clamp01((-days - 1) / (OVERDUE_SPAN_DAYS - 1))
+  if (days <= SOON_DAYS) return clamp01((SOON_DAYS - days) / SOON_DAYS)
   // Days left out of the stretch before it turns "soon"
-  const laterSpan = frequency - SOON_DAYS - 1
-  return laterSpan > 0 ? clamp01(1 - (days - SOON_DAYS - 1) / laterSpan) : 1
+  return clamp01((LATER_SPAN_DAYS - days) / (LATER_SPAN_DAYS - SOON_DAYS - 1))
 }
 
 // The bar color and its pale end (see index.css)
