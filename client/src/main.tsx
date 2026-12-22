@@ -5,7 +5,7 @@ import './utils/install'
 import './utils/serviceWorker'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
+// Styles: index.css is linked from index.html and landing.html, so it loads before the first paint
 import App from './App.tsx'
 import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
 import { SetContextLink } from "@apollo/client/link/context"

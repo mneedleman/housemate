@@ -3,6 +3,12 @@
 Features added to Housemate, newest first, by the date they were committed. Dependency updates and
 internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
+## 2026-12-22
+
+- **The landing page is at `/` for everyone.** Signed-in visitors are no longer sent on to the
+  dashboard; it's at `/dashboard`.
+- **"Page not found"** for links to pages that don't exist, instead of being sent to the dashboard.
+
 ## 2026-12-17
 
 - **Kids,** in the menu, on the web and the phone app. Add your kids to a household without

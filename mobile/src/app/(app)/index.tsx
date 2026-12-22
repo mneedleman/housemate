@@ -75,7 +75,7 @@ const Quiet = ({ children }: { children: string }) => {
   return <Card style={styles.quiet}><Text style={styles.quietText}>{children}</Text></Card>
 }
 
-// The dashboard, at "/" (the web has it at /dashboard, and sends "/" there)
+// The dashboard, at "/" (the web has it at /dashboard)
 export default function DashboardScreen() {
   const styles = useStyles()
   const { currentUser } = useAuth()

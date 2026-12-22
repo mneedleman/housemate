@@ -28,3 +28,5 @@ RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN npm run build
 FROM caddy:2-alpine
 
 COPY --from=build /app/dist /srv
+# The app's routes, for deploy/Caddyfile: Caddy config, not part of the site
+RUN mv /srv/app-routes.caddy /etc/caddy/app-routes.caddy

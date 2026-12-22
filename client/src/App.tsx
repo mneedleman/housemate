@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Route, Routes } from 'react-router';
 import { ToastContainer } from 'react-toastify';
 import AuthPage from './components/auth/AuthPage';
 import AuthProvider from './components/auth/AuthProvider';
@@ -9,12 +9,14 @@ import ForgotPasswordPage from './components/auth/ForgotPasswordPage';
 import ResetPasswordPage from './components/auth/ResetPasswordPage';
 import VerifyEmailPage from './components/auth/VerifyEmailPage';
 import DashboardPage from './components/dashboard/DashboardPage';
+import NotFoundPage from './components/errors/NotFoundPage';
 import HouseholdsPage from './components/households/HouseholdsPage';
 import InvitePage from './components/invitations/InvitePage';
 import KidDetailPage from './components/kids/KidDetailPage';
 import KidModePage from './components/kids/KidModePage';
 import KidModeRoute from './components/kids/KidModeRoute';
 import KidsPage from './components/kids/KidsPage';
+import LandingPage from './components/landing/LandingPage';
 import LeftoversPage from './components/leftovers/LeftoversPage';
 import CareSheetPage from './components/pets/CareSheetPage';
 import PetDetailPage from './components/pets/PetDetailPage';
@@ -33,7 +35,8 @@ const App = () => {
   return (
     <AuthProvider>
       <SentryRoutes>
-        <Route index element={<Navigate to="/dashboard" replace />} />
+        {/* The public landing page, signed in or out */}
+        <Route index element={<LandingPage />} />
         <Route path={'/dashboard'} element={<AuthedRoute><DashboardPage /></AuthedRoute>} />
         <Route path={'/timeline'} element={<AuthedRoute><TimelinePage /></AuthedRoute>} />
         <Route path={'/login'} element={<AuthPage to={'/dashboard'} />} />
@@ -57,7 +60,9 @@ const App = () => {
         <Route path={'/stats'} element={<AuthedRoute><StatsPage /></AuthedRoute>} />
         <Route path={'/recovery-bin'} element={<AuthedRoute><RecoveryBinPage /></AuthedRoute>} />
         <Route path={'/account'} element={<AuthedRoute><AccountPage /></AuthedRoute>} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        {/* Caddy answers any path not listed above with a 404 (deploy/Caddyfile, from appRoutes in
+            vite.config.ts), and this page */}
+        <Route path="*" element={<NotFoundPage />} />
       </SentryRoutes>
       <ToastContainer
         position="top-center"

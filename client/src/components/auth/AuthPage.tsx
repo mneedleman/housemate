@@ -1,4 +1,4 @@
-import { Navigate, type To, useSearchParams } from "react-router"
+import { Link, Navigate, type To, useSearchParams } from "react-router"
 import useToggle from "../../hooks/useToggle";
 import AuthLayout from "./AuthLayout";
 import { cn } from "src/utils/cn";
@@ -51,9 +51,8 @@ const AuthPage = ({ to }: Props) => {
         ? <SignupForm toggleSignup={toggleSignup} />
         : <LoginForm to={to} toggleSignup={toggleSignup} />}
 
-      {/* A plain link, not a router <Link>: "/" is the separate landing page, not an app route */}
       <p className="mt-8 text-center text-sm text-muted">
-        New to No Butler? <a href="/" className="font-medium text-accent hover:underline">See what it does</a>
+        New to No Butler? <Link to="/" className="font-medium text-accent hover:underline">See what it does</Link>
       </p>
     </AuthLayout>
   )
