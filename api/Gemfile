@@ -16,6 +16,10 @@ gem "jwt", "~> 3.4"
 gem "paranoia", "~> 3.0"
 # Push notifications to phones and browsers (Web Push with VAPID)
 gem "web-push", "~> 3.1"
+# Feature flags, stored in Postgres, with a dashboard for system admins at /admin/flags (Features)
+gem "flipper", "~> 1.5"
+gem "flipper-active_record", "~> 1.5"
+gem "flipper-ui", "~> 1.5"
 
 # Error, trace, and log reporting; config/initializers/sentry.rb
 gem "sentry-ruby", "~> 7.3"

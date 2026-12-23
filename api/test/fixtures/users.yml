@@ -3,6 +3,8 @@
 # Table name: users
 #
 #  id                            :bigint           not null, primary key
+#  admin_sign_in_count           :integer          default(0), not null
+#  admin_signed_in_at            :datetime
 #  auth_version                  :integer          default(0), not null
 #  child                         :boolean          default(FALSE), not null
 #  dynamic_item_colors           :boolean          default(FALSE), not null
@@ -16,6 +18,7 @@
 #  password_digest               :string
 #  reminders_prompt_dismissed_at :datetime
 #  suggestions_enabled           :boolean          default(TRUE), not null
+#  system_admin                  :boolean          default(FALSE), not null
 #  terms_accepted_at             :datetime
 #  terms_accepted_version        :string
 #  time_zone                     :string

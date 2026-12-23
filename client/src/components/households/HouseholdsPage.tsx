@@ -28,10 +28,10 @@ const HouseholdsPage = () => {
 
   return (
     <div className="grid items-start gap-3 lg:grid-cols-2">
-      {households.map(({ name, id, users, isOwner, owner, pendingInvitations, myPrivateTaskCount, remindersMuted }) => (
+      {households.map(({ name, id, users, isOwner, owner, pendingInvitations, myPrivateTaskCount, remindersMuted, plan }) => (
         <HouseholdItem
           key={id}
-          {...{ name, id, users, isOwner, pendingInvitations, myPrivateTaskCount, remindersMuted }}
+          {...{ name, id, users, isOwner, pendingInvitations, myPrivateTaskCount, remindersMuted, plan }}
           ownerEmail={owner?.email}
         />
       ))}

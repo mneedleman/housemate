@@ -1,0 +1,4 @@
+# System admins only: a one-minute link that signs the browser in to the feature flags dashboard
+mutation adminFlagsUrl {
+  adminFlagsUrl
+}

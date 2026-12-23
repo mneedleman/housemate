@@ -3,6 +3,8 @@ query households {
     id
     name
     isOwner
+    # plus or free
+    plan
     # Deleted if you leave
     myPrivateTaskCount
     # Yours: no reminders or overdue notices for it

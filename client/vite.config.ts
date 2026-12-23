@@ -126,6 +126,7 @@ const seoFiles = (): Plugin => ({
         "Disallow: /reset-password/",
         "Disallow: /graphql",
         "Disallow: /cable",
+        "Disallow: /admin/",
         "",
         `Sitemap: ${appUrl}/sitemap.xml`,
         "",

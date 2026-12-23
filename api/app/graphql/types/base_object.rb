@@ -15,5 +15,23 @@ module Types
     def current_user
       context[:current_user]
     end
+
+    # Refuses (code FEATURE_UNAVAILABLE) unless the current user has the feature in the household:
+    # its flag is on and, if it's paid for, their plan or the household's includes it (Features).
+    # Pass the household the change is in, not the current one: a household on Plus mustn't unlock
+    # a feature in a free one. nil only for something that isn't in any household.
+    def require_feature!(key, household:)
+      return if Features.new(user: current_user, household:).enabled?(key)
+
+      message = Features.paid?(key) ? "That's part of No Butler Plus." : "That isn't available yet."
+      raise Plans::Refused.new(message, code: "FEATURE_UNAVAILABLE")
+    end
+
+    # Refuses (code FORBIDDEN) unless the current user is a system admin (users.system_admin)
+    def require_system_admin!
+      return if current_user&.system_admin?
+
+      raise GraphQL::ExecutionError.new("Only system admins can do that", extensions: { code: "FORBIDDEN" })
+    end
   end
 end

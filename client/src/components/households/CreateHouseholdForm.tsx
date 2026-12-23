@@ -1,12 +1,13 @@
-import { CombinedGraphQLErrors } from "@apollo/client"
 import { useMutation } from "@apollo/client/react"
 import { FormProvider, type SubmitHandler, useForm } from "react-hook-form"
 import { toast } from "react-toastify"
 import { CreateHouseholdDocument } from "src/__generated__/types"
+import { toastError } from "src/utils/plans"
 import { useAuth } from "../auth/authContext"
 import FormActions from "../forms/FormActions"
 import FormInput from "../forms/FormInput"
 import { useModal } from "../modal/modalContext"
+import Button from "../ui/Button"
 
 type FormValues = {
   name: string
@@ -22,20 +23,36 @@ const CreateHouseholdForm = () => {
     defaultValues: { name: "", makeCurrent: !currentUser?.householdId },
   })
   const { handleSubmit, register, formState: { isSubmitting } } = formMethods
+  // The free plan's one household is taken (households on Plus don't count): the API would refuse
+  const limit = currentUser?.householdLimit
+  const atLimit = limit?.max != null && limit.used >= limit.max
 
   const onSubmit: SubmitHandler<FormValues> = ({ name, makeCurrent }) =>
     createHousehold({
       variables: { name, makeCurrent },
       // Switching changes whose tasks and leftovers you see, and moves the "Current" badge
+      // currentUser for its household limit, too
       refetchQueries: makeCurrent
         ? ["households", "currentUser", "timelineItems", "leftovers"]
-        : ["households"],
+        : ["households", "currentUser"],
     }).then(() => {
       toast.success(makeCurrent ? `Switched to ${name.trim()}` : `${name.trim()} created`)
       close()
-    }).catch((error) =>
-      toast.error(CombinedGraphQLErrors.is(error) ? error.message : "Couldn't create that household")
+    }).catch((error) => toastError(error, "Couldn't create that household"))
+
+  if (atLimit) {
+    return (
+      <div className="flex flex-col gap-4">
+        <p className="rounded-xl bg-warn-soft p-4 text-sm text-warn">
+          The free plan includes one household, and you're already in {limit.used === 1 ? "one" : limit.used}. To start
+          another, leave your other household or upgrade to Plus.
+        </p>
+        <div className="flex justify-end">
+          <Button variant="secondary" onClick={close}>Close</Button>
+        </div>
+      </div>
     )
+  }
 
   return (
     <FormProvider {...formMethods}>

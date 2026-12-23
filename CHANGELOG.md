@@ -5,6 +5,12 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-22
 
+- **Plans.** Households can be on Plus, and people can have Plus of their own. The free plan
+  includes one household: creating or joining another (by invitation) needs Plus, unless that
+  household is on Plus. Anyone already in more than one keeps them. Households on Plus show a Plus
+  badge.
+- **Feature flags** for system admins, who turn features on for everyone, some people or
+  particular households from "Feature flags" in their account menu.
 - **The landing page is at `/` for everyone.** Signed-in visitors are no longer sent on to the
   dashboard; it's at `/dashboard`.
 - **"Page not found"** for links to pages that don't exist, instead of being sent to the dashboard.

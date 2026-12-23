@@ -1,7 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe "GraphQL createHousehold", type: :request do
-  let(:existing) { create(:household) }
+  # On Plus, so it doesn't count toward the free plan's one household (see "on the free plan" below)
+  let(:existing) { create(:household).tap { |household| household.entitlements.create!(product: "plus") } }
   let!(:user) { create(:user, household: existing, households: [ existing ]) }
 
   def create_household(variables, token: AuthToken.encode(user))
@@ -51,5 +52,35 @@ RSpec.describe "GraphQL createHousehold", type: :request do
       body = create_household({ name: "Beach House" }, token: nil)
       expect(body.dig("data", "createHousehold")).to be_nil
     }.not_to change(Household, :count)
+  end
+
+  describe "on the free plan" do
+    let(:existing) { create(:household, name: "Home") }
+
+    it "refuses a second household, with code PLAN_LIMIT" do
+      expect {
+        body = create_household({ name: "Beach House" })
+        expect(body.dig("errors", 0, "extensions", "code")).to eq("PLAN_LIMIT")
+        expect(body.dig("errors", 0, "message")).to include("The free plan includes one household")
+      }.not_to change(Household, :count)
+    end
+
+    it "lets someone in no household yet create one" do
+      user.update!(household: nil, households: [])
+
+      expect(create_household({ name: "Beach House" }).dig("data", "createHousehold", "name")).to eq("Beach House")
+    end
+
+    it "lets someone with Plus of their own create another" do
+      user.entitlements.create!(product: "plus")
+
+      expect(create_household({ name: "Beach House" }).dig("data", "createHousehold", "name")).to eq("Beach House")
+    end
+
+    it "counts a household whose Plus has ended" do
+      existing.entitlements.create!(product: "plus", starts_at: 2.months.ago, ends_at: 1.month.ago)
+
+      expect(create_household({ name: "Beach House" }).dig("errors", 0, "extensions", "code")).to eq("PLAN_LIMIT")
+    end
   end
 end

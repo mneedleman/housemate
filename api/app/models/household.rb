@@ -18,6 +18,8 @@
 #  fk_rails_...  (owner_id => users.id)
 #
 class Household < ApplicationRecord
+  # Feature flags can be turned on for particular households (Features)
+  include Flipper::Identifier
   # Someone leaving or being removed is no longer responsible for its tasks, and their private
   # tasks there are deleted
   has_and_belongs_to_many :users, after_remove: :release_tasks
@@ -44,6 +46,9 @@ class Household < ApplicationRecord
 
   has_many :rotations, through: :timeline_items
   has_many :allowance_payouts, dependent: nil
+  # Its plan (Plans): what it's paid for. Left in place when the household is deleted, as a record
+  # of what was paid for (Entitlement).
+  has_many :entitlements, as: :owner, dependent: nil
 
   # What a kid's point is worth here, in cents (AllowancePayout); nil: points aren't money
   validates :point_value_cents, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 10_000 },

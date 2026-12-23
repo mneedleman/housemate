@@ -14,5 +14,14 @@ query currentUser {
     termsAccepted
     remindersPromptDismissed
     hasPushSubscription
+    # Can open the feature flags dashboard (adminFlagsUrl)
+    systemAdmin
+    # Features off for you in your current household (useFeature); any not listed is on
+    disabledFeatures
+    # The free plan's one household: creating or joining past it is refused (PLAN_LIMIT)
+    householdLimit {
+      max
+      used
+    }
   }
 }
