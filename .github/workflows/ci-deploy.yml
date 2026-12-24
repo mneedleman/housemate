@@ -8,22 +8,14 @@ on:
 jobs:
   api:
     name: API tests
-    runs-on: ubuntu-latest
+    # 24.04, not ubuntu-latest: its preinstalled PostgreSQL is 16, as in production (26.04's is 18).
+    # The runner's own PostgreSQL rather than a postgres image, because pulling one keeps failing:
+    # GitHub's runners share IP addresses, so anonymous pulls run into Docker Hub's rate limit (429)
+    # and Amazon's public mirror's data limit ("Data limit exceeded").
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: api
-
-    services:
-      postgres:
-        # Docker Hub's official image, from Amazon's public mirror: GitHub's runners share IP
-        # addresses, so anonymous pulls from Docker Hub itself often hit its rate limit (429)
-        image: public.ecr.aws/docker/library/postgres:16
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=5
 
     env:
       RAILS_ENV: test
@@ -33,6 +25,20 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Off by default on the runner. The postgres role gets the password the specs connect with
+      # (DB_PASSWORD), over TCP on localhost:5432. Stops if it isn't 16, production's version, so a
+      # change to the runner image can't quietly test against another one.
+      - name: Start PostgreSQL 16
+        # Somewhere the postgres user can read, so psql doesn't warn about the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          sudo systemctl start postgresql.service
+          timeout 60 bash -c 'until sudo -u postgres psql -c "SELECT 1" >/dev/null 2>&1; do sleep 1; done'
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "ALTER USER postgres PASSWORD 'postgres'"
+          version=$(sudo -u postgres psql -tAc "SHOW server_version_num")
+          echo "PostgreSQL $version"
+          [ "${version:0:2}" = "16" ] || { echo "::error::Expected PostgreSQL 16 (production's), got $version"; exit 1; }
 
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
