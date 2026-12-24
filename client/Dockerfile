@@ -21,6 +21,9 @@ ENV VITE_APP_URL=$VITE_APP_URL
 ARG VITE_SENTRY_DSN=""
 ARG VITE_SENTRY_RELEASE=""
 ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN VITE_SENTRY_RELEASE=$VITE_SENTRY_RELEASE
+# Cloudflare Turnstile site key (the bot check on signup and password reset); empty = no bot check
+ARG VITE_TURNSTILE_SITE_KEY=""
+ENV VITE_TURNSTILE_SITE_KEY=$VITE_TURNSTILE_SITE_KEY
 # SENTRY_AUTH_TOKEN comes in as a build secret (never stored in an image layer) and lets the
 # build upload source maps to Sentry. Without it the build still works, just without uploads.
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN npm run build

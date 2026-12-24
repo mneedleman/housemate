@@ -6,6 +6,7 @@ import { FormProvider, useForm } from "react-hook-form"
 import { Text, View } from "react-native"
 import { RequestPasswordResetDocument, type RequestPasswordResetMutationVariables } from "@/__generated__/types"
 import AuthLayout from "@/components/auth/AuthLayout"
+import BotCheck, { useBotCheck } from "@/components/auth/BotCheck"
 import TextLink from "@/components/auth/TextLink"
 import FormInput from "@/components/forms/FormInput"
 import { toast } from "@/components/toast/toast"
@@ -20,11 +21,18 @@ export default function ForgotPasswordScreen() {
   const formMethods = useForm<RequestPasswordResetMutationVariables>()
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const [sentTo, setSentTo] = useState<string | null>(null)
+  const botCheck = useBotCheck()
 
-  const submit = handleSubmit(({ email }) =>
-    requestReset({ variables: { email: email.trim() } })
+  const submit = handleSubmit(({ email }) => {
+    if (botCheck.waiting) return void toast.info("One moment: checking that you're not a robot.")
+
+    return requestReset({ variables: { email: email.trim(), botCheckToken: botCheck.token } })
       .then(() => setSentTo(email.trim()))
-      .catch((error) => toast.error(CombinedGraphQLErrors.is(error) ? error.message : "Couldn't send a reset link")))
+      .catch((error) => {
+        botCheck.reset() // its token is used up
+        toast.error(CombinedGraphQLErrors.is(error) ? error.message : "Couldn't send a reset link")
+      })
+  })
 
   return (
     <AuthLayout
@@ -55,6 +63,7 @@ export default function ForgotPasswordScreen() {
             errorMessage="Enter your email"
             required
           />
+          <BotCheck {...botCheck.widget} />
           <Button size="lg" block loading={isSubmitting} onPress={() => submit()} style={styles.submit}>Send reset link</Button>
         </View>
         </FormProvider>

@@ -1,3 +1,4 @@
-mutation signup($email: String!, $password: String!, $name: String!, $invitationToken: String) {
-	signup(email: $email, password: $password, name: $name, invitationToken: $invitationToken)
+# botCheckToken: Cloudflare Turnstile's token (BotCheck), needed without an invitation when the bot check is on
+mutation signup($email: String!, $password: String!, $name: String!, $invitationToken: String, $botCheckToken: String) {
+	signup(email: $email, password: $password, name: $name, invitationToken: $invitationToken, botCheckToken: $botCheckToken)
 }

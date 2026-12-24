@@ -5,12 +5,16 @@ module Mutations
     included do
       field :signup, GraphQL::Types::JSON, null: true,
         description: "From an invitation link, creates the account and returns { token }. Otherwise returns " \
-          "{ verificationSent: true } and emails a confirmation link, whether or not the email already has an account." do
+          "{ verificationSent: true } and emails a confirmation link, whether or not the email already has an account. " \
+          "The account is only created when that link is opened (verifyEmail)." do
         argument :email, String, required: true
         argument :password, String, required: true
         argument :name, String
         argument :invitation_token, String, required: false,
           description: "From an invitation link: joins that household. The email must match the invitation."
+        argument :bot_check_token, String, required: false,
+          description: "The Cloudflare Turnstile token (BotCheck). Needed without an invitation, when the bot check is on; " \
+            "refused with code BOT_CHECK_FAILED otherwise."
       end
 
       field :login, GraphQL::Types::JSON, null: true do
@@ -19,13 +23,16 @@ module Mutations
       end
 
       field :verify_email, GraphQL::Types::JSON, null: true,
-        description: "Confirms the email address from an emailed link and returns { token }." do
+        description: "Opens the emailed link: creates the account from a signup's link (or confirms the email of an " \
+          "account made before signups waited for their link) and returns { token }." do
         argument :token, String, required: true
       end
 
       field :request_password_reset, GraphQL::Types::Boolean, null: false,
         description: "Emails a reset link if the address has an account. Always returns true, so it doesn't reveal which do." do
         argument :email, String, required: true
+        argument :bot_check_token, String, required: false,
+          description: "The Cloudflare Turnstile token (BotCheck). Needed when the bot check is on."
       end
 
       field :reset_password, GraphQL::Types::JSON, null: true,
@@ -129,11 +136,15 @@ module Mutations
       create_auth_token(current_user)
     end
 
-    def signup(email:, password:, name:, invitation_token: nil)
+    # An invitation link already proves it's a person someone invited, so only signups without one
+    # need the bot check
+    def signup(email:, password:, name:, invitation_token: nil, bot_check_token: nil)
       AuthThrottle.check!(context[:ip])
       AuthThrottle.record!(context[:ip])
+      return signup_from_invitation(email:, password:, name:, invitation_token:) if invitation_token
 
-      invitation_token ? signup_from_invitation(email:, password:, name:, invitation_token:) : signup_with_verification(email:, password:, name:)
+      BotCheck.verify!(bot_check_token, ip: context[:ip])
+      signup_with_verification(email:, password:, name:)
     end
 
     # Unknown email and wrong password both return nil, and authenticate_by takes the same
@@ -154,17 +165,21 @@ module Mutations
       sign_in(user)
     end
 
+    # A signup's link (PendingSignup) creates the account. The other kind, for an account made before
+    # signups waited for their link, is still sent when one of those logs in unconfirmed.
     def verify_email(token:)
-      user = User.find_by_token_for(:email_verification, token) or
-        raise GraphQL::ExecutionError, "This link is invalid or has expired. Log in to get a new one."
+      user = User.find_by_token_for(:email_verification, token)&.tap(&:verify_email!) || PendingSignup.confirm!(token) or
+        raise GraphQL::ExecutionError, "This link is invalid or has expired. Sign up again to get a new one."
 
-      user.verify_email!
       sign_in(user)
+    rescue PendingSignup::AlreadyRegistered
+      raise GraphQL::ExecutionError, "This email already has an account, so this link has been used. Log in instead."
     end
 
-    def request_password_reset(email:)
+    def request_password_reset(email:, bot_check_token: nil)
       AuthThrottle.check!(context[:ip])
       AuthThrottle.record!(context[:ip])
+      BotCheck.verify!(bot_check_token, ip: context[:ip])
 
       if (user = User.find_by(email: email.strip.downcase))
         send_account_email(user, :reset_password)
@@ -200,22 +215,21 @@ module Mutations
     # Responds the same whether or not the email has an account: a new account gets a
     # confirmation link, an existing one gets a "you already have an account" email.
     # Other validation errors (e.g. a short password) are still shown, for both.
+    #
+    # Nothing is saved: the link carries the signup, and opening it creates the account
+    # (PendingSignup). An account left unconfirmed from before then counts as not taken: whoever
+    # opens a link for the address gets it.
     def signup_with_verification(email:, password:, name:)
       user = User.new(email:, password:, name:, **User.terms_accepted_now)
       user.validate
-      taken = user.errors.of_kind?(:email, :taken)
       user.errors.delete(:email, :taken)
       raise GraphQL::ExecutionError, user.errors.full_messages.to_sentence if user.errors.any?
 
-      if taken
-        send_account_email(User.find_by(email: user.email), :signup_attempt)
-      else
-        begin
-          user.save!
-          send_account_email(user, :verify_email)
-        rescue ActiveRecord::RecordNotUnique
-          # Lost a race with a simultaneous signup for the same email; respond the same way
-        end
+      existing = User.find_by(email: user.email)
+      if existing&.email_verified?
+        send_account_email(existing, :signup_attempt)
+      elsif AccountEmailThrottle.allow?(user.email)
+        AccountMailer.with(email: user.email, token: PendingSignup.token_for(user)).verify_email.deliver_later
       end
       { verificationSent: true }
     end

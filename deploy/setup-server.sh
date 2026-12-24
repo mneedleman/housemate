@@ -68,6 +68,11 @@ cat > /etc/cron.d/housemate-invitations <<EOF
 15 4 * * * $APP_USER bash $BASE/app/deploy/purge-invitations.sh >> $BASE/invitations.log 2>&1
 EOF
 
+echo "==> Installing daily cleanup of unconfirmed accounts (04:30, deletes ones made over 30 days ago with nothing in them)"
+cat > /etc/cron.d/housemate-unconfirmed-users <<EOF
+30 4 * * * $APP_USER bash $BASE/app/deploy/purge-unconfirmed-users.sh >> $BASE/unconfirmed-users.log 2>&1
+EOF
+
 echo "==> Installing hourly task reminders (each person gets theirs at the hour they chose)"
 cat > /etc/cron.d/housemate-reminders <<EOF
 0 * * * * $APP_USER bash $BASE/app/deploy/send-reminders.sh >> $BASE/reminders.log 2>&1

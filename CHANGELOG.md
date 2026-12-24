@@ -3,6 +3,13 @@
 Features added to Housemate, newest first, by the date they were committed. Dependency updates and
 internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
+## 2026-12-24
+
+- **Bot check on sign-up and password reset.** Most people won't notice it; anyone Cloudflare isn't sure about gets
+  a checkbox to tick.
+- **Accounts are created when you open the confirmation link,** not when you fill in the sign-up form.
+- **Accounts never confirmed are deleted after 30 days,** if they have no household or tasks.
+
 ## 2026-12-22
 
 - **Plans.** Households can be on Plus, and people can have Plus of their own. The free plan

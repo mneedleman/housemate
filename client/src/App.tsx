@@ -5,6 +5,7 @@ import AuthPage from './components/auth/AuthPage';
 import AuthProvider from './components/auth/AuthProvider';
 import AccountPage from './components/account/AccountPage';
 import AuthedRoute from './components/auth/AuthedRoute';
+import BotCheckPage from './components/auth/BotCheckPage';
 import ForgotPasswordPage from './components/auth/ForgotPasswordPage';
 import ResetPasswordPage from './components/auth/ResetPasswordPage';
 import VerifyEmailPage from './components/auth/VerifyEmailPage';
@@ -41,6 +42,8 @@ const App = () => {
         <Route path={'/timeline'} element={<AuthedRoute><TimelinePage /></AuthedRoute>} />
         <Route path={'/login'} element={<AuthPage to={'/dashboard'} />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        {/* Only the bot check, for the mobile app's WebView */}
+        <Route path="/bot-check" element={<BotCheckPage />} />
         {/* Emailed account links; work signed in or out */}
         <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
         <Route path="/reset-password/:token" element={<ResetPasswordPage />} />

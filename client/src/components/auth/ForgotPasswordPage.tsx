@@ -6,6 +6,7 @@ import { FormProvider, type SubmitHandler, useForm } from "react-hook-form"
 import { Link } from "react-router"
 import { toast } from "react-toastify"
 import { RequestPasswordResetDocument, type RequestPasswordResetMutationVariables } from "src/__generated__/types"
+import useBotCheck, { botCheckWaitMessage } from "src/hooks/useBotCheck"
 import FormInput from "../forms/FormInput"
 import Button from "../ui/Button"
 import AuthLayout from "./AuthLayout"
@@ -16,11 +17,18 @@ const ForgotPasswordPage = () => {
   const formMethods = useForm<RequestPasswordResetMutationVariables>()
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const [sentTo, setSentTo] = useState<string | null>(null)
+  const { enabled: botCheckOn, token: botCheckToken, failed: botCheckFailed, reset: resetBotCheck, attach: attachBotCheck } = useBotCheck()
 
-  const onSubmit: SubmitHandler<RequestPasswordResetMutationVariables> = ({ email }) =>
-    requestReset({ variables: { email } })
+  const onSubmit: SubmitHandler<RequestPasswordResetMutationVariables> = ({ email }) => {
+    if (botCheckOn && !botCheckToken) return void toast.info(botCheckWaitMessage(botCheckFailed))
+
+    return requestReset({ variables: { email, botCheckToken } })
       .then(() => setSentTo(email.trim()))
-      .catch((error) => toast.error(CombinedGraphQLErrors.is(error) ? error.message : "Couldn't send a reset link"))
+      .catch((error) => {
+        resetBotCheck() // its token is used up
+        toast.error(CombinedGraphQLErrors.is(error) ? error.message : "Couldn't send a reset link")
+      })
+  }
 
   return (
     <AuthLayout
@@ -48,6 +56,7 @@ const ForgotPasswordPage = () => {
               errorMessage="Enter your email"
               required
             />
+            {botCheckOn && <div ref={attachBotCheck} className="flex justify-center" />}
             <Button type="submit" size="lg" block loading={isSubmitting} className="mt-2">
               Send reset link
             </Button>

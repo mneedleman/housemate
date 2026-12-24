@@ -149,6 +149,19 @@ Push to `master`. The first deploy builds every image on the server, which takes
 - **Rails console:** `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails console`
 - **Backups:** `/opt/housemate/backups/` (weekly on Sundays, last 4 kept). Restore instructions are at the top of `backup.sh`. They're on the same server as the database, so also keep a copy somewhere else (Lightsail snapshots cover the whole disk).
   These live on the same disk as the database, so the Lightsail snapshots are what protect you if the instance itself is lost.
+- **Bot check (Cloudflare Turnstile):** signing up and asking for a password reset need a Turnstile token, so bots
+  can't use the forms to send email to addresses they choose. Create a widget in the Cloudflare dashboard (Turnstile,
+  free; mode "Managed") for the app's domain, then put both keys in `/opt/housemate/.env` and deploy:
+  `TURNSTILE_SITE_KEY=...` (built into the web app) and `TURNSTILE_SECRET_KEY=...` (the API checks tokens with it).
+  Set both or neither: with only the secret, nobody can sign up; with neither, there's no check (as in development).
+  The mobile app needs nothing: it shows the web app's `/bot-check` page. Signups don't make an account until the
+  emailed link is opened (`api/app/lib/pending_signup.rb`), so a bot that gets through leaves no account behind.
+- **Unconfirmed account cleanup:** a daily cron job (`purge-unconfirmed-users.sh`, 04:30, logged to
+  `/opt/housemate/unconfirmed-users.log`) deletes accounts whose email was never confirmed, 30 days after they were
+  made, but only ones in no household and with no tasks, leftovers, kids or plans. New signups don't make these any
+  more; they're left from before. On a server set up before this existed, rerun `sudo bash setup-server.sh
+  YOUR_DOMAIN` to install it. Run it by hand with
+  `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails users:purge_unconfirmed`.
 - **Invitation cleanup:** a daily cron job (`purge-invitations.sh`, 04:15, logged to `/opt/housemate/invitations.log`)
   deletes invitations that were never accepted, 30 days after they expired or were canceled, so invited people's email
   addresses aren't kept for good (the privacy policy says so). On a server set up before this existed, rerun

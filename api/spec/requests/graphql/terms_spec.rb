@@ -1,6 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe "GraphQL terms of service", type: :request do
+  include ActiveJob::TestHelper
   let(:household) { create(:household) }
   let(:user) { create(:user, household:, households: [ household ]) }
   let(:housemate) { create(:user, household:, households: [ household ], **User.terms_accepted_now) }
@@ -43,8 +44,12 @@ RSpec.describe "GraphQL terms of service", type: :request do
   end
 
   describe "signing up" do
-    it "counts as agreeing" do
-      gql('mutation { signup(email: "new@example.com", password: "a long password 123", name: "New") }', as: nil)
+    it "counts as agreeing, once the emailed link makes the account" do
+      perform_enqueued_jobs do
+        gql('mutation { signup(email: "new@example.com", password: "a long password 123", name: "New") }', as: nil)
+      end
+      token = ActionMailer::Base.deliveries.last.text_part.body.to_s[%r{/verify-email/(\S+)}, 1]
+      gql("mutation($t: String!) { verifyEmail(token: $t) }", { t: token }, as: nil)
 
       expect(User.find_by!(email: "new@example.com")).to be_terms_accepted
     end

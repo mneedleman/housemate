@@ -4,9 +4,11 @@ import { Text, View } from "react-native"
 import type { SignupMutationVariables } from "@/__generated__/types"
 import { useAuth } from "@/auth/authContext"
 import { makeStyles, text, useTheme } from "@/lib/theme"
+import { toast } from "../toast/toast"
 import FormInput from "../forms/FormInput"
 import Button from "../ui/Button"
 import Icon from "../ui/Icon"
+import BotCheck, { useBotCheck } from "./BotCheck"
 import TermsAgreement from "./TermsAgreement"
 import TextLink from "./TextLink"
 
@@ -16,10 +18,16 @@ const SignupForm = ({ toggleSignup }: { toggleSignup: () => void }) => {
   const formMethods = useForm<SignupMutationVariables>()
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const [sentTo, setSentTo] = useState<string | null>(null)
+  const botCheck = useBotCheck()
 
   const submit = handleSubmit((data) => {
+    if (botCheck.waiting) return void toast.info("One moment: checking that you're not a robot.")
+
     const email = data.email.trim()
-    return signup({ ...data, email }).then((sent) => { if (sent) setSentTo(email) })
+    return signup({ ...data, email, botCheckToken: botCheck.token }).then((sent) => {
+      if (sent) setSentTo(email)
+      else botCheck.reset() // its token is used up
+    })
   })
 
   if (sentTo) return <CheckYourEmail email={sentTo} onBack={toggleSignup} />
@@ -64,6 +72,7 @@ const SignupForm = ({ toggleSignup }: { toggleSignup: () => void }) => {
             validate={(value) => String(value ?? "").length >= 8 || "Use at least 8 characters"}
             required
           />
+          <BotCheck {...botCheck.widget} />
           <Button size="lg" block loading={isSubmitting} onPress={() => submit()} style={styles.submit}>Create account</Button>
           <TermsAgreement />
         </View>

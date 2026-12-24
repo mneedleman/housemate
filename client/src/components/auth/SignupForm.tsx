@@ -1,7 +1,9 @@
 import { EnvelopeClosedIcon, LockClosedIcon, PersonIcon } from "@radix-ui/react-icons"
 import { useState } from "react"
 import { FormProvider, type SubmitHandler, useForm } from "react-hook-form"
+import { toast } from "react-toastify"
 import type { SignupMutationVariables } from "src/__generated__/types"
+import useBotCheck, { botCheckWaitMessage } from "src/hooks/useBotCheck"
 import FormInput from "../forms/FormInput"
 import TermsAgreement from "./TermsAgreement"
 import Button from "../ui/Button"
@@ -15,9 +17,16 @@ const SignupForm = ({ toggleSignup }: Props) => {
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const { signup } = useAuth();
   const [sentTo, setSentTo] = useState<string | null>(null)
+  const { enabled: botCheckOn, token: botCheckToken, failed: botCheckFailed, reset: resetBotCheck, attach: attachBotCheck } = useBotCheck()
 
-  const onSubmit: SubmitHandler<SignupMutationVariables> = (data) =>
-    signup(data).then((sent) => sent && setSentTo(data.email.trim()))
+  const onSubmit: SubmitHandler<SignupMutationVariables> = (data) => {
+    if (botCheckOn && !botCheckToken) return void toast.info(botCheckWaitMessage(botCheckFailed))
+
+    return signup({ ...data, botCheckToken }).then((sent) => {
+      if (sent) setSentTo(data.email.trim())
+      else resetBotCheck() // its token is used up
+    })
+  }
 
   if (sentTo) return <CheckYourEmail email={sentTo} onBack={toggleSignup} />
 
@@ -55,6 +64,7 @@ const SignupForm = ({ toggleSignup }: Props) => {
           validate={(value) => String(value ?? "").length >= 8 || "Use at least 8 characters"}
           required
         />
+        {botCheckOn && <div ref={attachBotCheck} className="flex justify-center" />}
         <Button type="submit" size="lg" block loading={isSubmitting} className="mt-2">
           Create account
         </Button>

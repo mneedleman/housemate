@@ -48,7 +48,9 @@ class User < ApplicationRecord
   # Validations as has_secure_password's own (a password on create, at most 72 bytes, bcrypt's
   # limit), but only for grown-ups
   has_secure_password validations: false
-  validates :password, presence: true, on: :create, unless: :child?
+  # A digest alone will do: a signup's link carries the digest of the password checked when they
+  # signed up, never the password (PendingSignup)
+  validates :password, presence: true, on: :create, unless: -> { child? || password_digest.present? }
   validates :password, length: { minimum: 8, maximum: ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED },
     allow_nil: true
   validates :password, confirmation: true, allow_nil: true
@@ -64,6 +66,28 @@ class User < ApplicationRecord
 
   scope :adults, -> { where(child: false) }
   scope :kids, -> { where(child: true) }
+
+  # Accounts never confirmed are deleted after this. Signups no longer make any (PendingSignup), so
+  # these are left from before, mostly bots'.
+  UNCONFIRMED_KEEP_FOR = 30.days
+  # Never confirmed, made over UNCONFIRMED_KEEP_FOR ago, and with nothing to lose: in no household
+  # and owning none, on no task (made, assigned or done) or leftover, nobody's parent, no plan.
+  # Without a confirmed email they can't have signed in, so this is belt and braces.
+  scope :abandoned_unconfirmed, ->(now = Time.current) {
+    adults.where(email_verified_at: nil).where(created_at: ...(now - UNCONFIRMED_KEEP_FOR))
+      .where("NOT EXISTS (SELECT 1 FROM households_users m WHERE m.user_id = users.id)")
+      .where("NOT EXISTS (SELECT 1 FROM households h WHERE h.owner_id = users.id)")
+      .where("NOT EXISTS (SELECT 1 FROM timeline_items t WHERE t.user_id = users.id OR users.id = ANY(t.assignee_ids))")
+      .where("NOT EXISTS (SELECT 1 FROM timeline_item_instances i WHERE i.user_id = users.id OR users.id = ANY(i.assignee_ids))")
+      .where("NOT EXISTS (SELECT 1 FROM leftovers l WHERE l.user_id = users.id)")
+      .where("NOT EXISTS (SELECT 1 FROM guardianships g WHERE g.guardian_id = users.id)")
+      .where("NOT EXISTS (SELECT 1 FROM entitlements e WHERE e.owner_type = 'User' AND e.owner_id = users.id)")
+  }
+
+  # Deletes abandoned_unconfirmed accounts. Returns how many were deleted.
+  def self.purge_abandoned_unconfirmed!(now: Time.current)
+    abandoned_unconfirmed(now).find_each.count(&:destroy!)
+  end
 
   # A kid's care info, and the grown-ups responsible for them
   has_one :child_profile, dependent: nil

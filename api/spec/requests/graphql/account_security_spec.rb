@@ -47,30 +47,79 @@ RSpec.describe "Account security", type: :request do
   end
 
   describe "signing up without an invitation" do
-    it "emails a confirmation link instead of signing in, and the link signs in once" do
-      body = signup("new@example.com")
+    it "creates no account until the emailed link is opened, then the link signs in once" do
+      body = signup("New@Example.com")
 
       expect(body.dig("data", "signup")).to eq("verificationSent" => true)
-      user = User.find_by(email: "new@example.com")
-      expect(user).not_to be_email_verified
+      expect(User.find_by(email: "new@example.com")).to be_nil
       expect(ActionMailer::Base.deliveries.last.subject).to eq("Confirm your email for No Butler")
+      expect(ActionMailer::Base.deliveries.last.to).to eq([ "new@example.com" ])
 
       token = link_from_last_email("verify-email")
       session = verify(token).dig("data", "verifyEmail", "token")
       expect(current_email(session)).to eq("new@example.com")
-      expect(user.reload).to be_email_verified
-      expect(verify(token).dig("errors", 0, "message")).to match(/invalid or has expired/)
+      user = User.find_by(email: "new@example.com")
+      expect(user).to be_email_verified
+      expect(user.name).to eq("N")
+      expect(user.authenticate(password)).to be_truthy
+      expect(user).to be_terms_accepted
+      expect(verify(token).dig("errors", 0, "message")).to match(/already has an account/)
     end
 
-    it "won't log in until the email is confirmed, and re-sends the link" do
+    it "carries the signup in the link encrypted, so nothing in it can be read" do
       signup("new@example.com")
-      ActionMailer::Base.deliveries.clear
+      token = link_from_last_email("verify-email")
+      decoded = token.split("--").map { |part| Base64.urlsafe_decode64(part) rescue "" }.join
 
-      body = login("new@example.com")
+      [ token, decoded ].each do |text|
+        expect(text).not_to include("new@example.com")
+        expect(text).not_to include(password)
+        expect(text).not_to include("$2a$")
+      end
+    end
 
+    it "refuses a link that's expired or been changed" do
+      signup("new@example.com")
+      token = link_from_last_email("verify-email")
+
+      expect(verify("#{token}x").dig("errors", 0, "message")).to match(/invalid or has expired/)
+      travel(PendingSignup::EXPIRES_IN + 1.minute) do
+        expect(verify(token).dig("errors", 0, "message")).to match(/invalid or has expired/)
+      end
+      expect(User.find_by(email: "new@example.com")).to be_nil
+    end
+
+    it "doesn't let a second signup's link take over an account the first one made" do
+      signup("new@example.com")
+      first = link_from_last_email("verify-email")
+      signup("new@example.com", "a-different-password")
+      second = link_from_last_email("verify-email")
+
+      verify(first)
+      expect(verify(second).dig("errors", 0, "message")).to match(/already has an account/)
+      expect(User.find_by(email: "new@example.com").authenticate(password)).to be_truthy
+    end
+
+    it "lets the inbox owner have an account left unconfirmed from before" do
+      old = create(:user, :unverified, email: "old@example.com", password: "the-old-password", name: "Old")
+
+      signup("old@example.com")
+      session = verify(link_from_last_email("verify-email")).dig("data", "verifyEmail", "token")
+
+      expect(current_email(session)).to eq("old@example.com")
+      expect(old.reload).to be_email_verified
+      expect(old.authenticate(password)).to be_truthy
+      expect(old.name).to eq("N")
+    end
+
+    it "still confirms an account left unconfirmed from before, from the link logging in sends it" do
+      create(:user, :unverified, email: "old@example.com", password: password)
+
+      body = login("old@example.com")
       expect(body.dig("errors", 0, "message")).to match(/Confirm your email first/)
-      expect(body.dig("data", "login")).to be_nil
-      expect(ActionMailer::Base.deliveries.last.subject).to eq("Confirm your email for No Butler")
+
+      session = verify(link_from_last_email("verify-email")).dig("data", "verifyEmail", "token")
+      expect(current_email(session)).to eq("old@example.com")
     end
 
     it "answers a registered email exactly like a new one, and emails the owner instead" do
