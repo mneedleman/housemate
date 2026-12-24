@@ -27,6 +27,19 @@ module Types
     field :has_push_subscription, Boolean,
       description: "Whether any of your devices gets push notifications. Yours only: null for anyone else."
 
+    field :system_admin, Boolean,
+      description: "Whether you can manage the whole app, like turning feature flags on (adminFlagsUrl). " \
+        "Yours only: null for anyone else."
+    field :disabled_features, [ String ],
+      description: "The features you don't have in a household (your current one if not given): its flag is off " \
+        "or it's paid for and neither you nor the household have a plan that includes it. Any feature not listed " \
+        "is on, including ones this API no longer knows. Yours only: null for anyone else." do
+      argument :household_id, ID, required: false
+    end
+    field :household_limit, Types::PlanLimitType,
+      description: "How many households your plan lets you be in, and how many count toward it (households on " \
+        "Plus don't). Creating or joining one past it is refused with code PLAN_LIMIT. Yours only: null for anyone else."
+
     def email = object.email.to_s
 
     def terms_accepted
@@ -39,6 +52,24 @@ module Types
 
     def has_push_subscription
       object.push_enabled? if mine?
+    end
+
+    def system_admin
+      object.system_admin? if mine?
+    end
+
+    def disabled_features(household_id: nil)
+      return unless mine?
+
+      household = household_id ? object.households.find(household_id) : object.household
+      Features.new(user: object, household:).disabled.map(&:to_s)
+    end
+
+    def household_limit
+      return unless mine?
+
+      limit = Plans::HouseholdLimit.new(object)
+      { max: limit.max, used: limit.used }
     end
 
     private

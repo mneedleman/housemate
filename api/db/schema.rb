@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -85,6 +85,39 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_child_profiles_on_user_id", unique: true
+  end
+
+  create_table "entitlements", force: :cascade do |t|
+    t.string "owner_type", null: false
+    t.bigint "owner_id", null: false
+    t.string "product", null: false
+    t.string "source", default: "manual", null: false
+    t.string "external_id"
+    t.datetime "starts_at", null: false
+    t.datetime "ends_at"
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id"], name: "index_entitlements_on_owner"
+    t.index ["source", "external_id"], name: "index_entitlements_on_source_and_external_id", unique: true, where: "(external_id IS NOT NULL)"
+    t.check_constraint "ends_at IS NULL OR ends_at > starts_at", name: "entitlements_ends_after_start"
+    t.check_constraint "owner_type::text = ANY (ARRAY['Household'::character varying, 'User'::character varying]::text[])", name: "entitlements_owner_type"
+  end
+
+  create_table "flipper_features", force: :cascade do |t|
+    t.string "key", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_flipper_features_on_key", unique: true
+  end
+
+  create_table "flipper_gates", force: :cascade do |t|
+    t.string "feature_key", null: false
+    t.string "key", null: false
+    t.text "value"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["feature_key", "key", "value"], name: "index_flipper_gates_on_feature_key_and_key_and_value", unique: true
   end
 
   create_table "guardianships", force: :cascade do |t|
@@ -343,6 +376,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
     t.string "due_time"
     t.string "time_zone"
     t.integer "assignee_ids", default: [], null: false, array: true
+    t.datetime "paused_at"
+    t.datetime "paused_until"
     t.jsonb "schedule"
     t.string "request_id"
     t.jsonb "checklist", default: [], null: false
@@ -377,6 +412,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
     t.string "terms_accepted_version"
     t.datetime "terms_accepted_at"
     t.boolean "child", default: false, null: false
+    t.boolean "system_admin", default: false, null: false
+    t.integer "admin_sign_in_count", default: 0, null: false
+    t.datetime "admin_signed_in_at"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["household_id"], name: "index_users_on_household_id"
     t.check_constraint "child OR email IS NOT NULL AND password_digest IS NOT NULL", name: "users_adults_sign_in"

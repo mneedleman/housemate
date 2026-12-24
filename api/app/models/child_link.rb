@@ -1,6 +1,32 @@
 # A short code one of a kid's parents gives another grown-up (usually the kid's other parent, in
 # their own household) to add the kid to that household and become one of their parents too. Only
 # a digest of the code is stored. It works once, for a few days.
+# == Schema Information
+#
+# Table name: child_links
+#
+#  id            :bigint           not null, primary key
+#  code_digest   :string           not null
+#  expires_at    :datetime         not null
+#  used_at       :datetime
+#  created_at    :datetime         not null
+#  child_id      :bigint           not null
+#  created_by_id :bigint           not null
+#  used_by_id    :bigint
+#
+# Indexes
+#
+#  index_child_links_on_child_id       (child_id)
+#  index_child_links_on_code_digest    (code_digest) UNIQUE
+#  index_child_links_on_created_by_id  (created_by_id)
+#  index_child_links_on_used_by_id     (used_by_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (child_id => users.id) ON DELETE => cascade
+#  fk_rails_...  (created_by_id => users.id) ON DELETE => cascade
+#  fk_rails_...  (used_by_id => users.id) ON DELETE => nullify
+#
 class ChildLink < ApplicationRecord
   EXPIRES_IN = 3.days
   # No 0/O or 1/I/L, so it can be read out or typed without mixups

@@ -134,6 +134,18 @@ Push to `master`. The first deploy builds every image on the server, which takes
 - **Old domain:** `app.housemate.info` redirects to nobutler.com (its block at the end of `deploy/Caddyfile`), and
   serves installed copies of the app a service worker that removes itself, so they move over too. Keep its DNS
   record pointing at the server until the block is removed, a few months after the move.
+- **Plans and feature flags:** a feature is on when its flag allows it and, if it's paid for, the household or the
+  person has a product that includes it. Features are listed in `api/app/lib/features.rb` (`flag: true`, `paid: true`),
+  products and limits in `api/app/lib/plans.rb` (the free plan: one household; Plus: no limit and every paid feature).
+  Who has what is in the `entitlements` table, owned by a household or a person. Until there's billing, grant it by hand
+  from a Rails shell on the server (`deploy/prod.sh`, then `docker compose ... exec api`):
+  `bin/rails plans:grant HOUSEHOLD=12` (or `EMAIL=someone@example.com`; optional `PRODUCT`, `UNTIL=2027-06-30`,
+  `NOTE`), `plans:revoke`, and `plans:show` to see what they have. Flags are flipped by system admins only: make someone
+  one with `bin/rails admins:grant EMAIL=you@example.com` (`admins:revoke`, `admins:list`), and they get "Feature
+  flags" in their account menu, which opens Flipper's dashboard at `/admin/flags` (by a link that works once, then
+  signed in for an hour by a cookie that's only sent to `/admin`; logging out of the app, or signing in to the dashboard
+  elsewhere, ends it). A flag can be on for everyone, a percentage of people, system admins, or particular
+  users and households (`User;12`, `Household;34`).
 - **Rails console:** `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails console`
 - **Backups:** `/opt/housemate/backups/` (weekly on Sundays, last 4 kept). Restore instructions are at the top of `backup.sh`. They're on the same server as the database, so also keep a copy somewhere else (Lightsail snapshots cover the whole disk).
   These live on the same disk as the database, so the Lightsail snapshots are what protect you if the instance itself is lost.

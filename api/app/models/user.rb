@@ -4,6 +4,8 @@ require "bcrypt"
 # Table name: users
 #
 #  id                            :bigint           not null, primary key
+#  admin_sign_in_count           :integer          default(0), not null
+#  admin_signed_in_at            :datetime
 #  auth_version                  :integer          default(0), not null
 #  child                         :boolean          default(FALSE), not null
 #  dynamic_item_colors           :boolean          default(FALSE), not null
@@ -17,6 +19,7 @@ require "bcrypt"
 #  password_digest               :string
 #  reminders_prompt_dismissed_at :datetime
 #  suggestions_enabled           :boolean          default(TRUE), not null
+#  system_admin                  :boolean          default(FALSE), not null
 #  terms_accepted_at             :datetime
 #  terms_accepted_version        :string
 #  time_zone                     :string
@@ -36,6 +39,8 @@ require "bcrypt"
 #  fk_rails_...  (household_id => households.id)
 #
 class User < ApplicationRecord
+  # Feature flags can be turned on for particular people (Features)
+  include Flipper::Identifier
   # Kids (child) are profiles without an account: no email or password, so they can't sign in.
   # Grown-ups in their households give them tasks, and they tick them off on a parent's device.
   # They're household members like anyone else otherwise (tasks, turns, history and stats).
@@ -85,6 +90,9 @@ class User < ApplicationRecord
   end
 
   has_and_belongs_to_many :households
+  # Plans or add-ons of their own (Plans), on top of their households'. Left in place when their
+  # account is deleted, as a record of what was paid for (Entitlement).
+  has_many :entitlements, as: :owner, dependent: nil
   has_many :household_memberships
   belongs_to :household, optional: true
   # What someone added stays with the household after their account is deleted

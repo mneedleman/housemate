@@ -16,6 +16,7 @@ import { useAuth } from "../auth/authContext"
 import FormInput from "../forms/FormInput"
 import Button from "../ui/Button"
 import TermsAgreement from "../auth/TermsAgreement"
+import { toastError } from "src/utils/plans"
 
 type Invitation = NonNullable<InvitationQuery["invitation"]>
 
@@ -110,7 +111,7 @@ const AcceptAsCurrentUser = ({ invitation, token }: PendingProps) => {
       block
       size="lg"
       loading={loading}
-      onClick={() => accept().then(joined).catch((e) => toast.error(errorMessage(e, "Couldn't accept the invitation")))}
+      onClick={() => accept().then(joined).catch((e) => toastError(e, "Couldn't accept the invitation"))}
     >
       Join {invitation.householdName}
     </Button>
@@ -208,7 +209,7 @@ const LogInAndAccept = ({ invitation, token }: PendingProps) => {
         await accept({ variables: { token } })
         joined()
       })
-      .catch((e) => toast.error(errorMessage(e, "Couldn't accept the invitation")))
+      .catch((e) => toastError(e, "Couldn't accept the invitation"))
 
   return (
     <FormProvider {...formMethods}>

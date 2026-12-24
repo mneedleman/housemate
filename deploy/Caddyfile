@@ -29,6 +29,10 @@
 	handle /up {
 		reverse_proxy api:3000
 	}
+	# System admins' feature flags dashboard, behind its own sign-in (api/app/lib/admin/gate.rb)
+	handle /admin/* {
+		reverse_proxy api:3000
+	}
 	# Live updates (WebSocket); Caddy proxies the upgrade on its own
 	handle /cable {
 		reverse_proxy api:3000

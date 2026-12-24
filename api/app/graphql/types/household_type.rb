@@ -5,6 +5,8 @@ module Types
     field :users, [ Types::UserType ]
     field :owner, Types::UserType
     field :is_owner, Boolean, null: false, description: "Whether the current user owns this household"
+    field :plan, Types::PlanEnum, null: false,
+      description: "The household's plan (Plans). Members get what it includes while they're in it."
 
     field :my_private_task_count, Integer, null: false,
       description: "How many private tasks you have here; they're deleted if you leave"
@@ -18,6 +20,10 @@ module Types
 
     def is_owner
       object.owned_by?(current_user)
+    end
+
+    def plan
+      dataloader.with(Sources::HouseholdProducts).load(object.id).include?("plus") ? "plus" : "free"
     end
 
     def my_private_task_count

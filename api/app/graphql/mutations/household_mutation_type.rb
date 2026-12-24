@@ -66,8 +66,10 @@ module Mutations
       household
     end
 
+    # Locks them while it checks their plan's household limit, so two at once can't both get in
     def create_household(name:, make_current:)
-      Household.transaction do
+      current_user.with_lock do
+        Plans::HouseholdLimit.new(current_user).check!
         household = Household.create!(name: name.strip, owner: current_user, users: [ current_user ])
         current_user.update!(household: household) if make_current
         household

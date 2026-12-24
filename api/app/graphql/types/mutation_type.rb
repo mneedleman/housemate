@@ -15,5 +15,6 @@ module Types
     include Mutations::PauseMutationType
     include Mutations::ShoppingMutationType
     include Mutations::ChildMutationType
+    include Mutations::AdminMutationType
   end
 end

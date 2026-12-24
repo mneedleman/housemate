@@ -29,6 +29,11 @@ class ApiSchema < GraphQL::Schema
   rescue_from(ActiveRecord::RecordInvalid) do |err|
     raise GraphQL::ExecutionError, err.record.errors.full_messages.to_sentence
   end
+  # Refused by the plan: extensions.code (PLAN_LIMIT or FEATURE_UNAVAILABLE) lets the apps offer
+  # what it'd take instead of a plain error
+  rescue_from(Plans::Refused) do |err|
+    raise GraphQL::ExecutionError.new(err.message, extensions: { code: err.code })
+  end
 
   max_query_string_tokens(5000)
   # The client's types are generated from the dev API (npm run compile), so production

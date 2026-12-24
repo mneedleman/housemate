@@ -2,7 +2,7 @@ import { useMutation } from "@apollo/client/react"
 import { BellIcon, CheckIcon, PauseIcon, ChevronDownIcon, Cross2Icon, ExitIcon, TrashIcon } from "@radix-ui/react-icons"
 import { useState } from "react"
 import { toast } from "react-toastify"
-import { SetHouseholdDocument, SetHouseholdRemindersMutedDocument } from "src/__generated__/types"
+import { type PlanEnum, SetHouseholdDocument, SetHouseholdRemindersMutedDocument } from "src/__generated__/types"
 import { cn } from "src/utils/cn"
 import useToggle from "../../hooks/useToggle"
 import { useAuth } from "../auth/authContext"
@@ -32,9 +32,10 @@ type Props = {
   myPrivateTaskCount: number
   /** Yours: no reminders or overdue notices for it */
   remindersMuted: boolean
+  plan: PlanEnum
 }
 
-const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitations, myPrivateTaskCount, remindersMuted }: Props) => {
+const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitations, myPrivateTaskCount, remindersMuted, plan }: Props) => {
   const [showMembers, toggleShowMembers] = useToggle()
   const [deleteOpen, toggleDelete, setDeleteOpen] = useToggle()
   const [leaveOpen, toggleLeave, setLeaveOpen] = useToggle()
@@ -77,6 +78,7 @@ const HouseholdItem = ({ id, name, users, isOwner, ownerEmail, pendingInvitation
           <div className="flex items-center gap-2">
             <h3 className="truncate text-[15px] font-medium">{name}</h3>
             {isCurrent && <Badge tone="accent" icon={<CheckIcon className="h-3 w-3" />}>Current</Badge>}
+            {plan === "plus" && <Badge tone="accent">Plus</Badge>}
             {remindersMuted && <Badge>Muted</Badge>}
           </div>
           <p className="mt-0.5 text-sm text-muted">

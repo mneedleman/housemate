@@ -222,6 +222,43 @@ RSpec.describe "Household invitations", type: :request do
 
       expect(body.dig("errors", 0, "message")).to match(/sent to existing@example.com/)
     end
+
+    describe "with the free plan's one household already used" do
+      let(:home) { create(:household, name: "Home", owner: existing) }
+
+      before { existing.update!(household: home, households: [ home ]) }
+
+      it "refuses, with code PLAN_LIMIT, and leaves the invitation open" do
+        invite("existing@example.com")
+        body = accept(token_from_last_email, as: existing)
+
+        expect(body.dig("errors", 0, "extensions", "code")).to eq("PLAN_LIMIT")
+        expect(body.dig("errors", 0, "message")).to include("To join Beach House, leave your other household or upgrade to Plus")
+        expect(household.users).not_to include(existing)
+        expect(Invitation.last.status).to eq("pending")
+      end
+
+      it "joins a household on Plus, which doesn't count" do
+        household.entitlements.create!(product: "plus")
+        invite("existing@example.com")
+
+        expect(accept(token_from_last_email, as: existing).dig("data", "acceptInvitation", "name")).to eq("Beach House")
+      end
+
+      it "joins when they have Plus of their own" do
+        existing.entitlements.create!(product: "plus")
+        invite("existing@example.com")
+
+        expect(accept(token_from_last_email, as: existing).dig("data", "acceptInvitation", "name")).to eq("Beach House")
+      end
+
+      it "still joins when their other household is on Plus" do
+        home.entitlements.create!(product: "plus")
+        invite("existing@example.com")
+
+        expect(accept(token_from_last_email, as: existing).dig("data", "acceptInvitation", "name")).to eq("Beach House")
+      end
+    end
   end
 
   it "no longer lets members add users directly" do

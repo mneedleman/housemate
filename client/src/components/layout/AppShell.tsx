@@ -1,5 +1,5 @@
 import { useQuery } from "@apollo/client/react"
-import { GearIcon, HamburgerMenuIcon, PauseIcon, PlusIcon } from "@radix-ui/react-icons"
+import { GearIcon, HamburgerMenuIcon, MixerHorizontalIcon, PauseIcon, PlusIcon } from "@radix-ui/react-icons"
 import { type PropsWithChildren, useMemo, useState } from "react"
 import { NavLink, useLocation, useNavigate } from "react-router"
 import { HouseholdsDocument } from "src/__generated__/types"
@@ -16,6 +16,7 @@ import Button from "../ui/Button"
 import { CreateContext } from "./CreateContext"
 import InstallHelp from "./InstallHelp"
 import Logo from "./Logo"
+import FeatureFlagsForm from "../admin/FeatureFlagsForm"
 import PauseForm from "../pauses/PauseForm"
 import { MENU_ITEMS, NAV_ITEMS, TAB_ITEMS, navItemFor } from "./nav"
 
@@ -26,6 +27,8 @@ const UserMenu = () => {
   // the Account page
   const { preferences, logOut, dialogs } = useAccountActions()
   const [pausing, setPausing] = useState(false)
+  // System admins: asks for their password before opening the feature flags dashboard
+  const [openingFlags, setOpeningFlags] = useState(false)
 
   return (
     <>
@@ -42,6 +45,7 @@ const UserMenu = () => {
         options={[
           { label: "Account", icon: <GearIcon />, onSelect: () => navigate("/account") },
           { label: "Going away", icon: <PauseIcon />, onSelect: () => setPausing(true) },
+          ...(currentUser?.systemAdmin ? [{ label: "Feature flags", icon: <MixerHorizontalIcon />, onSelect: () => setOpeningFlags(true) }] : []),
           ...preferences,
           logOut,
         ]}
@@ -49,6 +53,9 @@ const UserMenu = () => {
       {dialogs}
       <Modal open={pausing} onClose={() => setPausing(false)} title="Going away" description="Tasks due while you're away move to when you're back.">
         {pausing && <PauseForm />}
+      </Modal>
+      <Modal open={openingFlags} onClose={() => setOpeningFlags(false)} title="Feature flags" description="Enter your password to open the feature flags dashboard.">
+        {openingFlags && <FeatureFlagsForm />}
       </Modal>
     </>
   )

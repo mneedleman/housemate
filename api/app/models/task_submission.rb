@@ -1,6 +1,35 @@
 # A kid saying they've done a task, waiting for a grown-up to check it. Approved, the task is
 # marked done by the kid (with the time they said so); sent back, it stays to do, with a note
 # saying why. A task has at most one waiting at a time.
+# == Schema Information
+#
+# Table name: task_submissions
+#
+#  id               :bigint           not null, primary key
+#  note             :text
+#  reviewed_at      :datetime
+#  status           :string           default("pending"), not null
+#  submitted_at     :datetime         not null
+#  was_due_at       :datetime
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  child_id         :bigint           not null
+#  reviewed_by_id   :bigint
+#  timeline_item_id :bigint           not null
+#
+# Indexes
+#
+#  index_task_submissions_on_child_id           (child_id)
+#  index_task_submissions_on_reviewed_by_id     (reviewed_by_id)
+#  index_task_submissions_on_timeline_item_id   (timeline_item_id)
+#  index_task_submissions_one_pending_per_task  (timeline_item_id) UNIQUE WHERE ((status)::text = 'pending'::text)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (child_id => users.id) ON DELETE => cascade
+#  fk_rails_...  (reviewed_by_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (timeline_item_id => timeline_items.id) ON DELETE => cascade
+#
 class TaskSubmission < ApplicationRecord
   STATUSES = %w[pending approved returned withdrawn].freeze
 
