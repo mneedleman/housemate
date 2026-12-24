@@ -18,7 +18,7 @@ const SignupForm = ({ toggleSignup }: { toggleSignup: () => void }) => {
   const formMethods = useForm<SignupMutationVariables>()
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const [sentTo, setSentTo] = useState<string | null>(null)
-  const botCheck = useBotCheck()
+  const botCheck = useBotCheck("signup")
 
   const submit = handleSubmit((data) => {
     if (botCheck.waiting) return void toast.info("One moment: checking that you're not a robot.")

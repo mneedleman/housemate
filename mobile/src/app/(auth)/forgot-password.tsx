@@ -21,7 +21,7 @@ export default function ForgotPasswordScreen() {
   const formMethods = useForm<RequestPasswordResetMutationVariables>()
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const [sentTo, setSentTo] = useState<string | null>(null)
-  const botCheck = useBotCheck()
+  const botCheck = useBotCheck("password_reset")
 
   const submit = handleSubmit(({ email }) => {
     if (botCheck.waiting) return void toast.info("One moment: checking that you're not a robot.")

@@ -6,8 +6,8 @@
 #   setup-server.sh adds them, deploy/create-app-db-role.sh for servers set up before)
 # Optional: SENTRY_AUTH_TOKEN (uploads source maps so browser stack traces in Sentry are readable)
 # Optional: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (push notifications; see deploy/README.md)
-# Recommended: TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY (the bot check on signup and password reset;
-#   see deploy/README.md). Set both or neither.
+# Recommended: TURNSTILE_SECRET_KEY (the bot check on signup and password reset; see deploy/README.md).
+#   The site key is set below; TURNSTILE_SITE_KEY overrides it.
 
 # Container logs (`docker compose logs`) include IP addresses, so they're rotated rather than
 # kept for good: at most 3 files of 10 MB per container, older ones compressed. Each container's
@@ -96,8 +96,9 @@ services:
         # Baked into the JS bundle at build time (housemate-frontend project)
         VITE_SENTRY_DSN: ${VITE_SENTRY_DSN-https://038fc0182b85a5b69a760316efe0d154@o4512510913019904.ingest.us.sentry.io/4512510924750848}
         VITE_SENTRY_RELEASE: ${SENTRY_RELEASE:-}
-        # Cloudflare Turnstile's site key (not secret), for the bot check widget; pairs with TURNSTILE_SECRET_KEY
-        VITE_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+        # Cloudflare Turnstile's site key (not secret, so it's set here), for the bot check widget. Until
+        # TURNSTILE_SECRET_KEY is set too, the widget shows but nobody checks its tokens.
+        VITE_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY-0x4AAAAAAHANZ4qQwH0vL9jk}
       secrets:
         - sentry_auth_token
     restart: unless-stopped

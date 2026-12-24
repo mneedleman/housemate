@@ -17,7 +17,7 @@ const SignupForm = ({ toggleSignup }: Props) => {
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const { signup } = useAuth();
   const [sentTo, setSentTo] = useState<string | null>(null)
-  const { enabled: botCheckOn, token: botCheckToken, failed: botCheckFailed, reset: resetBotCheck, attach: attachBotCheck } = useBotCheck()
+  const { enabled: botCheckOn, token: botCheckToken, failed: botCheckFailed, reset: resetBotCheck, attach: attachBotCheck } = useBotCheck("signup")
 
   const onSubmit: SubmitHandler<SignupMutationVariables> = (data) => {
     if (botCheckOn && !botCheckToken) return void toast.info(botCheckWaitMessage(botCheckFailed))

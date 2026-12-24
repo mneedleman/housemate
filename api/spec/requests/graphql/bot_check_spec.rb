@@ -5,12 +5,21 @@ RSpec.describe "Bot check (Cloudflare Turnstile)", type: :request do
 
   let(:ip) { "203.0.113.9" }
   let(:verdicts) { [] }
+  # Good tokens, and what Cloudflare says each was given for. The API's own host in tests is
+  # APP_URL's default, localhost.
+  let(:issued) do
+    {
+      "good-token" => { "action" => "signup", "hostname" => "localhost" },
+      "reset-token" => { "action" => "password_reset", "hostname" => "localhost" },
+      "elsewhere-token" => { "action" => "signup", "hostname" => "copycat.example" }
+    }
+  end
 
   before do
     allow(BotCheck).to receive(:secret).and_return("turnstile-secret")
     allow(BotCheck).to receive(:siteverify) do |token, remote_ip|
       verdicts << [ token, remote_ip ]
-      token == "good-token" ? { "success" => true } : { "success" => false, "error-codes" => [ "invalid-input-response" ] }
+      issued.key?(token) ? { "success" => true, **issued[token] } : { "success" => false, "error-codes" => [ "invalid-input-response" ] }
     end
   end
 
@@ -56,6 +65,26 @@ RSpec.describe "Bot check (Cloudflare Turnstile)", type: :request do
       expect(ActionMailer::Base.deliveries.last.to).to eq([ "new@example.com" ])
     end
 
+    it "refuses a token given for another form, or on another site" do
+      expect(signup("reset-token").dig("errors", 0, "extensions", "code")).to eq("BOT_CHECK_FAILED")
+      expect(signup("elsewhere-token").dig("errors", 0, "extensions", "code")).to eq("BOT_CHECK_FAILED")
+      expect(ActionMailer::Base.deliveries).to be_empty
+    end
+
+    it "takes the site's hostnames from TURNSTILE_HOSTNAMES when it's set" do
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:[]).with("TURNSTILE_HOSTNAMES").and_return("nobutler.com, copycat.example")
+
+      expect(signup("elsewhere-token").dig("data", "signup")).to eq("verificationSent" => true)
+    end
+
+    it "only checks success with one of Cloudflare's test secrets, which say neither action nor hostname" do
+      allow(BotCheck).to receive(:secret).and_return("1x0000000000000000000000000000000AA")
+      allow(BotCheck).to receive(:siteverify).and_return({ "success" => true, "hostname" => "example.com" })
+
+      expect(signup("XXXX.DUMMY.TOKEN.XXXX").dig("data", "signup")).to eq("verificationSent" => true)
+    end
+
     it "refuses when Cloudflare can't be reached, rather than letting everyone in" do
       allow(BotCheck).to receive(:siteverify).and_call_original
       allow(Net::HTTP).to receive(:start).and_raise(Net::OpenTimeout)
@@ -79,14 +108,15 @@ RSpec.describe "Bot check (Cloudflare Turnstile)", type: :request do
   describe "asking for a password reset" do
     before { create(:user, email: "person@example.com") }
 
-    it "refuses without a good token" do
+    it "refuses without a good token, or with one given for signing up" do
       expect(request_reset(nil).dig("errors", 0, "extensions", "code")).to eq("BOT_CHECK_FAILED")
       expect(request_reset("bad-token").dig("errors", 0, "extensions", "code")).to eq("BOT_CHECK_FAILED")
+      expect(request_reset("good-token").dig("errors", 0, "extensions", "code")).to eq("BOT_CHECK_FAILED")
       expect(ActionMailer::Base.deliveries).to be_empty
     end
 
     it "sends the link with a good token" do
-      expect(request_reset("good-token").dig("data", "requestPasswordReset")).to be(true)
+      expect(request_reset("reset-token").dig("data", "requestPasswordReset")).to be(true)
       expect(ActionMailer::Base.deliveries.last.to).to eq([ "person@example.com" ])
     end
   end

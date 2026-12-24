@@ -143,7 +143,7 @@ module Mutations
       AuthThrottle.record!(context[:ip])
       return signup_from_invitation(email:, password:, name:, invitation_token:) if invitation_token
 
-      BotCheck.verify!(bot_check_token, ip: context[:ip])
+      BotCheck.verify!(bot_check_token, ip: context[:ip], action: "signup")
       signup_with_verification(email:, password:, name:)
     end
 
@@ -179,7 +179,7 @@ module Mutations
     def request_password_reset(email:, bot_check_token: nil)
       AuthThrottle.check!(context[:ip])
       AuthThrottle.record!(context[:ip])
-      BotCheck.verify!(bot_check_token, ip: context[:ip])
+      BotCheck.verify!(bot_check_token, ip: context[:ip], action: "password_reset")
 
       if (user = User.find_by(email: email.strip.downcase))
         send_account_email(user, :reset_password)

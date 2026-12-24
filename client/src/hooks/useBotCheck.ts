@@ -37,13 +37,17 @@ const loadTurnstile = () => {
   return loading
 }
 
+/** The forms' action names; the API only accepts a token given for the form it's sent from (BotCheck::ACTIONS) */
+export const BOT_CHECK_ACTIONS = ["signup", "password_reset"] as const
+export type BotCheckAction = (typeof BOT_CHECK_ACTIONS)[number]
+
 /**
  * Cloudflare Turnstile, for forms that send email to an address anyone can type (signup, password
  * reset): put a <div ref={attach} /> in the form and send `token` as botCheckToken. Most
  * people never see it ("interaction-only"); the few it's unsure of get a checkbox there. A token
  * works once, for 5 minutes, so call `reset` after any submission that didn't go through.
  */
-const useBotCheck = ({ appearance = "interaction-only" }: { appearance?: "always" | "interaction-only" } = {}) => {
+const useBotCheck = (action: BotCheckAction, { appearance = "interaction-only" }: { appearance?: "always" | "interaction-only" } = {}) => {
   // A callback ref: the widget is put in the element when it appears, and taken out when it goes
   const [container, attach] = useState<HTMLDivElement | null>(null)
   const widget = useRef<string | null>(null)
@@ -58,6 +62,7 @@ const useBotCheck = ({ appearance = "interaction-only" }: { appearance?: "always
         if (cancelled) return
         widget.current = turnstile.render(container, {
           sitekey: BOT_CHECK_SITE_KEY,
+          action,
           appearance,
           // The forms send the token themselves; no hidden input
           "response-field": false,
@@ -79,7 +84,7 @@ const useBotCheck = ({ appearance = "interaction-only" }: { appearance?: "always
       if (widget.current) window.turnstile?.remove(widget.current)
       widget.current = null
     }
-  }, [container, appearance])
+  }, [container, action, appearance])
 
   const reset = useCallback(() => {
     setToken(null)

@@ -9,7 +9,7 @@ import { WEB_URL } from "@/lib/config"
  * which sends back its token. That page runs on the site's own address, the one Cloudflare's
  * site key is set up for, and the web build holds the site key: there's nothing to set here.
  *
- *   const botCheck = useBotCheck()
+ *   const botCheck = useBotCheck("signup")   // or "password_reset": the API checks it's for that form
  *   <BotCheck {...botCheck.widget} />
  *   signup({ ..., botCheckToken: botCheck.token })   // botCheck.reset() if it didn't go through
  */
@@ -28,14 +28,14 @@ type PageMessage = { token: string } | { token: null, failed: boolean } | { disa
 // The page usually answers in a second or two; past this, stop waiting so the form isn't stuck
 const GIVE_UP_AFTER_MS = 20_000
 
-const PAGE_URL = `${WEB_URL}/bot-check`
+export type BotCheckAction = "signup" | "password_reset"
 // Turnstile's own frames, and the page itself; anything else (its privacy and help links) opens
 // in the browser. Whole origins, so a lookalike such as https://nobutler.com.example doesn't count.
 const INSIDE_ORIGINS = [WEB_URL, "https://challenges.cloudflare.com"]
 const staysInside = (url: string) =>
   url.startsWith("about:") || INSIDE_ORIGINS.some((origin) => url === origin || url.startsWith(`${origin}/`))
 
-export const useBotCheck = () => {
+export const useBotCheck = (action: BotCheckAction) => {
   const [state, setState] = useState<BotCheckState>({ status: "waiting" })
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -50,13 +50,13 @@ export const useBotCheck = () => {
     waiting: state.status === "waiting",
     token: state.status === "ready" ? state.token : null,
     reset,
-    widget: { reloadKey, onChange: setState },
+    widget: { action, reloadKey, onChange: setState },
   }
 }
 
-type Props = { reloadKey: number, onChange: Dispatch<SetStateAction<BotCheckState>> }
+type Props = { action: BotCheckAction, reloadKey: number, onChange: Dispatch<SetStateAction<BotCheckState>> }
 
-const BotCheck = ({ reloadKey, onChange }: Props) => {
+const BotCheck = ({ action, reloadKey, onChange }: Props) => {
   const [hidden, setHidden] = useState(false)
 
   useEffect(() => {
@@ -88,7 +88,7 @@ const BotCheck = ({ reloadKey, onChange }: Props) => {
     <View style={{ height: 72, width: "100%" }}>
       <WebView
         key={reloadKey}
-        source={{ uri: PAGE_URL }}
+        source={{ uri: `${WEB_URL}/bot-check?action=${action}` }}
         onMessage={onMessage}
         onError={failed}
         onHttpError={failed}

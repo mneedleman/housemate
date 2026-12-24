@@ -17,7 +17,7 @@ const ForgotPasswordPage = () => {
   const formMethods = useForm<RequestPasswordResetMutationVariables>()
   const { handleSubmit, formState: { isSubmitting } } = formMethods
   const [sentTo, setSentTo] = useState<string | null>(null)
-  const { enabled: botCheckOn, token: botCheckToken, failed: botCheckFailed, reset: resetBotCheck, attach: attachBotCheck } = useBotCheck()
+  const { enabled: botCheckOn, token: botCheckToken, failed: botCheckFailed, reset: resetBotCheck, attach: attachBotCheck } = useBotCheck("password_reset")
 
   const onSubmit: SubmitHandler<RequestPasswordResetMutationVariables> = ({ email }) => {
     if (botCheckOn && !botCheckToken) return void toast.info(botCheckWaitMessage(botCheckFailed))
