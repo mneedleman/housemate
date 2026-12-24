@@ -29,10 +29,14 @@ Flipper::UI.configure do |config|
   config.show_feature_description_in_list = true
   config.banner_text = "Feature flags: whether a feature is released. Paid features also need a plan (rails plans:grant)."
   config.banner_class = "info"
+  # Names people chose themselves: escaped, as the dashboard shows them as HTML (only stripped of
+  # scripts), so a name can't put a link or other markup in front of an admin
   config.actor_names_source = lambda do |ids|
     by_class = ids.group_by { |id| id.split(";").first }
-    users = User.where(id: by_class.fetch("User", []).map { |id| id.split(";").last }).to_h { |u| [ u.flipper_id, u.name.presence || u.email ] }
-    households = Household.where(id: by_class.fetch("Household", []).map { |id| id.split(";").last }).to_h { |h| [ h.flipper_id, h.name ] }
+    users = User.where(id: by_class.fetch("User", []).map { |id| id.split(";").last })
+      .to_h { |u| [ u.flipper_id, CGI.escapeHTML(u.name.presence || u.email.to_s) ] }
+    households = Household.where(id: by_class.fetch("Household", []).map { |id| id.split(";").last })
+      .to_h { |h| [ h.flipper_id, CGI.escapeHTML(h.name.to_s) ] }
     users.merge(households)
   end
 end

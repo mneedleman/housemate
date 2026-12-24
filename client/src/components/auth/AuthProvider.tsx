@@ -74,6 +74,13 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
     // This device stops getting their notifications. The server drops it the next time it tries
     // to send there, and whoever signs in next can turn push back on for themselves.
     currentPushSubscription().then((subscription) => subscription?.unsubscribe()).catch(() => {})
+    // A system admin is also signed out of the feature flags dashboard (Admin::Gate), whose cookie
+    // would otherwise keep it open for up to an hour, e.g. on a shared computer. no-cors: in dev the
+    // API is another origin; the cookie still goes (same site), and there's nothing to read back.
+    if (currentUser?.systemAdmin) {
+      fetch(`${import.meta.env.VITE_API_URL ?? ""}/admin/sign_out`, { method: "POST", mode: "no-cors", credentials: "include", keepalive: true })
+        .catch(() => {})
+    }
     localStorage.removeItem(TOKEN_KEY)
     setToken(null)
     // Drop the previous user's cached data so it can't flash for the next one

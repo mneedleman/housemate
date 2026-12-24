@@ -1,4 +1,5 @@
-# System admins only: a one-minute link that signs the browser in to the feature flags dashboard
-mutation adminFlagsUrl {
-  adminFlagsUrl
+# System admins only: a one-minute, one-use link that signs the browser in to the feature flags
+# dashboard. Needs their password, so a stolen session can't reach it.
+mutation adminFlagsUrl($password: String!) {
+  adminFlagsUrl(password: $password)
 }

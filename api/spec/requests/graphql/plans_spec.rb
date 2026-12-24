@@ -106,14 +106,49 @@ RSpec.describe "Plans, features and system admins", type: :request do
   end
 
   describe "the feature flags dashboard" do
-    let(:admin) { create(:user, system_admin: true) }
+    let(:password) { "the-admins-password" }
+    let(:admin) { create(:user, system_admin: true, password:) }
 
-    def flags_url(as:) = gql("mutation { adminFlagsUrl }", as:)
+    def flags_url(as:, password: self.password)
+      gql("mutation($password: String!) { adminFlagsUrl(password: $password) }", { password: }, as:)
+    end
 
     it "won't give the link to anyone but a system admin" do
       body = flags_url(as: user)
 
       expect(body.dig("errors", 0, "extensions", "code")).to eq("FORBIDDEN")
+    end
+
+    it "won't give the link without their password, so a stolen session can't reach it" do
+      body = flags_url(as: admin, password: "not-it")
+
+      expect(body.dig("errors", 0, "message")).to eq("Your password is incorrect")
+      expect(body.dig("data")).to be_nil
+    end
+
+    describe "with wrong passwords counted" do
+      around do |example|
+        original = Rails.cache
+        Rails.cache = ActiveSupport::Cache::MemoryStore.new
+        example.run
+      ensure
+        Rails.cache = original
+      end
+
+      it "stops trying after too many wrong passwords" do
+        AuthThrottle::LIMIT.times { flags_url(as: admin, password: "not-it") }
+
+        expect(flags_url(as: admin).dig("errors", 0, "message")).to match(/Too many attempts/)
+      end
+    end
+
+    it "shows the names of people a flag is on for as text, not markup" do
+      Flipper.enable_actor(:beta_board, create(:user, name: %(<a href="https://evil.example">Sign in again</a>)))
+      get flags_url(as: admin).dig("data", "adminFlagsUrl")
+      get "/admin/flags/features/beta_board"
+
+      expect(response.body).not_to include(%(<a href="https://evil.example"))
+      expect(response.body).to include(%(&lt;a href="https://evil.example"&gt;Sign in again&lt;/a&gt;))
     end
 
     it "signs a system admin in from the link, for /admin alone" do
@@ -165,6 +200,58 @@ RSpec.describe "Plans, features and system admins", type: :request do
       admin.increment!(:auth_version)
       get "/admin/flags"
       expect(response).to have_http_status(:forbidden)
+    end
+
+    describe "signing out" do
+      it "ends the session, even for a copy of the cookie" do
+        get flags_url(as: admin).dig("data", "adminFlagsUrl")
+        copy = cookies["_nobutler_admin"]
+
+        get "/admin/sign_out"
+        expect(response).to redirect_to(Rails.configuration.x.app_url)
+
+        cookies["_nobutler_admin"] = copy
+        get "/admin/flags"
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "ends the session when the app logs out (POST), with no redirect" do
+        get flags_url(as: admin).dig("data", "adminFlagsUrl")
+        copy = cookies["_nobutler_admin"]
+
+        post "/admin/sign_out"
+        expect(response).to have_http_status(:no_content)
+
+        cookies["_nobutler_admin"] = copy
+        get "/admin/flags"
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "keeps one session at a time: signing in again ends the last one" do
+        get flags_url(as: admin).dig("data", "adminFlagsUrl")
+        old = cookies["_nobutler_admin"]
+        get flags_url(as: admin).dig("data", "adminFlagsUrl")
+        get "/admin/flags/features"
+        expect(response).to have_http_status(:ok)
+
+        cookies["_nobutler_admin"] = old
+        get "/admin/flags/features"
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it "doesn't let an old copy of the cookie end a newer session" do
+        get flags_url(as: admin).dig("data", "adminFlagsUrl")
+        old = cookies["_nobutler_admin"]
+        get flags_url(as: admin).dig("data", "adminFlagsUrl")
+        current = cookies["_nobutler_admin"]
+
+        cookies["_nobutler_admin"] = old
+        post "/admin/sign_out"
+
+        cookies["_nobutler_admin"] = current
+        get "/admin/flags/features"
+        expect(response).to have_http_status(:ok)
+      end
     end
 
     it "lets a system admin turn a flag on" do

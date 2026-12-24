@@ -1,9 +1,8 @@
-import { useMutation, useQuery } from "@apollo/client/react"
+import { useQuery } from "@apollo/client/react"
 import { GearIcon, HamburgerMenuIcon, MixerHorizontalIcon, PauseIcon, PlusIcon } from "@radix-ui/react-icons"
 import { type PropsWithChildren, useMemo, useState } from "react"
 import { NavLink, useLocation, useNavigate } from "react-router"
-import { toast } from "react-toastify"
-import { AdminFlagsUrlDocument, HouseholdsDocument } from "src/__generated__/types"
+import { HouseholdsDocument } from "src/__generated__/types"
 import useLiveUpdates from "src/hooks/useLiveUpdates"
 import useNotificationSync from "src/hooks/useNotificationSync"
 import { cn } from "src/utils/cn"
@@ -17,20 +16,9 @@ import Button from "../ui/Button"
 import { CreateContext } from "./CreateContext"
 import InstallHelp from "./InstallHelp"
 import Logo from "./Logo"
+import FeatureFlagsForm from "../admin/FeatureFlagsForm"
 import PauseForm from "../pauses/PauseForm"
 import { MENU_ITEMS, NAV_ITEMS, TAB_ITEMS, navItemFor } from "./nav"
-
-// System admins: the feature flags dashboard is served by the API, which signs this browser in to
-// it from a one-minute link (Admin::Gate). VITE_API_URL is empty in production (same origin).
-const useOpenFeatureFlags = () => {
-  const [getUrl] = useMutation(AdminFlagsUrlDocument)
-  return () =>
-    getUrl()
-      .then(({ data }) => {
-        if (data?.adminFlagsUrl) window.location.assign(`${import.meta.env.VITE_API_URL ?? ""}${data.adminFlagsUrl}`)
-      })
-      .catch(() => toast.error("Couldn't open feature flags"))
-}
 
 const UserMenu = () => {
   const { currentUser } = useAuth()
@@ -39,7 +27,8 @@ const UserMenu = () => {
   // the Account page
   const { preferences, logOut, dialogs } = useAccountActions()
   const [pausing, setPausing] = useState(false)
-  const openFlags = useOpenFeatureFlags()
+  // System admins: asks for their password before opening the feature flags dashboard
+  const [openingFlags, setOpeningFlags] = useState(false)
 
   return (
     <>
@@ -56,7 +45,7 @@ const UserMenu = () => {
         options={[
           { label: "Account", icon: <GearIcon />, onSelect: () => navigate("/account") },
           { label: "Going away", icon: <PauseIcon />, onSelect: () => setPausing(true) },
-          ...(currentUser?.systemAdmin ? [{ label: "Feature flags", icon: <MixerHorizontalIcon />, onSelect: openFlags }] : []),
+          ...(currentUser?.systemAdmin ? [{ label: "Feature flags", icon: <MixerHorizontalIcon />, onSelect: () => setOpeningFlags(true) }] : []),
           ...preferences,
           logOut,
         ]}
@@ -64,6 +53,9 @@ const UserMenu = () => {
       {dialogs}
       <Modal open={pausing} onClose={() => setPausing(false)} title="Going away" description="Tasks due while you're away move to when you're back.">
         {pausing && <PauseForm />}
+      </Modal>
+      <Modal open={openingFlags} onClose={() => setOpeningFlags(false)} title="Feature flags" description="Enter your password to open the feature flags dashboard.">
+        {openingFlags && <FeatureFlagsForm />}
       </Modal>
     </>
   )

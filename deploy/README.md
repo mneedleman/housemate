@@ -143,7 +143,8 @@ Push to `master`. The first deploy builds every image on the server, which takes
   `NOTE`), `plans:revoke`, and `plans:show` to see what they have. Flags are flipped by system admins only: make someone
   one with `bin/rails admins:grant EMAIL=you@example.com` (`admins:revoke`, `admins:list`), and they get "Feature
   flags" in their account menu, which opens Flipper's dashboard at `/admin/flags` (by a link that works once, then
-  signed in for an hour by a cookie that's only sent to `/admin`). A flag can be on for everyone, a percentage of people, system admins, or particular
+  signed in for an hour by a cookie that's only sent to `/admin`; logging out of the app, or signing in to the dashboard
+  elsewhere, ends it). A flag can be on for everyone, a percentage of people, system admins, or particular
   users and households (`User;12`, `Household;34`).
 - **Rails console:** `docker compose -f docker-compose.prod.yml --env-file ../.env exec api bin/rails console`
 - **Backups:** `/opt/housemate/backups/` (weekly on Sundays, last 4 kept). Restore instructions are at the top of `backup.sh`. They're on the same server as the database, so also keep a copy somewhere else (Lightsail snapshots cover the whole disk).
