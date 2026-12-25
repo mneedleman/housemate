@@ -69,12 +69,11 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
           description="Optional. The date you last did this; leave blank if you never have." />
       )}
       <View style={styles.group}>
-        <FormDate name="nextDueAt" label={oneOff ? "Due" : "Next due"} allowPast />
-        <Text style={styles.hint}>
-          {oneOff
+        <FormDate name="nextDueAt" label={oneOff ? "Due" : "Next due"} allowPast
+          description={oneOff
             ? "Optional. Once it's done, it comes off your timeline."
             : `Optional. ${onSetDays ? "Defaults to the next of the set days." : "Defaults to one repeat after the last-done date."}`}
-        </Text>
+        />
       </View>
       <FormInput name="steps" label="Steps" multiline
         description="Optional. One per line, ticked off one at a time: handy for routines, like a bedtime checklist."
