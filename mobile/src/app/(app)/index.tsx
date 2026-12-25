@@ -94,7 +94,7 @@ export default function DashboardScreen() {
   const { data: householdsData, refetch: refetchHouseholds } = useQuery(HouseholdsDocument)
 
   const items = timeline?.timelineItems ? [...timeline.timelineItems].sort(byDueDate) : undefined
-  const needsAttention = items?.filter((i) => ["overdue", "soon"].includes(statusOf(i)))
+  const needsAttention = items?.filter((i) => ["overdue", "today", "soon"].includes(statusOf(i)))
   const overdue = items?.filter((i) => statusOf(i) === "overdue").length ?? 0
 
   const leftovers = leftoversData?.leftovers

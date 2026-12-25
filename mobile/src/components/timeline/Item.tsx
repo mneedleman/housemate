@@ -35,6 +35,7 @@ export type ItemProps = TimelineItemFragment & {
 
 const statusTone: Record<TimelineStatus, Tone> = {
   overdue: "danger",
+  today: "warn",
   soon: "warn",
   later: "accent",
   unscheduled: "neutral",
@@ -69,6 +70,7 @@ const Item = ({ showHousehold, ...item }: ItemProps) => {
   const intensity = currentUser?.dynamicItemColors ? statusIntensity(item) : null
   const statusBar: Record<TimelineStatus, string> = {
     overdue: colors.statusOverdue,
+    today: colors.statusSoon,
     soon: colors.statusSoon,
     later: colors.statusLater,
     unscheduled: colors.line,

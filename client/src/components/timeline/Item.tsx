@@ -32,6 +32,7 @@ export type ItemProps = TimelineItemFragment & {
 
 const statusTone: Record<TimelineStatus, Tone> = {
   overdue: "danger",
+  today: "warn",
   soon: "warn",
   later: "accent",
   unscheduled: "neutral",
@@ -39,6 +40,7 @@ const statusTone: Record<TimelineStatus, Tone> = {
 
 const statusBar: Record<TimelineStatus, string> = {
   overdue: "bg-status-overdue",
+  today: "bg-status-soon",
   soon: "bg-status-soon",
   later: "bg-status-later",
   unscheduled: "bg-line",

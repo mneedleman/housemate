@@ -18,6 +18,7 @@ import { byDueDate, statusOf, type TimelineStatus } from './timelineUtils'
 
 const SECTIONS: { status: TimelineStatus; label: string }[] = [
   { status: "overdue", label: "Overdue" },
+  { status: "today", label: "Due today" },
   { status: "soon", label: "Due soon" },
   { status: "later", label: "Upcoming" },
   { status: "unscheduled", label: "Not scheduled" },

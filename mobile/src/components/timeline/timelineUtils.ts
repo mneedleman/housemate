@@ -2,15 +2,17 @@ import type { Colors } from "@/lib/theme"
 import type { TimelineItemFragment } from "@/__generated__/types"
 import { daysFromToday, relativeDay, toDate, type Urgency, urgencyOf } from "@/utils/dateUtils"
 
-export type TimelineStatus = Urgency | "unscheduled"
+/** Urgency, with tasks due today split out of "soon" */
+export type TimelineStatus = Urgency | "today" | "unscheduled"
 
-/** A task is "due soon" (amber) from this many days before its due date through the due date itself. */
+/** A task is "due soon" (amber) from this many days before its due date until the day before. */
 export const SOON_DAYS = 2
 
 /** A task is overdue from the day after it's due. */
 export const statusOf = (item: Pick<TimelineItemFragment, "nextDueAt">): TimelineStatus => {
   const due = toDate(item.nextDueAt)
-  return due ? urgencyOf(due, SOON_DAYS) : "unscheduled"
+  if (!due) return "unscheduled"
+  return daysFromToday(due) === 0 ? "today" : urgencyOf(due, SOON_DAYS)
 }
 
 export const dueLabel = (item: Pick<TimelineItemFragment, "nextDueAt" | "lastCompletedAt"> & Partial<Pick<TimelineItemFragment, "oneOff">>) => {
@@ -43,7 +45,8 @@ const OVERDUE_SPAN_DAYS = 7
  * from the number of days until it's due. The status (and so the color) is the same as without
  * dynamic colors; this only sets the shade.
  * - later: from LATER_SPAN_DAYS or more out (0) to the day before it turns due soon (1)
- * - soon: from SOON_DAYS out (0) to due today (1)
+ * - soon: from SOON_DAYS out (0) toward due today (1)
+ * - today: 1
  * - overdue: from 1 day overdue (0) to OVERDUE_SPAN_DAYS overdue (1)
  * Null when unscheduled.
  */
@@ -60,6 +63,7 @@ export const statusIntensity = (item: Pick<TimelineItemFragment, "nextDueAt">) =
 // The bar color and its pale end (see lib/theme.ts)
 const STATUS_COLOR: Partial<Record<TimelineStatus, [keyof Colors, keyof Colors]>> = {
   overdue: ["statusOverdue", "dangerSoft"],
+  today: ["statusSoon", "warnSoft"],
   soon: ["statusSoon", "warnSoft"],
 }
 
@@ -78,7 +82,7 @@ const mix = (a: string, b: string, amount: number) => {
 /**
  * The bar color for a status at an intensity from 0 to 1.
  * - later: green when furthest away, turning a more yellowish green as it gets closer
- * - soon and overdue: the status's pale "soft" variant (0) up to the full color (1)
+ * - soon, today and overdue: the status's pale "soft" variant (0) up to the full color (1)
  */
 export const statusShade = (status: TimelineStatus, intensity: number, colors: Colors) => {
   const t = clamp01(intensity)
