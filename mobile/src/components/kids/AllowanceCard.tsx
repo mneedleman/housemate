@@ -3,6 +3,7 @@ import { useState } from "react"
 import { FormProvider, useForm, useWatch } from "react-hook-form"
 import { Text, View } from "react-native"
 import { type ChildQuery, PayAllowanceDocument, SetPointValueDocument } from "@/__generated__/types"
+import useFeature from "@/hooks/useFeature"
 import { makeStyles, text, tight } from "@/lib/theme"
 import { relativeDay, shortDate, toDate } from "@/utils/dateUtils"
 import { firstName } from "@/utils/stringUtils"
@@ -97,7 +98,11 @@ const AllowanceCard = ({ kid, householdId }: { kid: Kid, householdId: string }) 
   const { allowance } = kid
   const [payOpen, setPayOpen] = useState(false)
   const [valueOpen, setValueOpen] = useState(false)
+  // Paid for: without it, what they've already earned still shows, but can't be paid out
+  const hasPoints = useFeature("points", householdId)
   const worth = allowance.balanceCents === null || allowance.balanceCents === undefined ? null : money(allowance.balanceCents)
+
+  if (!hasPoints && !allowance.earned) return null
 
   return (
     <Section icon="Star" title="Allowance">
@@ -109,12 +114,14 @@ const AllowanceCard = ({ kid, householdId }: { kid: Kid, householdId: string }) 
         <Text style={styles.muted}>
           to pay out · {pointsLabel(allowance.earnedThisWeek)} this week · {pointsLabel(allowance.earned)} in all
         </Text>
-        <View style={styles.actions}>
-          <Button variant="secondary" size="sm" style={styles.flex} onPress={() => setValueOpen(true)}>
-            {allowance.pointValueCents ? `1 point = ${money(allowance.pointValueCents)}` : "Set a point value"}
-          </Button>
-          <Button size="sm" style={styles.flex} disabled={!allowance.balance} onPress={() => setPayOpen(true)}>Pay out</Button>
-        </View>
+        {hasPoints && (
+          <View style={styles.actions}>
+            <Button variant="secondary" size="sm" style={styles.flex} onPress={() => setValueOpen(true)}>
+              {allowance.pointValueCents ? `1 point = ${money(allowance.pointValueCents)}` : "Set a point value"}
+            </Button>
+            <Button size="sm" style={styles.flex} disabled={!allowance.balance} onPress={() => setPayOpen(true)}>Pay out</Button>
+          </View>
+        )}
       </View>
       {allowance.payouts.map((payout) => {
         const at = toDate(payout.createdAt)
@@ -133,7 +140,10 @@ const AllowanceCard = ({ kid, householdId }: { kid: Kid, householdId: string }) 
           </View>
         )
       })}
-      {!allowance.earned && (
+      {!hasPoints && (
+        <Text style={[styles.hint, styles.divider]}>Points and paying out are part of No Butler Plus.</Text>
+      )}
+      {hasPoints && !allowance.earned && (
         <Text style={[styles.hint, styles.divider]}>
           Give a task points when you add or edit it; {kid.name} earns them each time it&apos;s done.
         </Text>

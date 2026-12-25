@@ -2,6 +2,7 @@ import { useQuery } from "@apollo/client/react"
 import { BarChartIcon, CheckCircledIcon, LoopIcon } from "@radix-ui/react-icons"
 import { useState } from "react"
 import { DoneTasksDocument, HouseholdStatsDocument, HouseholdsDocument } from "src/__generated__/types"
+import useFeature from "src/hooks/useFeature"
 import { cn } from "src/utils/cn"
 import { relativeDay, shortDate, toDate } from "src/utils/dateUtils"
 import { firstName } from "src/utils/stringUtils"
@@ -71,7 +72,24 @@ const DoneOneOffs = ({ householdId }: { householdId: string }) => {
   )
 }
 
-/** Who's done what in a household, how often tasks are done on time, and done one-offs. */
+/** Stats are paid for: without them, this says so, and done one-offs still show */
+const StatsOnPlus = () => (
+  <Card className="flex items-start gap-3 p-4">
+    <BarChartIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+    <div className="min-w-0">
+      <h2 className="text-[15px] font-medium">Who's doing what</h2>
+      <p className="text-sm text-muted">
+        Everyone's share of the work, and how often tasks get done on time, is part of No Butler Plus.
+        Each task's recent history is in its details.
+      </p>
+    </div>
+  </Card>
+)
+
+/**
+ * Who's done what in a household, how often tasks are done on time (paid for), and done one-offs,
+ * which anyone can make recurring.
+ */
 const StatsPage = () => {
   const { currentUser } = useAuth()
   const { data: householdsData } = useQuery(HouseholdsDocument)
@@ -79,9 +97,10 @@ const StatsPage = () => {
   const [chosenHousehold, setHousehold] = useState<string | null>(null)
   const householdId = chosenHousehold ?? currentUser?.householdId ?? undefined
   const [days, setDays] = useState(30)
+  const hasStats = useFeature("stats", householdId)
   const { data, loading } = useQuery(HouseholdStatsDocument, {
     variables: { householdId, days },
-    skip: !householdId,
+    skip: !householdId || !hasStats,
     fetchPolicy: "cache-and-network",
   })
   const stats = data?.householdStats
@@ -98,7 +117,7 @@ const StatsPage = () => {
           {households.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
         </select>
       )}
-      <div role="tablist" aria-label="Period" className="flex rounded-xl border border-line p-0.5">
+      {hasStats && <div role="tablist" aria-label="Period" className="flex rounded-xl border border-line p-0.5">
         {PERIODS.map((period) => (
           <button
             key={period.days}
@@ -114,12 +133,21 @@ const StatsPage = () => {
             {period.label}
           </button>
         ))}
-      </div>
+      </div>}
     </div>
   )
 
   if (!householdId) {
     return <EmptyState icon={<BarChartIcon />} title="No household yet" description="Join or create a household to see who's doing what." />
+  }
+  if (!hasStats) {
+    return (
+      <div className="space-y-8">
+        {households.length > 1 && controls}
+        <StatsOnPlus />
+        <DoneOneOffs householdId={householdId} />
+      </div>
+    )
   }
   if (loading && !stats) return <div className="space-y-6">{controls}<SkeletonList /></div>
 

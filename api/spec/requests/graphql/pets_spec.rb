@@ -146,6 +146,10 @@ RSpec.describe "GraphQL care trips", type: :request do
   let!(:biscuit) { create(:pet, name: "Biscuit", household: home) }
   let!(:miso) { create(:pet, name: "Miso", species: "cat", household: home) }
   let!(:elsewhere) { create(:pet, name: "Secret", household: outsider.households.first) }
+  # Care sheet links are paid for (Features::CATALOG): on Plus unless a test says otherwise
+  let(:on_plus) { true }
+
+  before { home.entitlements.create!(product: "plus") if on_plus }
 
   def gql(query, as: user, **variables)
     headers = as ? { "Authorization" => "Bearer #{AuthToken.encode(as)}" } : {}
@@ -193,6 +197,23 @@ RSpec.describe "GraphQL care trips", type: :request do
       expect(gql("mutation($id: ID!) { endCareTrip(id: $id) }", as: outsider, id: soon.id)["errors"]).to be_present
       expect(gql("mutation($id: ID!) { endCareTrip(id: $id) }", id: soon.id).dig("data", "endCareTrip")).to be(true)
       expect(gql("{ careTrip { sitterName } }").dig("data", "careTrip", "sitterName")).to eq("Later")
+    end
+  end
+
+  context "on the free plan" do
+    let(:on_plus) { false }
+    let!(:planned) { create(:care_trip, household: home, sitter_name: "Soon", starts_on: Date.current + 2, ends_on: Date.current + 5) }
+
+    it "refuses planning or changing a trip, but one already planned can be ended, and its link still works" do
+      body = gql(create_trip, pets: [ biscuit.id ], start: Date.current.iso8601, end: (Date.current + 3).iso8601)
+      expect(body.dig("errors", 0)).to include("message" => "That's part of No Butler Plus.", "extensions" => { "code" => "FEATURE_UNAVAILABLE" })
+
+      edit = gql("mutation($id: ID!) { editCareTrip(id: $id, message: \"Thanks!\") { id } }", id: planned.id)
+      expect(edit.dig("errors", 0, "extensions", "code")).to eq("FEATURE_UNAVAILABLE")
+
+      sheet = gql("query($t: String!) { careSheet(token: $t) { sitterName } }", as: nil, t: planned.share_token)
+      expect(sheet.dig("data", "careSheet", "sitterName")).to eq("Soon")
+      expect(gql("mutation($id: ID!) { endCareTrip(id: $id) }", id: planned.id).dig("data", "endCareTrip")).to be(true)
     end
   end
 

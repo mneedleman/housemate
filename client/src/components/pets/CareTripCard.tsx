@@ -2,6 +2,7 @@ import { useMutation } from "@apollo/client/react"
 import { CalendarIcon, Link2Icon, MobileIcon, Pencil1Icon } from "@radix-ui/react-icons"
 import { toast } from "react-toastify"
 import { type CareTripFragment, EndCareTripDocument, type PetFragment } from "src/__generated__/types"
+import useFeature from "src/hooks/useFeature"
 import useToggle from "src/hooks/useToggle"
 import { daysFromToday, relativeDay, shortDate } from "src/utils/dateUtils"
 import { listNames } from "src/utils/stringUtils"
@@ -27,6 +28,8 @@ const CareTripCard = ({ trip, pets, kids }: Props) => {
   const underway = daysFromToday(start) <= 0
   const names = [...trip.children.map((k) => k.name), ...trip.pets.map((p) => p.name)]
   const [editOpen, toggleEdit, setEditOpen] = useToggle()
+  // Without it, a trip already planned can still be ended and its link copied
+  const canEdit = useFeature("care_sheet_links")
   const [endTrip, { loading: ending }] = useMutation(EndCareTripDocument, { refetchQueries: ["careTrip"] })
 
   const copyLink = () =>
@@ -69,7 +72,7 @@ const CareTripCard = ({ trip, pets, kids }: Props) => {
       )}
       <div className="flex flex-col gap-2 border-t border-line p-4 sm:flex-row sm:justify-end">
         <Button variant="ghost" size="sm" loading={ending} onClick={end_}>{underway ? "End trip" : "Cancel trip"}</Button>
-        <Button variant="secondary" size="sm" icon={<Pencil1Icon />} onClick={toggleEdit}>Edit</Button>
+        {canEdit && <Button variant="secondary" size="sm" icon={<Pencil1Icon />} onClick={toggleEdit}>Edit</Button>}
         <Button variant="secondary" size="sm" icon={<Link2Icon />} onClick={copyLink}>Copy care sheet link</Button>
       </div>
 

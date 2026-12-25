@@ -3,6 +3,7 @@ import { useWatch } from "react-hook-form";
 import { HouseholdsDocument } from "src/__generated__/types";
 import { useAuth } from "src/components/auth/authContext";
 import FormInput from "src/components/forms/FormInput";
+import useFeature from "src/hooks/useFeature";
 import TextAreaInput from "src/components/forms/TextAreaInput";
 import { useMinDate } from "src/utils/dateUtils";
 import AssignmentFields from "./AssignmentFields";
@@ -37,8 +38,9 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
   const onSetDays = !!schedule?.setDays || hasSetDays(schedule)
   // Living alone there's nobody else it could be for, or hidden from
   const shared = members.length > 1
-  // Points are for kids' allowance
+  // Points are for kids' allowance, and paid for
   const hasKids = members.some((member) => member.isChild)
+  const hasPoints = useFeature("points", householdId)
   const hiding = !wasPrivate && isPrivate
   const assignedToOthers = (assignees ?? []).filter((member) => member.id !== currentUser?.id)
 
@@ -101,7 +103,7 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
         placeholder={"Brush teeth\nPajamas on\nPick out tomorrow's clothes"}
         fieldName="steps"
       />
-      {hasKids && !isPrivate && (
+      {hasKids && hasPoints && !isPrivate && (
         <FormInput
           label="Points"
           description="Optional. Earned toward a kid's allowance each time they do it."

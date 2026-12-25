@@ -13,6 +13,7 @@ import Card from "@/components/ui/Card"
 import EmptyState from "@/components/ui/EmptyState"
 import Icon from "@/components/ui/Icon"
 import { SkeletonList } from "@/components/ui/Skeleton"
+import useFeature from "@/hooks/useFeature"
 import { makeStyles, text, useTheme, withAlpha } from "@/lib/theme"
 import { relativeDay, shortDate, toDate } from "@/utils/dateUtils"
 import { firstName } from "@/utils/stringUtils"
@@ -84,6 +85,24 @@ const DoneOneOffs = ({ householdId }: { householdId: string }) => {
 }
 
 /** Who's done what in a household, how often tasks are done on time, and done one-offs */
+/** Stats are paid for: without them, this says so, and done one-offs still show */
+const StatsOnPlus = () => {
+  const styles = useStyles()
+  const { colors } = useTheme()
+  return (
+    <Card style={styles.row}>
+      <Icon name="BarChart" size={16} color={colors.muted} />
+      <View style={styles.flex}>
+        <Text style={styles.rowTitle}>Who&apos;s doing what</Text>
+        <Text style={styles.small}>
+          Everyone&apos;s share of the work, and how often tasks get done on time, is part of No Butler Plus.
+          Each task&apos;s recent history is in its details.
+        </Text>
+      </View>
+    </Card>
+  )
+}
+
 export default function StatsScreen() {
   const styles = useStyles()
   const { colors } = useTheme()
@@ -93,9 +112,10 @@ export default function StatsScreen() {
   const [chosenHousehold, setHousehold] = useState<string | null>(null)
   const householdId = chosenHousehold ?? currentUser?.householdId ?? undefined
   const [days, setDays] = useState(30)
+  const hasStats = useFeature("stats", householdId)
   const { data, loading, refetch } = useQuery(HouseholdStatsDocument, {
     variables: { householdId, days },
-    skip: !householdId,
+    skip: !householdId || !hasStats,
     fetchPolicy: "cache-and-network",
   })
   const stats = data?.householdStats
@@ -106,7 +126,7 @@ export default function StatsScreen() {
         <Select value={householdId} compact accessibilityLabel="Household" title="Household"
           options={households.map((h) => ({ value: h.id, label: h.name }))} onChange={setHousehold} />
       )}
-      <View accessibilityRole="tablist" style={styles.periods}>
+      {hasStats && <View accessibilityRole="tablist" style={styles.periods}>
         {PERIODS.map((period) => {
           const on = days === period.days
           return (
@@ -116,12 +136,21 @@ export default function StatsScreen() {
             </Pressable>
           )
         })}
-      </View>
+      </View>}
     </View>
   )
 
   if (!householdId) {
     return <Page><EmptyState icon="BarChart" title="No household yet" description="Join or create a household to see who's doing what." /></Page>
+  }
+  if (!hasStats) {
+    return (
+      <Page gap={32}>
+        {households.length > 1 && controls}
+        <StatsOnPlus />
+        <DoneOneOffs householdId={householdId} />
+      </Page>
+    )
   }
   if (loading && !stats) return <Page>{controls}<SkeletonList /></Page>
 

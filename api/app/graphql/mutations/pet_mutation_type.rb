@@ -97,12 +97,16 @@ module Mutations
       household = current_user.household
       raise GraphQL::ExecutionError, "Choose at least one pet or kid" if pet_ids.empty? && child_ids.empty?
 
+      require_feature!(:care_sheet_links, household:)
+
       CareTrip.create!(**trip_args, pets: household.pets.where(id: pet_ids), children: household.kids.where(id: child_ids),
         user: current_user, household:)
     end
 
     def edit_care_trip(id:, pet_ids: nil, child_ids: nil, **trip_args)
       trip = current_user.household_care_trips.find(id)
+      # Ending it (endCareTrip) stays free, so a household that's stopped paying can still cancel one
+      require_feature!(:care_sheet_links, household: trip.household)
       trip_args[:pets] = trip.household.pets.where(id: pet_ids).to_a if pet_ids
       trip_args[:children] = trip.household.kids.where(id: child_ids).to_a if child_ids
       # So a change to the pets or kids alone is still saved, and broadcast, as a change to the trip

@@ -174,6 +174,9 @@ module Mutations
 
     def use_child_link(code:)
       household = current_user.household or raise GraphQL::ExecutionError, "Switch to a household first"
+      # Checked where the kid's being added, not where the code was made: that's the household
+      # taking on a second home
+      require_feature!(:two_homes, household:)
       link = ChildLink.find_by_code(code) or raise GraphQL::ExecutionError, "That code isn't right. Check it and try again."
 
       link.use!(current_user, household)
@@ -186,6 +189,8 @@ module Mutations
       kid = my_child(id)
       household = current_user.households.find(household_id)
       raise GraphQL::ExecutionError, "#{kid.name} isn't in #{household.name}" unless household.users.exists?(kid.id)
+
+      require_feature!(:two_homes, household:)
       raise GraphQL::ExecutionError, custody.errors.first if custody && !custody.valid?
 
       HouseholdMembership.set_custody!(child: kid, household:, custody:)
@@ -241,6 +246,7 @@ module Mutations
     def pay_allowance(id:, household_id:, points: nil, note: nil)
       household = current_user.households.find(household_id)
       kid = household.kids.find(id)
+      require_feature!(:points, household:)
       Allowance.new(child: kid, household:).pay!(by: current_user, points:, note:)
       kid
     rescue ArgumentError => e
@@ -249,6 +255,7 @@ module Mutations
 
     def set_point_value(household_id:, cents:)
       household = current_user.households.find(household_id)
+      require_feature!(:points, household:)
       household.update!(point_value_cents: cents)
       announce(household)
       household

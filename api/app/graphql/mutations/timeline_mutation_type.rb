@@ -130,6 +130,7 @@ module Mutations
         return added
       end
 
+      require_feature!(:points, household: current_user.household) if item_args[:points]
       item_args[:request_id] = request_id
       item_args[:time_zone] ||= current_user.time_zone
       take_assignee_ids(item_args, rotating: rotation_user_ids.present?)
@@ -153,6 +154,11 @@ module Mutations
 
     def edit_timeline_item(id:, rotation_user_ids: nil, due_time: nil, **item_args) # rubocop:disable Lint/UnusedMethodArgument
       item = current_user.household_timeline_items.find(id)
+      # Only giving it points, or new ones: a task that already has them can still be edited, or
+      # have them taken off, in a household that's stopped paying
+      if item_args[:points] && item_args[:points] != item.points
+        require_feature!(:points, household: item.household)
+      end
       # Null means leave it as it is, like omitting it
       item_args.delete(:private) if item_args[:private].nil?
       item_args.delete(:time_zone) if item_args[:time_zone].nil?

@@ -9,6 +9,8 @@ RSpec.describe "GraphQL history and stats", type: :request do
     household.users << ann << ben
     ann.update!(household:)
     ben.update!(household:)
+    # Stats are paid for (Features::CATALOG); started before the time the tests travel to
+    household.entitlements.create!(product: "plus", starts_at: Time.utc(2026, 1, 1))
   end
 
   around { |example| travel_to(Time.utc(2026, 12, 14, 12)) { example.run } }
@@ -52,6 +54,18 @@ RSpec.describe "GraphQL history and stats", type: :request do
     other = create(:household)
 
     expect(gql("query($id: ID) { householdStats(householdId: $id) { done } }", { id: other.id })["errors"]).to be_present
+  end
+
+  it "refuses the stats in a household that isn't on Plus, but still lists done one-offs and a task's history" do
+    household.entitlements.destroy_all
+    item = create(:timeline_item, household:, user: ann, schedule: nil, title: "Clean gutters", time_zone: "UTC")
+    item.complete!(at: Time.utc(2026, 12, 1, 9), by: ann)
+
+    body = gql("{ householdStats { done } }")
+    expect(body.dig("errors", 0)).to include("message" => "That's part of No Butler Plus.", "extensions" => { "code" => "FEATURE_UNAVAILABLE" })
+    expect(gql("{ doneTasks { title } }").dig("data", "doneTasks")).to eq([ { "title" => "Clean gutters" } ])
+    expect(gql("query($id: ID!) { timelineItem(id: $id) { history { kind } } }", { id: item.id }).dig("data", "timelineItem", "history"))
+      .to eq([ { "kind" => "DONE" } ])
   end
 
   it "lists done one-offs, and giving one a schedule puts it back on the timeline from when it was done" do

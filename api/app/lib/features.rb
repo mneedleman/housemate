@@ -14,8 +14,29 @@ class Features
   #   description: shown on the flags dashboard
   # Both can be set: a paid feature still being rolled out.
   #
-  #   kids: { paid: true, description: "Kids' profiles, allowance and their own screen" },
-  CATALOG = {}.freeze
+  # Which features are paid for, and why, is decided in private/pricing.md.
+  CATALOG = {
+    care_sheet_links: {
+      paid: true,
+      description: "Planning a trip or babysitting, with a care sheet link for the sitter. Sharing care info as " \
+        "text stays free, and links for trips already planned keep working until they end."
+    },
+    points: {
+      paid: true,
+      description: "Points on tasks, paying kids their allowance, and what a point is worth. What kids have " \
+        "already earned still shows."
+    },
+    stats: {
+      paid: true,
+      description: "The Stats page's numbers: who's done what, their share, and how often tasks are done on time. " \
+        "A task's recent history and the done one-offs (with Make recurring) stay free."
+    },
+    two_homes: {
+      paid: true,
+      description: "Kids with two homes: adding a kid with their other home's code, and setting when they're " \
+        "here. Checked in the household they're added to; anyone can make the code."
+    }
+  }.freeze
 
   class << self
     def known?(key) = CATALOG.key?(key.to_sym)
@@ -26,9 +47,12 @@ class Features
 
   attr_reader :user, :household
 
-  def initialize(user:, household: user&.household)
+  # products: the ones in effect for them there, if already looked up (say for a batch of
+  # households, Types::HouseholdType#disabled_features); otherwise looked up when needed
+  def initialize(user:, household: user&.household, products: nil)
     @user = user
     @household = household
+    @products = products
   end
 
   def enabled?(key)

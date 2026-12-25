@@ -2,6 +2,7 @@ import { useMutation } from "@apollo/client/react"
 import { useState } from "react"
 import { Linking, Pressable, Text, View } from "react-native"
 import { type CareTripFragment, EndCareTripDocument, type PetFragment } from "@/__generated__/types"
+import useFeature from "@/hooks/useFeature"
 import { makeStyles, text, useTheme, withAlpha } from "@/lib/theme"
 import { daysFromToday, relativeDay, shortDate } from "@/utils/dateUtils"
 import { copyText } from "@/utils/share"
@@ -32,6 +33,8 @@ const CareTripCard = ({ trip, pets, kids }: Props) => {
   const underway = daysFromToday(start) <= 0
   const names = [...trip.children.map((k) => k.name), ...trip.pets.map((p) => p.name)]
   const [editOpen, setEditOpen] = useState(false)
+  // Without it, a trip already planned can still be ended and its link copied
+  const canEdit = useFeature("care_sheet_links")
   const [endTrip, { loading: ending }] = useMutation(EndCareTripDocument, { refetchQueries: ["careTrip"] })
 
   const endIt = () =>
@@ -69,7 +72,7 @@ const CareTripCard = ({ trip, pets, kids }: Props) => {
           Copy care sheet link
         </Button>
         <View style={styles.actionRow}>
-          <Button variant="secondary" size="sm" icon="Pencil1" style={styles.flex} onPress={() => setEditOpen(true)}>Edit</Button>
+          {canEdit && <Button variant="secondary" size="sm" icon="Pencil1" style={styles.flex} onPress={() => setEditOpen(true)}>Edit</Button>}
           <Button variant="ghost" size="sm" loading={ending} style={styles.flex} onPress={endIt}>{underway ? "End trip" : "Cancel trip"}</Button>
         </View>
       </View>

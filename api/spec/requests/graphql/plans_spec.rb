@@ -76,6 +76,23 @@ RSpec.describe "Plans, features and system admins", type: :request do
     expect(queries).to eq(1)
   end
 
+  it "gives the features off in each household, looking them all up in one query" do
+    others = create_list(:household, 2).each { |other| user.households << other }
+    others.first.entitlements.create!(product: "plus")
+
+    queries = 0
+    counter = ->(*, payload) { queries += 1 if payload[:sql].include?(%("entitlements")) }
+    disabled = ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      gql("{ households { id disabledFeatures } }").dig("data", "households").to_h { |h| [ h["id"].to_i, h["disabledFeatures"] ] }
+    end
+
+    expect(disabled).to eq(household.id => %w[kids beta_board], others.first.id => %w[beta_board], others.last.id => %w[kids beta_board])
+    expect(queries).to eq(2) # the households' plans, and your own
+
+    user.entitlements.create!(product: "plus")
+    expect(gql("{ households { disabledFeatures } }").dig("data", "households").pluck("disabledFeatures").uniq).to eq([ %w[beta_board] ])
+  end
+
   describe "require_feature!" do
     let(:resolver) do
       Types::BaseObject.allocate.tap { |object| object.instance_variable_set(:@context, { current_user: user }) }

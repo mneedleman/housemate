@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Link, Navigate, useNavigate, useParams } from "react-router"
 import { toast } from "react-toastify"
 import { ChildDocument, ChildTasksDocument, EditChildDocument, HouseholdsDocument, RemoveChildDocument } from "src/__generated__/types"
+import useFeature from "src/hooks/useFeature"
 import useToggle from "src/hooks/useToggle"
 import { shareText } from "src/utils/share"
 import { useAuth } from "../auth/authContext"
@@ -66,6 +67,8 @@ const KidDetailPage = () => {
   const [editChild] = useMutation(EditChildDocument)
   const [editing, setEditing] = useState<KidListKey | "details" | "custody" | "share" | "remove" | null>(null)
   const [showAllTasks, toggleShowAllTasks] = useToggle()
+  // Paid for. Their code can still be made: it's the home they're added to that needs it
+  const canSetCustody = useFeature("two_homes")
   const close = () => setEditing(null)
 
   const kid = data?.child
@@ -133,13 +136,15 @@ const KidDetailPage = () => {
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Section icon={<HomeIcon />} title="Another home" onEdit={kid.isMine ? () => setEditing("custody") : undefined}>
+        <Section icon={<HomeIcon />} title="Another home" onEdit={kid.isMine && canSetCustody ? () => setEditing("custody") : undefined}>
           <div className="space-y-1 px-4 py-3 text-sm">
             <p className="font-medium">{kid.custody ? `At ${householdName}: ${kid.custody.label}` : `Always at ${householdName}`}</p>
             <p className="text-muted">
               {kid.custody
                 ? `${kid.hereToday ? "Here today." : "At their other home today."} Their tasks here are only due on days they're here.`
-                : "If they split their time between homes, set when they're here so their tasks fit around it."}
+                : canSetCustody
+                  ? "If they split their time between homes, set when they're here so their tasks fit around it."
+                  : "Setting when they're here, so their tasks fit around it, is part of No Butler Plus."}
             </p>
           </div>
           {kid.isMine && (

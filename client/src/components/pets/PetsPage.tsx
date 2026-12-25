@@ -2,6 +2,7 @@ import { useQuery } from "@apollo/client/react"
 import { ChevronRightIcon, ExclamationTriangleIcon, HeartIcon, PaperPlaneIcon, PlusIcon, Share2Icon } from "@radix-ui/react-icons"
 import { Link } from "react-router"
 import { CareTripDocument, type PetFragment, PetsDocument } from "src/__generated__/types"
+import useFeature from "src/hooks/useFeature"
 import useToggle from "src/hooks/useToggle"
 import { shortDate } from "src/utils/dateUtils"
 import { shareText } from "src/utils/share"
@@ -54,6 +55,8 @@ const PetsPage = () => {
   const { data: tripData } = useQuery(CareTripDocument, options)
   const { openCreate } = useCreate()
   const [planOpen, togglePlan, setPlanOpen] = useToggle()
+  // Paid for: without it, care info is still shared as text
+  const canPlan = useFeature("care_sheet_links")
 
   if ((loading || !currentUser) && !data) return <SkeletonList count={2} />
 
@@ -86,7 +89,7 @@ const PetsPage = () => {
     <>
       {trip ? (
         <CareTripCard trip={trip} pets={pets} />
-      ) : (
+      ) : canPlan && (
         <Card className="mb-5 flex flex-wrap items-center gap-3 p-4">
           <div className="min-w-0 flex-1">
             <h2 className="text-[15px] font-medium">Going away?</h2>

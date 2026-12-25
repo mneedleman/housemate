@@ -3,6 +3,7 @@ import { useWatch } from "react-hook-form"
 import { Text, View } from "react-native"
 import { HouseholdsDocument } from "@/__generated__/types"
 import { useAuth } from "@/auth/authContext"
+import useFeature from "@/hooks/useFeature"
 import { makeStyles, text } from "@/lib/theme"
 import { toDateInput } from "@/utils/dateUtils"
 import { firstName, listNames } from "@/utils/stringUtils"
@@ -40,8 +41,9 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
   const onSetDays = !!schedule?.setDays || hasSetDays(schedule)
   // Living alone there's nobody else it could be for, or hidden from
   const shared = members.length > 1
-  // Points are for kids' allowance
+  // Points are for kids' allowance, and paid for
   const hasKids = members.some((member) => member.isChild)
+  const hasPoints = useFeature("points", householdId)
   const hiding = !wasPrivate && isPrivate
   const assignedToOthers = (assignees ?? []).filter((member) => member.id !== currentUser?.id)
 
@@ -78,7 +80,7 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
       <FormInput name="steps" label="Steps" multiline
         description="Optional. One per line, ticked off one at a time: handy for routines, like a bedtime checklist."
         placeholder={"Brush teeth\nPajamas on\nPick out tomorrow's clothes"} />
-      {hasKids && !isPrivate && (
+      {hasKids && hasPoints && !isPrivate && (
         <FormInput name="points" label="Points" placeholder="5" keyboardType="number-pad" maxLength={4}
           description="Optional. Earned toward a kid's allowance each time they do it."
           validate={(value) => !value || (Number(value) >= 1 && Number(value) <= 1000) || "From 1 to 1000"} />

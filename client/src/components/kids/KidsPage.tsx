@@ -2,6 +2,7 @@ import { useQuery } from "@apollo/client/react"
 import { ChevronRightIcon, EnterIcon, FaceIcon, PaperPlaneIcon, PlusIcon, Share2Icon } from "@radix-ui/react-icons"
 import { Link } from "react-router"
 import { CareTripDocument, type ChildFragment, ChildrenDocument, PetsDocument } from "src/__generated__/types"
+import useFeature from "src/hooks/useFeature"
 import useToggle from "src/hooks/useToggle"
 import { shortDate } from "src/utils/dateUtils"
 import { shareText } from "src/utils/share"
@@ -64,6 +65,9 @@ const KidsPage = () => {
   const { openCreate } = useCreate()
   const [joinOpen, toggleJoin, setJoinOpen] = useToggle()
   const [planOpen, togglePlan, setPlanOpen] = useToggle()
+  // Paid for: babysitting links, and adding a kid with their other home's code
+  const canPlan = useFeature("care_sheet_links")
+  const canJoin = useFeature("two_homes")
 
   if ((loading || !currentUser) && !data) return <SkeletonList count={2} />
 
@@ -86,7 +90,7 @@ const KidsPage = () => {
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button icon={<PlusIcon />} onClick={openCreate}>Add kid</Button>
-              <Button variant="secondary" onClick={toggleJoin}>Add with a code</Button>
+              {canJoin && <Button variant="secondary" onClick={toggleJoin}>Add with a code</Button>}
             </div>
           }
         />
@@ -114,7 +118,7 @@ const KidsPage = () => {
       {/* One trip at a time: one for the pets can take the kids too (Edit) */}
       {trip ? (
         <CareTripCard trip={trip} pets={pets} kids={kids} />
-      ) : (
+      ) : canPlan && (
         <Card className="flex flex-wrap items-center gap-3 p-4">
           <div className="min-w-0 flex-1">
             <h2 className="text-[15px] font-medium">Babysitter coming?</h2>
@@ -130,7 +134,7 @@ const KidsPage = () => {
         {kids.map((kid) => <KidCard key={kid.id} {...kid} />)}
       </div>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" size="sm" onClick={toggleJoin}>Add a kid with a code</Button>
+        {canJoin && <Button variant="ghost" size="sm" onClick={toggleJoin}>Add a kid with a code</Button>}
         <Button variant="secondary" size="sm" icon={<Share2Icon />} onClick={shareAll}>
           {tripKids.length ? "Share babysitting care info" : "Share care info"}
         </Button>

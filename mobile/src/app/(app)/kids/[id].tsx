@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Pressable, Text, View } from "react-native"
 import { ChildDocument, ChildTasksDocument, EditChildDocument, HouseholdsDocument, RemoveChildDocument } from "@/__generated__/types"
 import { useAuth } from "@/auth/authContext"
+import useFeature from "@/hooks/useFeature"
 import AllowanceCard from "@/components/kids/AllowanceCard"
 import CustodyForm from "@/components/kids/CustodyForm"
 import EditKidForm from "@/components/kids/EditKidForm"
@@ -74,6 +75,8 @@ export default function KidScreen() {
   const [editChild] = useMutation(EditChildDocument)
   const [editing, setEditing] = useState<Editing>(null)
   const [showAllTasks, setShowAllTasks] = useState(false)
+  // Paid for. Their code can still be made: it's the home they're added to that needs it
+  const canSetCustody = useFeature("two_homes")
   const close = () => setEditing(null)
 
   const kid = data?.child
@@ -137,13 +140,15 @@ export default function KidScreen() {
 
       <AllowanceCard kid={kid} householdId={householdId} />
 
-      <Section icon="Home" title="Another home" onEdit={kid.isMine ? () => setEditing("custody") : undefined}>
+      <Section icon="Home" title="Another home" onEdit={kid.isMine && canSetCustody ? () => setEditing("custody") : undefined}>
         <View style={styles.custody}>
           <Text style={styles.strong}>{kid.custody ? `At ${householdName}: ${kid.custody.label}` : `Always at ${householdName}`}</Text>
           <Text style={styles.muted}>
             {kid.custody
               ? `${kid.hereToday ? "Here today." : "At their other home today."} Their tasks here are only due on days they're here.`
-              : "If they split their time between homes, set when they're here so their tasks fit around it."}
+              : canSetCustody
+                ? "If they split their time between homes, set when they're here so their tasks fit around it."
+                : "Setting when they're here, so their tasks fit around it, is part of No Butler Plus."}
           </Text>
         </View>
         {kid.isMine && (

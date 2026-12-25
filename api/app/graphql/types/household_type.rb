@@ -17,6 +17,9 @@ module Types
       description: "What a kid's point is worth here, in cents, for their allowance; null if points aren't money"
     field :pending_submission_count, Integer, null: false,
       description: "How many tasks kids here say they've done, waiting for a grown-up to check"
+    field :disabled_features, [ String ], null: false,
+      description: "Features off for you in this household (Features::CATALOG keys); any not listed is on. " \
+        "Like currentUser.disabledFeatures, for a household that isn't your current one."
 
     def is_owner
       object.owned_by?(current_user)
@@ -24,6 +27,13 @@ module Types
 
     def plan
       dataloader.with(Sources::HouseholdProducts).load(object.id).include?("plus") ? "plus" : "free"
+    end
+
+    # The household's products come in one query for every household listed, and your own once a request
+    def disabled_features
+      own = context[:own_products] ||= Plans.products_for(user: current_user)
+      products = dataloader.with(Sources::HouseholdProducts).load(object.id) | own
+      Features.new(user: current_user, household: object, products:).disabled.map(&:to_s)
     end
 
     def my_private_task_count

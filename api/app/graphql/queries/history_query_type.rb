@@ -5,7 +5,8 @@ module Queries
     included do
       authed_field :household_stats, Types::HouseholdStatsType, null: true,
         description: "Who did what in a household, and how often tasks were done on time: your current household " \
-          "unless householdId is given. Null if you're in no household." do
+          "unless householdId is given. Null if you're in no household. Paid for (Features: stats): refused with " \
+          "FEATURE_UNAVAILABLE without it." do
         argument :household_id, GraphQL::Types::ID, required: false
         argument :days, Integer, required: false, default_value: 30,
           description: "How far back to look: #{HouseholdStats::PERIODS.join(', ')} days"
@@ -22,6 +23,8 @@ module Queries
     def household_stats(household_id: nil, days: 30)
       household = household_id ? current_user.households.find(household_id) : current_user.household
       return if household.nil?
+
+      require_feature!(:stats, household:)
       raise GraphQL::ExecutionError, "Pick #{HouseholdStats::PERIODS.to_sentence(last_word_connector: ' or ')} days" unless
         HouseholdStats::PERIODS.include?(days)
 

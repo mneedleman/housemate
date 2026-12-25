@@ -21,6 +21,8 @@ query households {
     pointValueCents
     # Kids' tasks waiting for a grown-up to check
     pendingSubmissionCount
+    # Features off for you here (useFeature with a householdId); any not listed is on
+    disabledFeatures
     # Owner only (null for other members)
     pendingInvitations {
       id

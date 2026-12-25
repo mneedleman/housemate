@@ -6,7 +6,15 @@ RSpec.describe "GraphQL kids", type: :request do
   let(:housemate) { create(:user, name: "Hal Housemate", household: home, households: [ home ]) }
   let(:outsider) { create(:household).then { |household| create(:user, household:, households: [ household ]) } }
 
-  before { home.update!(owner: parent) }
+  # Points, two homes and babysitting links are paid for (Features::CATALOG): on Plus unless a test
+  # says otherwise
+  let(:on_plus) { true }
+
+  before do
+    home.update!(owner: parent)
+    # Started well before, as some tests travel back in time
+    home.entitlements.create!(product: "plus", starts_at: 1.year.ago) if on_plus
+  end
 
   def gql(query, as: parent, **variables)
     headers = as ? { "Authorization" => "Bearer #{AuthToken.encode(as)}" } : {}
@@ -265,12 +273,45 @@ RSpec.describe "GraphQL kids", type: :request do
       body = gql('mutation($id: ID!, $h: ID!) { payAllowance(id: $id, householdId: $h, points: 11) { id } }', id: kid.id, h: home.id)
       expect(body.dig("errors", 0, "message")).to eq("That's more than Sam's balance of 10")
     end
+
+    context "on the free plan" do
+      let(:on_plus) { false }
+      let(:pointed) { home.timeline_items.find_by!(points: 10) }
+
+      def code(body) = body.dig("errors", 0, "extensions", "code")
+
+      it "refuses giving a task points, paying out and setting a point's value" do
+        expect(code(gql('mutation { createTimelineItem(title: "Dishes", points: 5) { id } }'))).to eq("FEATURE_UNAVAILABLE")
+        expect(code(gql('mutation($id: ID!) { editTimelineItem(id: $id, title: "Bed", points: 20) { id } }', id: pointed.id)))
+          .to eq("FEATURE_UNAVAILABLE")
+        expect(code(gql('mutation($id: ID!, $h: ID!) { payAllowance(id: $id, householdId: $h) { id } }', id: kid.id, h: home.id)))
+          .to eq("FEATURE_UNAVAILABLE")
+        expect(code(gql('mutation($h: ID!) { setPointValue(householdId: $h, cents: 25) { id } }', h: home.id)))
+          .to eq("FEATURE_UNAVAILABLE")
+        expect(AllowancePayout.count).to eq(0)
+      end
+
+      it "still adds tasks without points, and edits ones that have them, keeping or taking them off" do
+        expect(gql('mutation { createTimelineItem(title: "Dishes") { id } }').dig("data", "createTimelineItem")).to be_present
+        expect(gql('mutation($id: ID!) { editTimelineItem(id: $id, title: "Bed", points: 10) { points } }', id: pointed.id)
+          .dig("data", "editTimelineItem", "points")).to eq(10)
+        expect(gql('mutation($id: ID!) { editTimelineItem(id: $id, title: "Bed", points: null) { points } }', id: pointed.id)
+          .dig("data", "editTimelineItem", "points")).to be_nil
+      end
+
+      it "still shows what they've earned" do
+        body = gql("query($id: ID!) { child(id: $id) { allowance { balance } } }", id: kid.id)
+        expect(body.dig("data", "child", "allowance", "balance")).to eq(10)
+      end
+    end
   end
 
   describe "a kid in two households" do
     let!(:kid) { add_child("Sam") }
     let(:other_home) { create(:household, name: "Dad's") }
     let(:other_parent) { create(:user, name: "Dee", household: other_home, households: [ other_home ]) }
+
+    before { other_home.entitlements.create!(product: "plus", starts_at: 1.year.ago) }
 
     def code = gql("mutation($id: ID!) { createChildLink(id: $id) { code } }", id: kid.id).dig("data", "createChildLink", "code")
 
@@ -287,6 +328,7 @@ RSpec.describe "GraphQL kids", type: :request do
     end
 
     it "only takes a code once, and not after it expires" do
+      outsider.household.entitlements.create!(product: "plus")
       used = code
       gql("mutation($code: String!) { useChildLink(code: $code) { name } }", as: other_parent, code: used)
       expect(gql("mutation($code: String!) { useChildLink(code: $code) { name } }", as: outsider, code: used).dig("errors", 0, "message"))
@@ -327,11 +369,32 @@ RSpec.describe "GraphQL kids", type: :request do
       expect(housemate.notifications.last.message).to eq("“Foo” in Home is your turn next.")
     end
 
+    it "is refused where it'd be added if that household isn't on Plus, wherever the code was made" do
+      other_home.entitlements.destroy_all
+      body = gql("mutation($code: String!) { useChildLink(code: $code) { name } }", as: other_parent, code:)
+
+      expect(body.dig("errors", 0, "extensions", "code")).to eq("FEATURE_UNAVAILABLE")
+      expect(kid.households).to eq([ home ])
+    end
+
     it "lets only their parents there set it" do
       body = gql(<<~GQL, as: housemate, id: kid.id, h: home.id)
         mutation($id: ID!, $h: ID!) { setChildCustody(id: $id, householdId: $h, custody: null) { id } }
       GQL
       expect(body.dig("errors", 0, "message")).to eq("Only Sam's parents can do that")
+    end
+  end
+
+  describe "a kid's custody on the free plan" do
+    let(:on_plus) { false }
+    let!(:kid) { add_child("Sam") }
+
+    it "is refused, though their code can still be made for a home on Plus" do
+      body = gql(<<~GQL, id: kid.id, h: home.id)
+        mutation($id: ID!, $h: ID!) { setChildCustody(id: $id, householdId: $h, custody: { pattern: weekdays, weekdays: [5, 6] }) { id } }
+      GQL
+      expect(body.dig("errors", 0, "extensions", "code")).to eq("FEATURE_UNAVAILABLE")
+      expect(gql("mutation($id: ID!) { createChildLink(id: $id) { code } }", id: kid.id).dig("data", "createChildLink", "code")).to be_present
     end
   end
 

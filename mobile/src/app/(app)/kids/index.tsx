@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Pressable, Text, View } from "react-native"
 import { CareTripDocument, type ChildFragment, ChildrenDocument, PetsDocument } from "@/__generated__/types"
 import { useAuth } from "@/auth/authContext"
+import useFeature from "@/hooks/useFeature"
 import { kidsCareText } from "@/components/kids/kidCareText"
 import { ageLabel, kidName, money, pointsLabel } from "@/components/kids/kidUtils"
 import JoinKidForm from "@/components/kids/JoinKidForm"
@@ -75,6 +76,9 @@ export default function KidsScreen() {
   const { data: tripData, refetch: refetchTrip } = useQuery(CareTripDocument, options)
   const [joinOpen, setJoinOpen] = useState(false)
   const [planOpen, setPlanOpen] = useState(false)
+  // Paid for: babysitting links, and adding a kid with their other home's code
+  const canPlan = useFeature("care_sheet_links")
+  const canJoin = useFeature("two_homes")
 
   if ((loading || !currentUser) && !data) return <Page><SkeletonList count={2} /></Page>
 
@@ -97,7 +101,7 @@ export default function KidsScreen() {
           action={
             <View style={styles.emptyActions}>
               <Button icon="Plus" onPress={openCreate}>Add kid</Button>
-              <Button variant="secondary" onPress={() => setJoinOpen(true)}>Add with a code</Button>
+              {canJoin && <Button variant="secondary" onPress={() => setJoinOpen(true)}>Add with a code</Button>}
             </View>
           }
         />
@@ -125,7 +129,7 @@ export default function KidsScreen() {
       {/* One trip at a time: one for the pets can take the kids too (Edit) */}
       {trip ? (
         <CareTripCard trip={trip} pets={pets} kids={kids} />
-      ) : (
+      ) : canPlan && (
         <Card style={styles.awayCard}>
           <View style={styles.flex}>
             <Text style={styles.name}>Babysitter coming?</Text>
@@ -135,7 +139,7 @@ export default function KidsScreen() {
         </Card>
       )}
       <View style={styles.shareRow}>
-        <Button variant="ghost" size="sm" onPress={() => setJoinOpen(true)}>Add with a code</Button>
+        {canJoin && <Button variant="ghost" size="sm" onPress={() => setJoinOpen(true)}>Add with a code</Button>}
         <Button variant="secondary" size="sm" icon="Share2" onPress={shareAll}>
           {tripKids.length ? "Share babysitting info" : "Share care info"}
         </Button>

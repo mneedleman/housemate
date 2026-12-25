@@ -3,6 +3,7 @@ import { StarIcon } from "@radix-ui/react-icons"
 import { FormProvider, type SubmitHandler, useForm, useWatch } from "react-hook-form"
 import { toast } from "react-toastify"
 import { type ChildQuery, PayAllowanceDocument, SetPointValueDocument } from "src/__generated__/types"
+import useFeature from "src/hooks/useFeature"
 import useToggle from "src/hooks/useToggle"
 import { relativeDay, shortDate, toDate } from "src/utils/dateUtils"
 import { firstName } from "src/utils/stringUtils"
@@ -88,12 +89,19 @@ const PointValueForm = ({ householdId, cents }: { householdId: string, cents?: n
   )
 }
 
-/** What a kid's earned here from tasks with points, and paying it out. */
+/**
+ * What a kid's earned here from tasks with points, and paying it out. Points are paid for: without
+ * them, what they've already earned still shows, but it can't be paid out, and there's nothing to
+ * show for a kid who's never earned any.
+ */
 const AllowanceCard = ({ kid, householdId }: { kid: Kid, householdId: string }) => {
   const { allowance } = kid
   const [payOpen, togglePay, setPayOpen] = useToggle()
   const [valueOpen, toggleValue, setValueOpen] = useToggle()
+  const hasPoints = useFeature("points", householdId)
   const worth = allowance.balanceCents === null || allowance.balanceCents === undefined ? null : money(allowance.balanceCents)
+
+  if (!hasPoints && !allowance.earned) return null
 
   return (
     <Section icon={<StarIcon />} title="Allowance">
@@ -107,12 +115,14 @@ const AllowanceCard = ({ kid, householdId }: { kid: Kid, householdId: string }) 
             to pay out · {pointsLabel(allowance.earnedThisWeek)} this week · {pointsLabel(allowance.earned)} in all
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="ghost" size="sm" onClick={toggleValue}>
-            {allowance.pointValueCents ? `1 point = ${money(allowance.pointValueCents)}` : "Set a point value"}
-          </Button>
-          <Button size="sm" disabled={!allowance.balance} onClick={togglePay}>Pay out</Button>
-        </div>
+        {hasPoints && (
+          <div className="flex gap-2">
+            <Button variant="ghost" size="sm" onClick={toggleValue}>
+              {allowance.pointValueCents ? `1 point = ${money(allowance.pointValueCents)}` : "Set a point value"}
+            </Button>
+            <Button size="sm" disabled={!allowance.balance} onClick={togglePay}>Pay out</Button>
+          </div>
+        )}
       </div>
       {allowance.payouts.length > 0 && (
         <ul className="divide-y divide-line border-t border-line">
@@ -135,7 +145,12 @@ const AllowanceCard = ({ kid, householdId }: { kid: Kid, householdId: string }) 
           })}
         </ul>
       )}
-      {!allowance.earned && (
+      {!hasPoints && (
+        <p className="border-t border-line px-4 py-3 text-xs text-muted">
+          Points and paying out are part of No Butler Plus.
+        </p>
+      )}
+      {hasPoints && !allowance.earned && (
         <p className="border-t border-line px-4 py-3 text-xs text-muted">
           Give a task points when you add or edit it; {kid.name} earns them each time it's done.
         </p>

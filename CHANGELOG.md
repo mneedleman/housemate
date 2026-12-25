@@ -5,6 +5,11 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 
 ## 2026-12-24
 
+- **Paid features.** Care sheet links for sitters and babysitters, points and allowance, kids with
+  two homes, and stats are part of No Butler Plus. The Stats page stays in the menu for everyone,
+  with done one-offs and "Make recurring"; a task's recent history stays in its details. Without it, those buttons are hidden and the API refuses
+  the actions. Sharing care info as text stays free, links for trips already planned keep working
+  until they end, and kids keep the points they've earned.
 - **Bot check on sign-up and password reset.** Most people won't notice it; anyone Cloudflare isn't sure about gets
   a checkbox to tick.
 - **Accounts are created when you open the confirmation link,** not when you fill in the sign-up form.

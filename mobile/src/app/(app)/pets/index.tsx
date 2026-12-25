@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Pressable, Text, View } from "react-native"
 import { CareTripDocument, type PetFragment, PetsDocument } from "@/__generated__/types"
 import { useAuth } from "@/auth/authContext"
+import useFeature from "@/hooks/useFeature"
 import { useCreate } from "@/components/layout/createContext"
 import Page from "@/components/layout/Page"
 import Modal from "@/components/modal/Modal"
@@ -59,6 +60,8 @@ export default function PetsScreen() {
   const { data, loading, refetch } = useQuery(PetsDocument, options)
   const { data: tripData, refetch: refetchTrip } = useQuery(CareTripDocument, options)
   const [planOpen, setPlanOpen] = useState(false)
+  // Paid for: without it, care info is still shared as text
+  const canPlan = useFeature("care_sheet_links")
 
   if ((loading || !currentUser) && !data) return <Page><SkeletonList count={2} /></Page>
 
@@ -93,7 +96,7 @@ export default function PetsScreen() {
     <Page gap={12} onRefresh={() => Promise.all([refetch(), refetchTrip()])}>
       {trip ? (
         <CareTripCard trip={trip} pets={pets} />
-      ) : (
+      ) : canPlan && (
         <Card style={styles.awayCard}>
           <View style={styles.flex}>
             <Text style={styles.name}>Going away?</Text>
