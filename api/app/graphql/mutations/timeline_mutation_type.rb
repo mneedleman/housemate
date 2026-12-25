@@ -12,10 +12,9 @@ module Mutations
           argument :last_completed_at, GraphQL::Types::ISO8601DateTime
           argument :next_due_at, GraphQL::Types::ISO8601DateTime,
             description: "When it's first due. Defaults to one interval after lastCompletedAt, or on set days, the next of them (today included)."
-          argument :due_time, String,
-            description: "The time of day it's due by, as \"HH:MM\" in timeZone; every due date falls at it"
+          argument :due_time, String, deprecation_reason: "Tasks no longer have a due time: they're due on a day. Ignored; kept only so apps loaded before the change keep working."
           argument :time_zone, String,
-            description: "The time zone dueTime and the schedule's set days are in, such as \"Europe/London\". Defaults to yours."
+            description: "The time zone the schedule's set days are in, such as \"Europe/London\". Defaults to yours."
           argument :assignee_ids, [ GraphQL::Types::ID ],
             description: "Members of your current household to make responsible for it. Not with rotationUserIds: a task that takes turns is one person's at a time."
           argument :assignee_id, GraphQL::Types::ID,
@@ -43,10 +42,9 @@ module Mutations
           argument :last_completed_at, GraphQL::Types::ISO8601DateTime
           argument :next_due_at, GraphQL::Types::ISO8601DateTime,
             description: "Overrides the schedule; null clears it. Omitted, it's kept, unless the schedule changes (see schedule)."
-          argument :due_time, String,
-            description: "The time of day it's due by, as \"HH:MM\" in timeZone; null clears it. Omitted, it's kept."
+          argument :due_time, String, deprecation_reason: "Tasks no longer have a due time: they're due on a day. Ignored; kept only so apps loaded before the change keep working."
           argument :time_zone, String,
-            description: "The time zone dueTime and the schedule's set days are in. Omitted, it's kept."
+            description: "The time zone the schedule's set days are in. Omitted, it's kept."
           argument :assignee_ids, [ GraphQL::Types::ID ],
             description: "Members of the item's household responsible for it; empty unassigns it. Omitted (or null), they're kept. Not while it rotates, or with rotationUserIds: a task that takes turns is one person's at a time."
           argument :assignee_id, GraphQL::Types::ID,
@@ -125,7 +123,8 @@ module Mutations
       end
     end
 
-    def create_timeline_item(rotation_user_ids: nil, request_id: nil, **item_args)
+    # due_time is ignored (deprecated): tasks are due on a day
+    def create_timeline_item(rotation_user_ids: nil, request_id: nil, due_time: nil, **item_args) # rubocop:disable Lint/UnusedMethodArgument
       raise GraphQL::ExecutionError, "requestId is too long" if request_id && request_id.size > 64
       if request_id && (added = added_by_request(request_id))
         return added
@@ -152,7 +151,7 @@ module Mutations
     # Including one deleted since: that's still what that request did
     def added_by_request(request_id) = TimelineItem.with_deleted.find_by(user: current_user, request_id:)
 
-    def edit_timeline_item(id:, rotation_user_ids: nil, **item_args)
+    def edit_timeline_item(id:, rotation_user_ids: nil, due_time: nil, **item_args) # rubocop:disable Lint/UnusedMethodArgument
       item = current_user.household_timeline_items.find(id)
       # Null means leave it as it is, like omitting it
       item_args.delete(:private) if item_args[:private].nil?

@@ -47,15 +47,6 @@ RSpec.describe "Suggestion rules" do
 
       expect(found(described_class)).to be_empty
     end
-
-    it "leaves it to the due time when it's snoozed to the next day each time" do
-      item.update!(due_time: "09:00")
-      done(item, at: now - 6.weeks)
-      [ 3, 2, 1 ].each { |weeks| snoozed(item, at: now - weeks.weeks, due: now - weeks.weeks, to: now - weeks.weeks + 1.day) }
-
-      expect(found(described_class)).to be_empty
-      expect(found(Suggestions::ScheduleRules::RemoveDueTime).sole.change).to eq("task" => { "due_time" => nil })
-    end
   end
 
   describe Suggestions::ScheduleRules::MatchHowOftenDone do
@@ -121,20 +112,6 @@ RSpec.describe "Suggestion rules" do
       candidate = found(described_class).sole
       expect(candidate.change).to eq("task" => { "schedule" => { "every" => 1, "unit" => "weeks", "weekdays" => [ 1 ] } })
       expect(offered(candidate).title).to eq("Stop doing “Bins” on Thursdays?")
-    end
-  end
-
-  describe Suggestions::ScheduleRules::MoveDueTime do
-    it "suggests a due time that covers when it's usually done" do
-      item = task(due_time: "18:00")
-      [ 28, 21, 14, 7 ].each do |days|
-        due = (now - days.days).change(hour: 18)
-        done(item, at: due + 150.minutes, due:)
-      end
-
-      candidate = found(described_class).sole
-      expect(candidate.change).to eq("task" => { "due_time" => "21:00" })
-      expect(offered(candidate).title).to eq("Make “Bins” due by 9pm?")
     end
   end
 

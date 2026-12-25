@@ -9,6 +9,8 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
   a checkbox to tick.
 - **Accounts are created when you open the confirmation link,** not when you fill in the sign-up form.
 - **Accounts never confirmed are deleted after 30 days,** if they have no household or tasks.
+- **Tasks no longer have a due time.** They're due on a day, and turn overdue the day after. Existing due times
+  are dropped, along with any pending suggestions to change one.
 
 ## 2026-12-22
 

@@ -8,7 +8,6 @@
 #  checklist         :jsonb            not null
 #  checklist_done    :integer          default([]), not null, is an Array
 #  deleted_at        :datetime
-#  due_time          :string
 #  last_completed_at :datetime
 #  next_due_at       :datetime
 #  paused_at         :datetime
@@ -174,12 +173,7 @@ class TimelineItem < ApplicationRecord
   # A one-off that's been done: it's left off the timeline (see .open)
   def done? = one_off? && last_completed_at.present? && next_due_at.nil?
 
-  # Optional: the time of day ("HH:MM") it's due by, each time it's due
-  DUE_TIME_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/
-  validates :due_time, format: { with: DUE_TIME_FORMAT, message: "must be a time like 18:30" }, allow_nil: true
-  before_validation { self.due_time = nil if due_time.blank? }
-
-  # The zone due_time and its set days are in
+  # The zone its set days are in
   validates :time_zone, inclusion: { in: ->(_) { TZInfo::Timezone.all_identifiers }, message: "isn't a time zone we know" },
     allow_nil: true
 
@@ -192,7 +186,7 @@ class TimelineItem < ApplicationRecord
   # them, today included, whether or not it's been done before. Otherwise a new item without a
   # chosen date gets one interval after its last-done date, and changing how often it repeats
   # reschedules it from the last completion. Editing the last-done date on its own leaves it
-  # alone. With a due time, every due date falls at that time.
+  # alone.
   before_save :schedule_next_due
   # Then, a due date that falls in a pause covering it moves past it (Pause)
   before_save :keep_clear_of_pauses
@@ -466,7 +460,7 @@ class TimelineItem < ApplicationRecord
     end
     date = due.in_time_zone(zone).to_date
     days = (custody.next_here_on_or_after(date) - date).to_i
-    due_time ? at_due_time(date + days) : due + days.days
+    due + days.days
   end
 
   def checklist_fits
@@ -483,7 +477,7 @@ class TimelineItem < ApplicationRecord
 
   # The first due date on or after the day the pause ends; a one-off is due that day
   def due_past(pause, due)
-    back = at_due_time(pause.resumes_on)
+    back = start_of_day(pause.resumes_on)
     return back if one_off? || interval.nil?
 
     due = next_due_after(due) while due < back
@@ -548,10 +542,6 @@ class TimelineItem < ApplicationRecord
 
   def schedule_next_due
     reschedule unless next_due_at_changed?
-    # Puts any due date (chosen, rescheduled or snoozed to) at the due time, on its day
-    if due_time && next_due_at && (next_due_at_changed? || due_time_changed? || time_zone_changed?)
-      self.next_due_at = at_due_time(next_due_at.in_time_zone(zone).to_date)
-    end
   end
 
   def reschedule
@@ -561,25 +551,21 @@ class TimelineItem < ApplicationRecord
 
     if on_set_days?
       # On set days, it's first due on the next of them, today included
-      self.next_due_at = at_due_time(schedule.first_on_or_after(Time.current.in_time_zone(zone).to_date))
+      self.next_due_at = start_of_day(schedule.first_on_or_after(Time.current.in_time_zone(zone).to_date))
     elsif last_completed_at.present?
       self.next_due_at = next_due_after(last_completed_at)
     end
     # Otherwise, never done: keep whatever first due date was chosen
   end
 
-  # When it's due next after `time`: on set days, the next of them; otherwise one interval on,
-  # exactly, or with a due time, on that day at the time
+  # When it's due next after `time`: on set days, the start of the next of them; otherwise one
+  # interval on, exactly
   def next_due_after(time)
     return if interval.nil?
-    return time + interval if !on_set_days? && due_time.nil?
+    return time + interval unless on_set_days?
 
-    local = time.in_time_zone(zone)
-    at_due_time(on_set_days? ? schedule.next_after(local.to_date) : (local + interval).to_date)
+    start_of_day(schedule.next_after(time.in_time_zone(zone).to_date))
   end
 
-  def at_due_time(date)
-    hour, minute = due_time ? due_time.split(":").map(&:to_i) : [ 0, 0 ]
-    zone.local(date.year, date.month, date.day, hour, minute)
-  end
+  def start_of_day(date) = zone.local(date.year, date.month, date.day)
 end

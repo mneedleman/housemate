@@ -1,30 +1,25 @@
 import type { TimelineItemFragment } from "src/__generated__/types"
-import { daysFromToday, relativeDay, timeOfDay, toDate, type Urgency, urgencyOf } from "src/utils/dateUtils"
+import { daysFromToday, relativeDay, toDate, type Urgency, urgencyOf } from "src/utils/dateUtils"
 
 export type TimelineStatus = Urgency | "unscheduled"
 
 /** A task is "due soon" (amber) from this many days before its due date through the due date itself. */
 export const SOON_DAYS = 2
 
-/** With a due time, a task is late as soon as that time passes; without one, from the next day. */
-const isLate = (due: Date, dueTime?: string | null) => !!dueTime && due.getTime() < Date.now()
-
-export const statusOf = (item: Pick<TimelineItemFragment, "nextDueAt"> & Partial<Pick<TimelineItemFragment, "dueTime">>): TimelineStatus => {
+/** A task is overdue from the day after it's due. */
+export const statusOf = (item: Pick<TimelineItemFragment, "nextDueAt">): TimelineStatus => {
   const due = toDate(item.nextDueAt)
-  if (!due) return "unscheduled"
-  return isLate(due, item.dueTime) ? "overdue" : urgencyOf(due, SOON_DAYS)
+  return due ? urgencyOf(due, SOON_DAYS) : "unscheduled"
 }
 
-export const dueLabel = (item: Pick<TimelineItemFragment, "nextDueAt" | "lastCompletedAt"> & Partial<Pick<TimelineItemFragment, "dueTime" | "oneOff">>) => {
+export const dueLabel = (item: Pick<TimelineItemFragment, "nextDueAt" | "lastCompletedAt"> & Partial<Pick<TimelineItemFragment, "oneOff">>) => {
   const due = toDate(item.nextDueAt)
   // A one-off without a date is just waiting to be done (once done, it's off the timeline)
   if (!due) return item.oneOff ? "No due date" : item.lastCompletedAt ? "No repeat set" : "Not started"
   const days = daysFromToday(due)
-  // The time is worth saying while it's close: "today at 6:30 PM"
-  const time = item.dueTime && Math.abs(days) <= 1 ? ` at ${timeOfDay(due)}` : ""
-  if (days < 0 || isLate(due, item.dueTime)) return `Overdue · ${relativeDay(due)}${time}`
-  if (days === 0) return `Due today${time}`
-  return `Due ${relativeDay(due)}${time}`
+  if (days < 0) return `Overdue · ${relativeDay(due)}`
+  if (days === 0) return "Due today"
+  return `Due ${relativeDay(due)}`
 }
 
 /** Soonest first; unscheduled items last. */
@@ -51,12 +46,10 @@ const OVERDUE_SPAN_DAYS = 7
  * - overdue: from 1 day overdue (0) to OVERDUE_SPAN_DAYS overdue (1)
  * Null when unscheduled.
  */
-export const statusIntensity = (item: Pick<TimelineItemFragment, "nextDueAt"> & Partial<Pick<TimelineItemFragment, "dueTime">>) => {
+export const statusIntensity = (item: Pick<TimelineItemFragment, "nextDueAt">) => {
   const due = toDate(item.nextDueAt)
   if (!due) return null
   const days = daysFromToday(due)
-  // Late today, past its due time: only just overdue
-  if (days === 0 && isLate(due, item.dueTime)) return 0
   if (days < 0) return clamp01((-days - 1) / (OVERDUE_SPAN_DAYS - 1))
   if (days <= SOON_DAYS) return clamp01((SOON_DAYS - days) / SOON_DAYS)
   // Days left out of the stretch before it turns "soon"

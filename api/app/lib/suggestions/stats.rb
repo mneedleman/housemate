@@ -37,8 +37,6 @@ module Suggestions
 
     def weekdays = completions.map { |completion| local(completion.completed_at).wday }
 
-    def seconds_of_day = completions.map { |completion| local(completion.completed_at).seconds_since_midnight }
-
     # How many times each person did it ({ user_id => count })
     def completions_by = completions.map(&:user_id).tally
 

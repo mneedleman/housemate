@@ -8,7 +8,6 @@
 #  checklist         :jsonb            not null
 #  checklist_done    :integer          default([]), not null, is an Array
 #  deleted_at        :datetime
-#  due_time          :string
 #  last_completed_at :datetime
 #  next_due_at       :datetime
 #  paused_at         :datetime

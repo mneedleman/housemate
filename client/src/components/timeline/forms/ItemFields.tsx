@@ -76,21 +76,12 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
         max={today}
       />}
       <div>
-        {/* Stacked on phones: side by side, the date and time (each with room for its clear
-            button and picker icon) don't fit */}
-        <div className="grid gap-3 sm:grid-cols-[1fr_9.5rem]">
-          <FormInput
-            label={oneOff ? "Due" : "Next due"}
-            fieldName="nextDueAt"
-            type="date"
-            allowPast
-          />
-          <FormInput
-            label="Due by"
-            fieldName="dueTime"
-            type="time"
-          />
-        </div>
+        <FormInput
+          label={oneOff ? "Due" : "Next due"}
+          fieldName="nextDueAt"
+          type="date"
+          allowPast
+        />
         <p className="mt-1.5 text-xs text-muted">
           {oneOff
             ? "Optional. Once it's done, it comes off your timeline."
@@ -98,8 +89,7 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
               Optional.{" "}
               {onSetDays
                 ? "Defaults to the next of the set days."
-                : "Defaults to one repeat after the last-done date."}{" "}
-              A time applies every time it's due.
+                : "Defaults to one repeat after the last-done date."}
             </>}
         </p>
       </div>

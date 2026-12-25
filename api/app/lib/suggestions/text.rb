@@ -37,14 +37,11 @@ module Suggestions
 
     def day(day) = Date::DAYNAMES[day]
 
-    # 17 → "5pm", "18:30" → "6:30pm"
-    def clock(hour, minute = 0)
+    # 17 → "5pm"
+    def clock(hour)
       suffix = hour < 12 ? "am" : "pm"
-      shown = hour % 12 == 0 ? 12 : hour % 12
-      minute.zero? ? "#{shown}#{suffix}" : format("%d:%02d%s", shown, minute, suffix)
+      "#{hour % 12 == 0 ? 12 : hour % 12}#{suffix}"
     end
-
-    def due_time(value) = clock(*value.split(":").map(&:to_i))
 
     def times(count, of) = "#{count} of the last #{of} times"
 
@@ -95,19 +92,6 @@ module Suggestions
       { title: "Stop doing #{task} on #{dropped}?",
         detail: "It hasn't been done on #{dropped} recently, only snoozed or skipped.",
         action: "Drop #{dropped}", applied: "#{task} is no longer due on #{dropped}" }
-    end
-
-    def move_due_time
-      time = due_time(task_change["due_time"])
-      { title: "Make #{task} due by #{time}?",
-        detail: "It's been done after its due time, the same day, #{times(evidence['late'], evidence['completions'])}.",
-        action: "Due by #{time}", applied: "#{task} is now due by #{time}" }
-    end
-
-    def remove_due_time
-      { title: "Take the due time off #{task}?",
-        detail: "It's usually snoozed to the next day. Without a due time, it's due any time on the day.",
-        action: "Remove due time", applied: "#{task} no longer has a due time" }
     end
 
     def undate_one_off

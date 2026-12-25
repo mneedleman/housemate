@@ -70,11 +70,10 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
       )}
       <View style={styles.group}>
         <FormDate name="nextDueAt" label={oneOff ? "Due" : "Next due"} allowPast />
-        <FormDate name="dueTime" label="Due by" mode="time" />
         <Text style={styles.hint}>
           {oneOff
             ? "Optional. Once it's done, it comes off your timeline."
-            : `Optional. ${onSetDays ? "Defaults to the next of the set days." : "Defaults to one repeat after the last-done date."} A time applies every time it's due.`}
+            : `Optional. ${onSetDays ? "Defaults to the next of the set days." : "Defaults to one repeat after the last-done date."}`}
         </Text>
       </View>
       <FormInput name="steps" label="Steps" multiline

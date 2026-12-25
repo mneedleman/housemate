@@ -1,6 +1,5 @@
 module Suggestions
-  # When a task's schedule doesn't fit how it's actually done: how often it repeats, which days,
-  # and its due time
+  # When a task's schedule doesn't fit how it's actually done: how often it repeats and which days
   module ScheduleRules
     # Snoozed or skipped at least half the times anything's done to it: repeat it less often, as
     # often as it really gets done
@@ -8,8 +7,6 @@ module Suggestions
       def self.check(context, item, stats)
         return unless after_done?(item)
         return if stats.actions < MIN_ACTIONS || stats.completions.empty? || stats.put_off_share < 0.5
-        # Snoozed to the next day each time, it's the due time that doesn't fit
-        return if RemoveDueTime.applies?(item, stats)
 
         propose(context, item, stats, evidence: { "put_off" => stats.put_offs, "actions" => stats.actions },
           score: 0.5 + stats.put_off_share / 4)
@@ -105,50 +102,6 @@ module Suggestions
         candidate(context, item:, score: 0.55,
           change: { "task" => schedule_with(item, weekdays: weekdays(item) - unused) },
           evidence: { "days" => unused })
-      end
-    end
-
-    # Done after its due time most times, but the same day: move the due time to when it's done
-    class MoveDueTime < TaskRule
-      def self.check(context, item, stats)
-        return unless item.due_time && stats.completions.size >= MIN_ACTIONS
-
-        lateness = stats.completions.filter_map(&:lateness)
-        same_day = lateness.count { |late| late.positive? && late < 1.day }
-        return if lateness.size < MIN_ACTIONS || same_day < lateness.size * 0.75
-
-        # Late enough to cover most of them
-        hour = (Suggestions.percentile(stats.seconds_of_day, 0.75) / 1.hour).ceil
-        due_time = format("%02d:00", hour)
-        return if hour > 23 || due_time <= item.due_time
-
-        candidate(context, item:, score: 0.45,
-          change: { "task" => { "due_time" => due_time } },
-          evidence: { "late" => same_day, "completions" => lateness.size })
-      end
-    end
-
-    # Has a due time and is snoozed to the next day most times: the due time doesn't fit
-    class RemoveDueTime < TaskRule
-      # A snooze of up to this much past its due date is "to the next day"
-      SHORT = 36.hours
-
-      def self.applies?(item, stats, at_least: 3)
-        return false unless item.due_time && stats.snoozes.size >= at_least && stats.snooze_share >= 0.5
-
-        short_snoozes(stats) >= stats.snoozes.size * 0.75
-      end
-
-      def self.check(context, item, stats, at_least: 3)
-        return unless applies?(item, stats, at_least:)
-
-        candidate(context, item:, score: 0.6,
-          change: { "task" => { "due_time" => nil } },
-          evidence: { "snoozes" => stats.snoozes.size, "short" => short_snoozes(stats) })
-      end
-
-      def self.short_snoozes(stats)
-        stats.snoozes.count { |row| row.scheduled_for && row.snoozed_until && row.snoozed_until - row.scheduled_for <= SHORT }
       end
     end
 

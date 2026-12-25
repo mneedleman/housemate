@@ -97,7 +97,7 @@ RSpec.describe "GraphQL timelineItems", type: :request do
     end
   end
 
-  describe "due times and chosen days" do
+  describe "chosen days" do
     let(:user) { create(:user, household: household, households: [ household ]) }
 
     def gql(query, **variables)
@@ -105,16 +105,16 @@ RSpec.describe "GraphQL timelineItems", type: :request do
       response.parsed_body
     end
 
-    let(:fields) { "nextDueAt dueTime schedule { weekdays } timeZone" }
+    let(:fields) { "nextDueAt schedule { weekdays } timeZone" }
 
-    it "creates a task due on weekdays at a time" do
+    it "creates a task due on weekdays, from the start of the next one in its time zone" do
       body = travel_to(Time.utc(2026, 1, 17, 15)) do
         gql("mutation { createTimelineItem(title: \"Walk the dog\", schedule: { every: 1, unit: weeks, weekdays: [1, 2, 3, 4, 5] }, " \
-          "dueTime: \"08:00\", timeZone: \"America/New_York\") { #{fields} } }")
+          "timeZone: \"America/New_York\") { #{fields} } }")
       end
 
       expect(body.dig("data", "createTimelineItem")).to eq(
-        "nextDueAt" => "2026-01-19T13:00:00Z", "dueTime" => "08:00", "schedule" => { "weekdays" => [ 1, 2, 3, 4, 5 ] },
+        "nextDueAt" => "2026-01-19T05:00:00Z", "schedule" => { "weekdays" => [ 1, 2, 3, 4, 5 ] },
         "timeZone" => "America/New_York"
       )
     end
@@ -133,8 +133,6 @@ RSpec.describe "GraphQL timelineItems", type: :request do
     end
 
     it "makes it a one-off with a null schedule, and keeps the schedule when it's left out" do
-      item.update!(due_time: "09:00")
-
       kept = gql("mutation { editTimelineItem(id: #{item.id}, title: \"Foo\") { oneOff } }")
       expect(kept.dig("data", "editTimelineItem", "oneOff")).to be(false)
 
@@ -145,18 +143,29 @@ RSpec.describe "GraphQL timelineItems", type: :request do
     it "defaults to your time zone" do
       user.update!(time_zone: "Europe/London")
 
-      body = gql("mutation { createTimelineItem(title: \"Bins\", dueTime: \"19:00\") { timeZone } }")
+      body = gql("mutation { createTimelineItem(title: \"Bins\") { timeZone } }")
 
       expect(body.dig("data", "createTimelineItem", "timeZone")).to eq("Europe/London")
     end
 
-    it "clears the time with null and keeps the days when they're left out" do
-      item.update!(schedule: { "every" => 1, "unit" => "weeks", "weekdays" => [ 2 ] }, due_time: "09:00")
+    it "keeps the days when they're left out" do
+      item.update!(schedule: { "every" => 1, "unit" => "weeks", "weekdays" => [ 2 ] })
 
-      body = gql("mutation($t: String) { editTimelineItem(id: #{item.id}, title: \"Foo\", dueTime: $t) { #{fields} } }", t: nil)
+      body = gql("mutation { editTimelineItem(id: #{item.id}, title: \"Foo\") { #{fields} } }")
 
       expect(body["errors"]).to be_nil
-      expect(body.dig("data", "editTimelineItem")).to include("dueTime" => nil, "schedule" => { "weekdays" => [ 2 ] })
+      expect(body.dig("data", "editTimelineItem")).to include("schedule" => { "weekdays" => [ 2 ] })
+    end
+
+    # Apps loaded before due times were removed still send and ask for dueTime
+    it "ignores a due time from an older app, and gives null for it" do
+      created = gql("mutation { createTimelineItem(title: \"Bins\", dueTime: \"19:00\") { id dueTime } }")
+      id = created.dig("data", "createTimelineItem", "id")
+      edited = gql("mutation { editTimelineItem(id: #{id}, title: \"Bins\", dueTime: \"08:00\") { dueTime } }")
+
+      expect([ created["errors"], edited["errors"] ]).to eq([ nil, nil ])
+      expect(created.dig("data", "createTimelineItem", "dueTime")).to be_nil
+      expect(edited.dig("data", "editTimelineItem", "dueTime")).to be_nil
     end
 
     it "refuses set days that don't fit the unit, saying why" do

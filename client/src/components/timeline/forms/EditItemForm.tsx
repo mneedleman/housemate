@@ -31,7 +31,6 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
       schedule: toScheduleValue(item.schedule),
       lastCompletedAt: toDateInput(item.lastCompletedAt),
       nextDueAt: toDateInput(item.nextDueAt),
-      dueTime: item.dueTime ?? "",
       ...assignmentDefaults(item),
       ...stepsDefaults(item),
       private: item.private,
@@ -55,10 +54,9 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
         // as null. Left alone, next due only changes on the server if the frequency changed.
         lastCompletedAt: dirtyFields.lastCompletedAt ? (fromDateInput(data.lastCompletedAt) ?? null) : undefined,
         nextDueAt: dirtyFields.nextDueAt ? (fromDateInput(data.nextDueAt) ?? null) : undefined,
-        dueTime: dirtyFields.dueTime ? (data.dueTime || null) : undefined,
         schedule: scheduleChanged ? toScheduleInput(schedule) : undefined,
-        // A new time, set days or due date is in this device's time zone; otherwise the task keeps its own
-        timeZone: dirtyFields.dueTime || (scheduleChanged && hasSetDays(schedule)) || dirtyFields.nextDueAt ? localTimeZone() : undefined,
+        // New set days or a new due date are in this device's time zone; otherwise the task keeps its own
+        timeZone: (scheduleChanged && hasSetDays(schedule)) || dirtyFields.nextDueAt ? localTimeZone() : undefined,
         // Only whoever added it can change who sees it
         private: item.addedByMe ? !!data.private : undefined,
         // No one, someone, or taking turns (an empty rotation stops one)

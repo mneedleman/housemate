@@ -11,8 +11,9 @@ module Types
     field :one_off, Boolean, null: false, method: :one_off?, description: "Doesn't repeat: done once (no schedule)"
     field :done, Boolean, null: false, method: :done?,
       description: "A one-off that's been done. It's left off the timeline; undoing the completion brings it back."
-    field :due_time, String, description: "The time of day it's due by (\"HH:MM\", in timeZone), if it has one"
-    field :time_zone, String, description: "The time zone dueTime and its schedule's set days are in"
+    field :due_time, String, deprecation_reason: "Tasks no longer have a due time: they're due on a day. Always null; kept " \
+      "only so apps loaded before the change keep working."
+    field :time_zone, String, description: "The time zone its schedule's set days are in"
     field :household, Types::HouseholdType, null: false
     field :assignees, [ Types::UserType ], null: false,
       description: "The household members responsible for it, in the order they were added; empty if nobody. Only ever one while it rotates."
@@ -90,6 +91,8 @@ module Types
     end
 
     def paused_until = object.pause_today&.ends_on
+
+    def due_time = nil
 
     def same_time?(time, other) = time.nil? || other.nil? ? time.nil? && other.nil? : (time - other).abs < 1
 

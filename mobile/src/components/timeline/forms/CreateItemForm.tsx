@@ -37,10 +37,9 @@ const CreateItemForm = () => {
         points: data.private ? null : toPoints(points),
         lastCompletedAt: fromDateInput(data.lastCompletedAt),
         nextDueAt: fromDateInput(data.nextDueAt),
-        dueTime: data.dueTime || undefined,
         // Null for a one-off
         schedule: toScheduleInput(data.schedule),
-        // The due time and set days are in this phone's time zone
+        // Set days and due dates are in this phone's time zone
         timeZone: localTimeZone(),
         private: !!data.private,
         requestId,

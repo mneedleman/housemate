@@ -9,8 +9,6 @@ module Suggestions
       ScheduleRules::StopRepeating,
       ScheduleRules::MoveToDay,
       ScheduleRules::DropDays,
-      ScheduleRules::MoveDueTime,
-      ScheduleRules::RemoveDueTime,
       ScheduleRules::UndateOneOff,
       ReminderRules::TurnOnReminders,
       ReminderRules::UnmuteHousehold,

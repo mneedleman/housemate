@@ -28,7 +28,6 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
       schedule: toScheduleValue(item.schedule),
       lastCompletedAt: toDateInput(item.lastCompletedAt),
       nextDueAt: toDateInput(item.nextDueAt),
-      dueTime: item.dueTime ?? "",
       ...assignmentDefaults(item),
       ...stepsDefaults(item),
       private: item.private,
@@ -50,10 +49,9 @@ const EditItemFormContent = ({ item }: { item: TimelineItemFragment }) => {
         // untouched date would replace its stored time with midnight. A cleared date is sent as null.
         lastCompletedAt: dirtyFields.lastCompletedAt ? (fromDateInput(data.lastCompletedAt) ?? null) : undefined,
         nextDueAt: dirtyFields.nextDueAt ? (fromDateInput(data.nextDueAt) ?? null) : undefined,
-        dueTime: dirtyFields.dueTime ? (data.dueTime || null) : undefined,
         schedule: scheduleChanged ? toScheduleInput(schedule) : undefined,
-        // A new time, set days or due date is in this phone's time zone; otherwise the task keeps its own
-        timeZone: dirtyFields.dueTime || (scheduleChanged && hasSetDays(schedule)) || dirtyFields.nextDueAt ? localTimeZone() : undefined,
+        // New set days or a new due date are in this phone's time zone; otherwise the task keeps its own
+        timeZone: (scheduleChanged && hasSetDays(schedule)) || dirtyFields.nextDueAt ? localTimeZone() : undefined,
         // Only whoever added it can change who sees it
         private: item.addedByMe ? !!data.private : undefined,
         ...assignmentVariables({ assignment, assigneeIds, assigneeId, rotationUserIds }, item.addedByMe ? !!data.private : item.private),

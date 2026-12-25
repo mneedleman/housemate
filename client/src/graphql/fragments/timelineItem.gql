@@ -13,7 +13,6 @@ fragment TimelineItem on TimelineItem {
   remindersMuted
   oneOff
   done
-  dueTime
   timeZone
   private
   addedByMe

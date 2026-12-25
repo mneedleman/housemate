@@ -18,17 +18,11 @@ module Suggestions
       candidate && !context.suppressed?(candidate) && Generator.offer!(context, candidate)
     end
 
-    # A due time that doesn't fit, if it's snoozed to the next day each time; otherwise repeating
-    # less often
+    # Repeating less often, for a task that repeats after it's done
     def propose(context, item, stats)
-      evidence = { "in_a_row" => IN_A_ROW }
-      if ScheduleRules::RemoveDueTime.applies?(item, stats, at_least: IN_A_ROW)
-        ScheduleRules::RemoveDueTime.check(context, item, stats, at_least: IN_A_ROW)&.then do |candidate|
-          candidate.with(evidence: candidate.evidence.merge(evidence))
-        end
-      elsif Rule.after_done?(item)
-        ScheduleRules::RepeatLessOften.propose(context, item, stats, evidence:, score: 1.0)
-      end
+      return unless Rule.after_done?(item)
+
+      ScheduleRules::RepeatLessOften.propose(context, item, stats, evidence: { "in_a_row" => IN_A_ROW }, score: 1.0)
     end
   end
 end

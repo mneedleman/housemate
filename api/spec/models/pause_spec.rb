@@ -82,11 +82,11 @@ RSpec.describe Pause, type: :model do
       expect(item.reload.next_due_at).to eq(Time.utc(2026, 12, 30))
     end
 
-    it "moves a one-off to the day it ends, at its due time" do
-      item = task(due: Time.utc(2026, 12, 22, 18), schedule: nil, due_time: "18:00")
+    it "moves a one-off to the start of the day it ends" do
+      item = task(due: Time.utc(2026, 12, 22, 18), schedule: nil)
       household_pause(Date.new(2026, 12, 20), Date.new(2026, 12, 28))
 
-      expect(item.reload.next_due_at).to eq(Time.utc(2026, 12, 29, 18))
+      expect(item.reload.next_due_at).to eq(Time.utc(2026, 12, 29))
     end
 
     it "leaves tasks due before or after it, and in other households, alone" do

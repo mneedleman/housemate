@@ -9,7 +9,7 @@ module Types
     field :snoozed_until, GraphQL::Types::ISO8601DateTime, description: "Snoozed: the date it was put off to"
     field :user, UserType, description: "Who did it; null once their account is deleted"
     field :on_time, Boolean, method: :on_time?,
-      description: "Done: whether it was done by when it was due (by its due time, or else on the day). Null otherwise, or without a due date."
+      description: "Done: whether it was done on or before the day it was due. Null otherwise, or without a due date."
     field :days_late, Integer, description: "Done: whole days after the day it was due (0 on the day or early). Null otherwise."
   end
 end

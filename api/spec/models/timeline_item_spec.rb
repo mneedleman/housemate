@@ -8,7 +8,6 @@
 #  checklist         :jsonb            not null
 #  checklist_done    :integer          default([]), not null, is an Array
 #  deleted_at        :datetime
-#  due_time          :string
 #  last_completed_at :datetime
 #  next_due_at       :datetime
 #  paused_at         :datetime
@@ -110,49 +109,6 @@ RSpec.describe TimelineItem, type: :model do
     expect(build(:timeline_item, schedule: nil).repeat_label).to eq("One-off")
   end
 
-  # January 2026: the 12th is a Monday
-  describe "with a due time" do
-    let(:zone) { ActiveSupport::TimeZone["America/New_York"] }
-    let(:item) do
-      create(:timeline_item, **weekly, due_time: "18:30", time_zone: "America/New_York",
-        next_due_at: zone.local(2026, 1, 12))
-    end
-
-    it "puts a chosen due date at that time, in its time zone" do
-      expect(item.next_due_at).to eq(zone.local(2026, 1, 12, 18, 30))
-    end
-
-    it "keeps the time when completed, a day later or not" do
-      travel_to(zone.local(2026, 1, 13, 9)) { item.complete! }
-
-      expect(item.reload.next_due_at).to eq(zone.local(2026, 1, 20, 18, 30))
-    end
-
-    it "moves the due date to a new time, on the same day" do
-      item.update!(due_time: "07:15")
-
-      expect(item.next_due_at).to eq(zone.local(2026, 1, 12, 7, 15))
-    end
-
-    it "keeps the time when snoozed" do
-      travel_to(zone.local(2026, 1, 12, 9)) { item.snooze!(to: zone.local(2026, 1, 14)) }
-
-      expect(item.next_due_at).to eq(zone.local(2026, 1, 14, 18, 30))
-    end
-
-    it "is due one interval after it was last done, at that time" do
-      done = create(:timeline_item, **weekly, due_time: "08:00", time_zone: "America/New_York",
-        last_completed_at: zone.local(2026, 1, 10, 21))
-
-      expect(done.next_due_at).to eq(zone.local(2026, 1, 17, 8))
-    end
-
-    it "only takes times of day" do
-      expect(build(:timeline_item, due_time: "25:00")).not_to be_valid
-      expect(build(:timeline_item, due_time: "6pm")).not_to be_valid
-    end
-  end
-
   describe "on set days" do
     let(:zone) { ActiveSupport::TimeZone["America/New_York"] }
 
@@ -169,10 +125,10 @@ RSpec.describe TimelineItem, type: :model do
     end
 
     it "is due the next of them once completed" do
-      item = create(:timeline_item, **weekdays, due_time: "08:00", next_due_at: zone.local(2026, 1, 13))
+      item = create(:timeline_item, **weekdays, next_due_at: zone.local(2026, 1, 13))
 
       travel_to(zone.local(2026, 1, 13, 7)) { item.complete! }
-      expect(item.reload.next_due_at).to eq(zone.local(2026, 1, 14, 8))
+      expect(item.reload.next_due_at).to eq(zone.local(2026, 1, 14))
     end
 
     it "skips to the next week after the last of them" do
@@ -222,11 +178,11 @@ RSpec.describe TimelineItem, type: :model do
     end
 
     it "monthly on days of the month, uses the last day of shorter months" do
-      item = travel_to(zone.local(2027, 1, 20, 10)) { create(:timeline_item, **on("months", days: [ 31 ]), due_time: "09:00") }
-      expect(item.next_due_at).to eq(zone.local(2027, 1, 31, 9))
+      item = travel_to(zone.local(2027, 1, 20, 10)) { create(:timeline_item, **on("months", days: [ 31 ])) }
+      expect(item.next_due_at).to eq(zone.local(2027, 1, 31))
 
       travel_to(zone.local(2027, 1, 31, 12)) { item.complete! }
-      expect(item.reload.next_due_at).to eq(zone.local(2027, 2, 28, 9))
+      expect(item.reload.next_due_at).to eq(zone.local(2027, 2, 28))
     end
 
     it "monthly on the second Monday" do
@@ -321,13 +277,13 @@ RSpec.describe TimelineItem, type: :model do
       expect(item.timeline_item_instances.sole.scheduled_for).to eq(Time.utc(2026, 1, 12))
     end
 
-    it "moves on to the next chosen day, keeping its due time" do
+    it "moves on to the start of the next chosen day, in its time zone" do
       zone = ActiveSupport::TimeZone["America/New_York"]
-      days = create(:timeline_item, schedule: { "every" => 1, "unit" => "weeks", "weekdays" => [ 1, 4 ] }, due_time: "08:00",
+      days = create(:timeline_item, schedule: { "every" => 1, "unit" => "weeks", "weekdays" => [ 1, 4 ] },
         time_zone: "America/New_York", next_due_at: zone.local(2026, 1, 12))
 
       days.skip!(now: zone.local(2026, 1, 11))
-      expect(days.reload.next_due_at).to eq(zone.local(2026, 1, 15, 8))
+      expect(days.reload.next_due_at).to eq(zone.local(2026, 1, 15))
     end
 
     it "leaves whoever's turn it is with it" do

@@ -63,12 +63,10 @@ class TimelineItemInstance < ApplicationRecord
     end
   end
 
-  # Whether it was done by when it was due: with a due time, by that time (to the second the client
-  # sends); without one, on or before the day, in the task's time zone. Nil unless it's a completion
-  # with a due date.
+  # Whether it was done on or before the day it was due, in the task's time zone. Nil unless it's a
+  # completion with a due date.
   def on_time?
     return unless completed_at && scheduled_for
-    return completed_at <= scheduled_for + 1 if timeline_item.due_time
 
     days_late.zero?
   end
