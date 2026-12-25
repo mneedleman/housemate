@@ -11,6 +11,9 @@ internal refactors are left out. Planned work lives in [TODO.md](TODO.md).
 - **Accounts never confirmed are deleted after 30 days,** if they have no household or tasks.
 - **Tasks no longer have a due time.** They're due on a day, and turn overdue the day after. Existing due times
   are dropped, along with any pending suggestions to change one.
+- **A "Due today" section** on the timeline, between Overdue and Due soon.
+- **The shopping list works offline,** on the web and in the app. Changes show straight away and sync when you're
+  back online, and a banner says when you're offline.
 
 ## 2026-12-22
 

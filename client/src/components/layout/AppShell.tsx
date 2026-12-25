@@ -15,6 +15,8 @@ import Avatar from "../ui/Avatar"
 import Button from "../ui/Button"
 import { CreateContext } from "./CreateContext"
 import InstallHelp from "./InstallHelp"
+import OfflineBanner from "./OfflineBanner"
+import { useShoppingSync } from "../shopping/useShoppingList"
 import Logo from "./Logo"
 import FeatureFlagsForm from "../admin/FeatureFlagsForm"
 import PauseForm from "../pauses/PauseForm"
@@ -150,6 +152,8 @@ const BottomNav = () => (
 
 const AppShell = ({ children }: PropsWithChildren) => {
   useLiveUpdates()
+  // The shopping list is kept ready for the shop, where there may be no signal
+  useShoppingSync()
   useNotificationSync()
   const { pathname } = useLocation()
   const item = navItemFor(pathname)
@@ -199,6 +203,7 @@ const AppShell = ({ children }: PropsWithChildren) => {
 
           {/* Bottom padding clears the mobile tab bar + FAB */}
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-32 sm:px-6 md:pt-8 md:pb-16 lg:px-10">
+            <OfflineBanner />
             {children}
           </main>
         </div>

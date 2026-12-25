@@ -6,6 +6,7 @@ import { toast } from "@/components/toast/toast"
 import { API_URL } from "@/lib/config"
 import { turnOffPush } from "@/lib/push"
 import { clearToken, loadToken, saveToken } from "@/lib/token"
+import { clearOfflineData, restoreSnapshot } from "@/components/shopping/offlineShopping"
 import { AuthContext, type Login, type Signup } from "./authContext"
 
 const AuthProvider = ({ children }: PropsWithChildren) => {
@@ -17,17 +18,24 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
 
   useEffect(() => {
     loadToken()
-      .then((token) => setSignedIn(!!token))
+      .then((token) => {
+        // The shopping list (and who's signed in) opens from what was kept, connection or not
+        if (token) restoreSnapshot(apollo)
+        setSignedIn(!!token)
+      })
       .catch(() => setSignedIn(false))
       .finally(() => setReady(true))
-  }, [])
+  }, [apollo])
 
-  const { data } = useQuery(CurrentUserDocument, { skip: !signedIn })
-  const currentUser = data?.currentUser
+  // What was kept on this phone shows at once (see restoreSnapshot), and is then refreshed
+  const { data } = useQuery(CurrentUserDocument, { skip: !signedIn, fetchPolicy: "cache-and-network" })
+  // With no connection the fetch fails and leaves no data, but the cache still has who it was
+  const currentUser = (data ?? (signedIn ? apollo.readQuery({ query: CurrentUserDocument }) : null))?.currentUser
 
   // This phone stops getting the account's notifications first, while the token still works
   const logout = () =>
     turnOffPush(apollo, { refetch: false }).catch(() => {}).then(clearToken).then(() => {
+      clearOfflineData()
       setSignedIn(false)
       // Drop the previous user's cached data so it can't flash for the next one
       return apollo.clearStore()
@@ -38,6 +46,7 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     if (!tokenRejected) return
     clearToken().then(() => {
+      clearOfflineData()
       setSignedIn(false)
       toast.info("Your session expired. Please log in again.", { key: "session-expired" })
       return apollo.clearStore()

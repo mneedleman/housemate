@@ -1,12 +1,12 @@
-import { useMutation, useQuery } from "@apollo/client/react"
+import { useApolloClient } from "@apollo/client/react"
 import { useState } from "react"
 import { Pressable, Text, TextInput, View } from "react-native"
-import { AddShoppingItemDocument, ClearBoughtShoppingItemsDocument, ShoppingListDocument } from "@/__generated__/types"
+import { ShoppingListDocument } from "@/__generated__/types"
 import { useAuth } from "@/auth/authContext"
 import { useFieldStyles } from "@/components/forms/fieldStyles"
 import Page from "@/components/layout/Page"
-import ShoppingItemRow, { errorMessage, MAX_LENGTH, REFETCH } from "@/components/shopping/ShoppingItemRow"
-import { toast } from "@/components/toast/toast"
+import ShoppingItemRow, { MAX_LENGTH } from "@/components/shopping/ShoppingItemRow"
+import { useShoppingList } from "@/components/shopping/useShoppingList"
 import Button from "@/components/ui/Button"
 import Card from "@/components/ui/Card"
 import EmptyState from "@/components/ui/EmptyState"
@@ -17,29 +17,23 @@ import { makeStyles, text, useTheme, withAlpha } from "@/lib/theme"
 /**
  * The household's shared shopping list: add what's needed, tick it off in the shop. Ticked
  * items stay under "Got it" for a couple of days, and what's bought often can be added again in
- * one tap.
+ * one tap. It works with no connection: changes show at once and are sent when there's one (see
+ * offlineShopping).
  */
 export default function ShoppingScreen() {
   const styles = useStyles()
   const fieldStyles = useFieldStyles()
   const { colors } = useTheme()
+  const apollo = useApolloClient()
   const { currentUser } = useAuth()
-  // Named explicitly so each household has its own cache entry
-  const householdId = currentUser?.householdId
-  const { data, loading, refetch } = useQuery(ShoppingListDocument, {
-    variables: { householdId },
-    skip: !currentUser,
-    fetchPolicy: "cache-and-network",
-  })
-  const [addItem, { loading: adding }] = useMutation(AddShoppingItemDocument, REFETCH)
-  const [clearBought, { loading: clearing }] = useMutation(ClearBoughtShoppingItemsDocument, REFETCH)
+  const { list, actions, loading } = useShoppingList()
   const [name, setName] = useState("")
   const [note, setNote] = useState("")
+  const refetch = () => apollo.refetchQueries({ include: [ShoppingListDocument] }).catch(() => {})
 
-  if ((loading || !currentUser) && !data) return <Page><SkeletonList /></Page>
+  if (loading || (!currentUser && !list)) return <Page><SkeletonList /></Page>
 
-  const list = data?.shoppingList
-  if (!list) {
+  if (!list || !actions) {
     return (
       <Page>
         <EmptyState icon="ListBullet" title="No household yet" description="Join or create a household to share a shopping list." />
@@ -49,21 +43,11 @@ export default function ShoppingScreen() {
 
   const already = name.trim() && list.toBuy.find((item) => item.name.toLowerCase() === name.trim().toLowerCase())
 
-  const add = (itemName: string, itemNote?: string) =>
-    addItem({ variables: { name: itemName.trim(), note: itemNote?.trim() || null, householdId } })
-      .then(() => true)
-      .catch((error) => {
-        toast.error(errorMessage(error, "Couldn't add that"))
-        return false
-      })
-
   const submit = () => {
     if (!name.trim() || already) return
-    add(name, note).then((added) => {
-      if (!added) return
-      setName("")
-      setNote("")
-    })
+    actions.add(name, note)
+    setName("")
+    setNote("")
   }
 
   const input = (props: { value: string, onChangeText: (value: string) => void, placeholder: string, label: string, last?: boolean }) => (
@@ -91,13 +75,13 @@ export default function ShoppingScreen() {
         <View style={styles.addForm}>
           {input({ value: name, onChangeText: setName, placeholder: "Add an item, e.g. milk", label: "Add an item" })}
           {input({ value: note, onChangeText: setNote, placeholder: "Note (optional)", label: "Note", last: true })}
-          <Button icon="Plus" loading={adding} disabled={!name.trim() || !!already} onPress={submit} block>Add</Button>
+          <Button icon="Plus" disabled={!name.trim() || !!already} onPress={submit} block>Add</Button>
         </View>
         {already && <Text style={styles.already}>“{already.name}” is already on the list.</Text>}
         {list.usual.length > 0 && (
           <View style={styles.usual} accessibilityLabel="Add again">
             {list.usual.map((usual) => (
-              <Pressable key={usual} onPress={() => add(usual)} accessibilityRole="button" accessibilityLabel={`Add ${usual}`}
+              <Pressable key={usual} onPress={() => actions.add(usual)} accessibilityRole="button" accessibilityLabel={`Add ${usual}`}
                 style={({ pressed }) => [styles.usualChip, pressed && styles.usualPressed]}>
                 <Icon name="Plus" size={12} color={colors.muted} />
                 <Text style={styles.usualText}>{usual}</Text>
@@ -115,7 +99,7 @@ export default function ShoppingScreen() {
         {list.toBuy.length ? (
           <Card style={styles.list}>
             {list.toBuy.map((item, i) => (
-              <View key={item.id} style={i > 0 && styles.divider}><ShoppingItemRow item={item} /></View>
+              <View key={item.id} style={i > 0 && styles.divider}><ShoppingItemRow item={item} actions={actions} /></View>
             ))}
           </Card>
         ) : (
@@ -127,14 +111,11 @@ export default function ShoppingScreen() {
         <View>
           <View style={[styles.heading, styles.spread]}>
             <Text style={styles.headingText} accessibilityRole="header">Got it</Text>
-            <Button variant="ghost" size="sm" loading={clearing}
-              onPress={() => clearBought({ variables: { householdId } }).catch(() => toast.error("Couldn't clear those"))}>
-              Clear
-            </Button>
+            <Button variant="ghost" size="sm" onPress={actions.clearBought}>Clear</Button>
           </View>
           <Card style={styles.list}>
             {list.bought.map((item, i) => (
-              <View key={item.id} style={i > 0 && styles.divider}><ShoppingItemRow item={item} /></View>
+              <View key={item.id} style={i > 0 && styles.divider}><ShoppingItemRow item={item} actions={actions} /></View>
             ))}
           </Card>
         </View>

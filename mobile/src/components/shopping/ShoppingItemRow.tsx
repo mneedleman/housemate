@@ -1,12 +1,7 @@
-import { CombinedGraphQLErrors } from "@apollo/client"
-import { useMutation } from "@apollo/client/react"
 import { useState } from "react"
 import { FormProvider, useForm } from "react-hook-form"
 import { Pressable, Text, View } from "react-native"
-import {
-  AddShoppingItemDocument, DeleteShoppingItemDocument, EditShoppingItemDocument, SetShoppingItemBoughtDocument,
-  type ShoppingItemFragment,
-} from "@/__generated__/types"
+import type { ShoppingItemFragment } from "@/__generated__/types"
 import { useAuth } from "@/auth/authContext"
 import { makeStyles, text } from "@/lib/theme"
 import { relativeDay, toDate } from "@/utils/dateUtils"
@@ -19,11 +14,9 @@ import MenuSheet, { type Option } from "../sheet/MenuSheet"
 import { toast } from "../toast/toast"
 import { IconButton } from "../ui/Button"
 import Icon from "../ui/Icon"
+import type { ShoppingActions } from "./offlineShopping"
 
-export const REFETCH = { refetchQueries: ["shoppingList"] }
 export const MAX_LENGTH = 200
-
-export const errorMessage = (error: unknown, fallback: string) => (CombinedGraphQLErrors.is(error) ? error.message : fallback)
 
 const useNameOf = () => {
   const { currentUser } = useAuth()
@@ -34,16 +27,16 @@ const useNameOf = () => {
 type EditValues = { name: string, note: string }
 
 /** Name and note of an item, changed */
-const EditItemForm = ({ item }: { item: ShoppingItemFragment }) => {
+const EditItemForm = ({ item, actions }: { item: ShoppingItemFragment, actions: ShoppingActions }) => {
   const formMethods = useForm<EditValues>({ defaultValues: { name: item.name, note: item.note ?? "" } })
   const { handleSubmit, formState: { isSubmitting } } = formMethods
-  const [editItem] = useMutation(EditShoppingItemDocument, REFETCH)
   const { close } = useModal()
 
-  const save = handleSubmit(({ name, note }) =>
-    editItem({ variables: { id: item.id, name: name.trim(), note } })
-      .then(close)
-      .catch((error) => toast.error(errorMessage(error, "Couldn't save that"))))
+  // Saved on this phone at once, and sent when there's a connection
+  const save = handleSubmit(({ name, note }) => {
+    actions.edit(item.id, name, note)
+    close()
+  })
 
   return (
     <FormProvider {...formMethods}>
@@ -59,28 +52,23 @@ const EditItemForm = ({ item }: { item: ShoppingItemFragment }) => {
 }
 
 /** One item on the list: tick it off, or put it back; edit or remove it from "…" */
-const ShoppingItemRow = ({ item }: { item: ShoppingItemFragment }) => {
+const ShoppingItemRow = ({ item, actions }: { item: ShoppingItemFragment, actions: ShoppingActions }) => {
   const styles = useStyles()
   const nameOf = useNameOf()
   const [editing, setEditing] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [setBought, { loading }] = useMutation(SetShoppingItemBoughtDocument, REFETCH)
-  const [deleteItem] = useMutation(DeleteShoppingItemDocument, REFETCH)
-  const [addItem] = useMutation(AddShoppingItemDocument, REFETCH)
   const bought = !!item.boughtAt
   const boughtAt = toDate(item.boughtAt)
 
-  const toggle = () =>
-    setBought({ variables: { id: item.id, bought: !bought } })
-      .catch((error) => toast.error(errorMessage(error, "Couldn't update that")))
+  const toggle = () => actions.setBought(item.id, !bought)
 
-  const remove = () =>
-    deleteItem({ variables: { id: item.id } })
-      .then(() => toast.withUndo(`Removed “${item.name}”`, () => addItem({ variables: { name: item.name, note: item.note } }), {
-        undone: `“${item.name}” is back on the list`,
-        failed: "Couldn't put it back",
-      }))
-      .catch((error) => toast.error(errorMessage(error, "Couldn't remove that")))
+  const remove = () => {
+    actions.remove(item.id)
+    toast.withUndo(`Removed “${item.name}”`, async () => actions.add(item.name, item.note), {
+      undone: `“${item.name}” is back on the list`,
+      failed: "Couldn't put it back",
+    })
+  }
 
   const options: Option[] = [
     ...(bought ? [] : [{ label: "Edit", icon: "Pencil1" as const, onSelect: () => setEditing(true) }]),
@@ -91,9 +79,8 @@ const ShoppingItemRow = ({ item }: { item: ShoppingItemFragment }) => {
     <View style={styles.row}>
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: bought, disabled: loading }}
+        accessibilityState={{ checked: bought }}
         accessibilityLabel={bought ? `Put ${item.name} back on the list` : `Got ${item.name}`}
-        disabled={loading}
         onPress={toggle}
         style={styles.target}
       >
@@ -115,7 +102,7 @@ const ShoppingItemRow = ({ item }: { item: ShoppingItemFragment }) => {
       <IconButton icon="DotsHorizontal" label={`Options for ${item.name}`} onPress={() => setMenuOpen(true)} />
       <MenuSheet open={menuOpen} onClose={() => setMenuOpen(false)} options={options} />
       <Modal open={editing} onClose={() => setEditing(false)} title="Edit item">
-        {editing && <EditItemForm item={item} />}
+        {editing && <EditItemForm item={item} actions={actions} />}
       </Modal>
     </View>
   )

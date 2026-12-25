@@ -6,6 +6,7 @@ import { type To, useNavigate } from "react-router";
 import { toast } from "react-toastify";
 import { CurrentUserDocument, LoginDocument, SignupDocument } from "src/__generated__/types";
 import { currentPushSubscription } from "src/utils/push";
+import { clearOfflineData } from "../shopping/offlineShopping";
 import { AuthContext, type Login, type Signup } from "./authContext";
 
 const TOKEN_KEY = "housemate-bearer"
@@ -18,10 +19,13 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
   const apollo = useApolloClient()
 
   const { data } = useQuery(CurrentUserDocument, {
-    skip: !token
+    skip: !token,
+    // What was kept on this device shows at once (see restoreSnapshot), and is then refreshed
+    fetchPolicy: "cache-and-network",
   })
 
-  const currentUser = data?.currentUser
+  // With no connection the fetch fails and leaves no data, but the cache still has who it was
+  const currentUser = (data ?? (token ? apollo.readQuery({ query: CurrentUserDocument }) : null))?.currentUser
 
   // Lets Sentry group errors by person; only the id is sent, not email or name
   const currentUserId = currentUser?.id
@@ -34,6 +38,7 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     if (!tokenRejected) return
     localStorage.removeItem(TOKEN_KEY)
+    clearOfflineData()
     toast.info("Your session expired. Please log in again.", { toastId: "session-expired" })
     apollo.clearStore().then(() => {
       setToken(null)
@@ -82,6 +87,7 @@ const AuthProvider = ({ children }: PropsWithChildren) => {
         .catch(() => {})
     }
     localStorage.removeItem(TOKEN_KEY)
+    clearOfflineData()
     setToken(null)
     // Drop the previous user's cached data so it can't flash for the next one
     apollo.clearStore()

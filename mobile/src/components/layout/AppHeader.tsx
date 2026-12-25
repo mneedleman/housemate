@@ -11,6 +11,7 @@ import PauseForm from "../pauses/PauseForm"
 import MenuSheet from "../sheet/MenuSheet"
 import Avatar from "../ui/Avatar"
 import Logo from "./Logo"
+import OfflineBanner from "./OfflineBanner"
 
 /** The account button: the signed-in user, and the everyday account actions */
 const UserMenu = () => {
@@ -66,6 +67,7 @@ const AppHeader = ({ title }: { title: string }) => {
           <UserMenu />
         </View>
       </View>
+      <OfflineBanner />
     </View>
   )
 }

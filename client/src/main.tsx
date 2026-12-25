@@ -7,11 +7,13 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 // Styles: index.css is linked from index.html and landing.html, so it loads before the first paint
 import App from './App.tsx'
-import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
+import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from '@apollo/client';
 import { SetContextLink } from "@apollo/client/link/context"
 import { ApolloProvider } from '@apollo/client/react';
 import { BrowserRouter } from 'react-router';
 import * as Sentry from '@sentry/react';
+import { restoreSnapshot } from './components/shopping/offlineShopping';
+import { connectionLink, watchConnection } from './utils/connection';
 
 // Empty in production: the API is served from the same origin (Caddy proxies /graphql)
 const apiBase = import.meta.env.VITE_API_URL ?? "";
@@ -31,9 +33,13 @@ const authLink = new SetContextLink(({ headers }) => {
 });
 
 const client = new ApolloClient({
-  link: authLink.concat(httpLink),
+  link: ApolloLink.from([connectionLink, authLink, httpLink]),
   cache: new InMemoryCache()
 });
+
+// Signed in, the shopping list (and who's signed in) opens from what was kept, connection or not
+if (localStorage.getItem('housemate-bearer')) restoreSnapshot(client);
+watchConnection(client);
 
 createRoot(document.getElementById('root')!, {
   // Report React render errors to Sentry, caught by an error boundary or not

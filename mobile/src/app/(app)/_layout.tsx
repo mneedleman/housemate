@@ -5,6 +5,7 @@ import AppHeader from "@/components/layout/AppHeader"
 import CreateProvider from "@/components/layout/CreateProvider"
 import { NAV_ITEMS, TAB_ITEMS, navItemFor } from "@/components/layout/nav"
 import TabBar from "@/components/layout/TabBar"
+import { useShoppingSync } from "@/components/shopping/useShoppingList"
 import useLiveUpdates from "@/hooks/useLiveUpdates"
 import usePushNotifications from "@/hooks/usePushNotifications"
 import useTimeZoneSync from "@/hooks/useTimeZoneSync"
@@ -20,6 +21,8 @@ export default function AppLayout() {
   // Housemates' changes show up without refreshing, as on the web
   useLiveUpdates()
   usePushNotifications()
+  // The shopping list is kept ready for the shop, where there may be no signal
+  useShoppingSync()
   const { currentUser } = useAuth()
 
   // In place of the app until they've agreed to the current terms, as on the web

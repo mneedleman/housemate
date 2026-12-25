@@ -1,17 +1,6 @@
-import { CombinedGraphQLErrors } from "@apollo/client"
-import { useMutation, useQuery } from "@apollo/client/react"
 import { CheckIcon, Pencil1Icon, PlusIcon, TrashIcon } from "@radix-ui/react-icons"
 import { type FormEvent, useState } from "react"
-import { toast } from "react-toastify"
-import {
-  AddShoppingItemDocument,
-  ClearBoughtShoppingItemsDocument,
-  DeleteShoppingItemDocument,
-  EditShoppingItemDocument,
-  SetShoppingItemBoughtDocument,
-  type ShoppingItemFragment,
-  ShoppingListDocument,
-} from "src/__generated__/types"
+import type { ShoppingItemFragment } from "src/__generated__/types"
 import { cn } from "src/utils/cn"
 import { relativeDay, toDate } from "src/utils/dateUtils"
 import { firstName } from "src/utils/stringUtils"
@@ -24,11 +13,10 @@ import { useModal } from "../modal/modalContext"
 import Button from "../ui/Button"
 import Card from "../ui/Card"
 import { SkeletonList } from "../ui/Skeleton"
+import type { ShoppingActions } from "./offlineShopping"
+import { useShoppingList } from "./useShoppingList"
 
-const REFETCH = { refetchQueries: ["shoppingList"] }
 const MAX_LENGTH = 200
-
-const errorMessage = (error: unknown, fallback: string) => (CombinedGraphQLErrors.is(error) ? error.message : fallback)
 
 const useNameOf = () => {
   const { currentUser } = useAuth()
@@ -37,49 +25,43 @@ const useNameOf = () => {
 }
 
 /** Name and note of an item, changed */
-const EditItemForm = ({ item }: { item: ShoppingItemFragment }) => {
+const EditItemForm = ({ item, actions }: { item: ShoppingItemFragment, actions: ShoppingActions }) => {
   const [name, setName] = useState(item.name)
   const [note, setNote] = useState(item.note ?? "")
-  const [editItem, { loading }] = useMutation(EditShoppingItemDocument, REFETCH)
   const { close } = useModal()
 
+  // Saved on this device at once, and sent when there's a connection
   const save = (event: FormEvent) => {
     event.preventDefault()
     if (!name.trim()) return
-    editItem({ variables: { id: item.id, name, note } })
-      .then(close)
-      .catch((error) => toast.error(errorMessage(error, "Couldn't save that")))
+    actions.edit(item.id, name, note)
+    close()
   }
 
   return (
     <form onSubmit={save} className="flex flex-col gap-3">
       <input className={fieldClass} aria-label="What" value={name} maxLength={MAX_LENGTH} onChange={(e) => setName(e.target.value)} required />
       <input className={fieldClass} aria-label="Note" placeholder="Note: how many, which one" value={note} maxLength={MAX_LENGTH} onChange={(e) => setNote(e.target.value)} />
-      <Button type="submit" loading={loading} className="self-end">Save</Button>
+      <Button type="submit" className="self-end">Save</Button>
     </form>
   )
 }
 
-const ItemRow = ({ item }: { item: ShoppingItemFragment }) => {
+const ItemRow = ({ item, actions }: { item: ShoppingItemFragment, actions: ShoppingActions }) => {
   const nameOf = useNameOf()
   const [editing, setEditing] = useState(false)
-  const [setBought, { loading }] = useMutation(SetShoppingItemBoughtDocument, REFETCH)
-  const [deleteItem] = useMutation(DeleteShoppingItemDocument, REFETCH)
-  const [addItem] = useMutation(AddShoppingItemDocument, REFETCH)
   const bought = !!item.boughtAt
   const boughtAt = toDate(item.boughtAt)
 
-  const toggle = () =>
-    setBought({ variables: { id: item.id, bought: !bought } })
-      .catch((error) => toast.error(errorMessage(error, "Couldn't update that")))
+  const toggle = () => actions.setBought(item.id, !bought)
 
-  const remove = () =>
-    deleteItem({ variables: { id: item.id } })
-      .then(() => toastWithUndo(`Removed “${item.name}”`, () => addItem({ variables: { name: item.name, note: item.note } }), {
-        undone: `“${item.name}” is back on the list`,
-        failed: "Couldn't put it back",
-      }))
-      .catch((error) => toast.error(errorMessage(error, "Couldn't remove that")))
+  const remove = () => {
+    actions.remove(item.id)
+    toastWithUndo(`Removed “${item.name}”`, async () => actions.add(item.name, item.note), {
+      undone: `“${item.name}” is back on the list`,
+      failed: "Couldn't put it back",
+    })
+  }
 
   const options: Option[] = [
     ...(bought ? [] : [{ label: "Edit", icon: <Pencil1Icon />, onSelect: () => setEditing(true) }]),
@@ -91,7 +73,6 @@ const ItemRow = ({ item }: { item: ShoppingItemFragment }) => {
       <button
         type="button"
         onClick={toggle}
-        disabled={loading}
         role="checkbox"
         aria-checked={bought}
         aria-label={bought ? `Put ${item.name} back on the list` : `Got ${item.name}`}
@@ -119,7 +100,7 @@ const ItemRow = ({ item }: { item: ShoppingItemFragment }) => {
       </div>
       <DropMenu options={options} label={`Options for ${item.name}`} />
       <Modal open={editing} onClose={() => setEditing(false)} title="Edit item">
-        {editing && <EditItemForm item={item} />}
+        {editing && <EditItemForm item={item} actions={actions} />}
       </Modal>
     </li>
   )
@@ -128,42 +109,29 @@ const ItemRow = ({ item }: { item: ShoppingItemFragment }) => {
 /**
  * The household's shared shopping list: add what's needed, tick it off in the shop. Ticked
  * items stay under "Got it" for a couple of days (so a mistaken tick can be undone), and what's
- * bought often can be added again in one tap.
+ * bought often can be added again in one tap. It works with no connection: changes show at once
+ * and are sent when there's one (see offlineShopping).
  */
 const ShoppingPage = () => {
   const { currentUser } = useAuth()
-  // Named explicitly so each household has its own cache entry
-  const householdId = currentUser?.householdId
-  const { data, loading } = useQuery(ShoppingListDocument, {
-    variables: { householdId },
-    skip: !currentUser,
-    fetchPolicy: "cache-and-network",
-  })
-  const [addItem, { loading: adding }] = useMutation(AddShoppingItemDocument, REFETCH)
-  const [clearBought, { loading: clearing }] = useMutation(ClearBoughtShoppingItemsDocument, REFETCH)
+  const { list, actions, loading } = useShoppingList()
   const [name, setName] = useState("")
   const [note, setNote] = useState("")
 
-  if ((loading || !currentUser) && !data) return <SkeletonList />
+  if (loading || (!currentUser && !list)) return <SkeletonList />
 
-  const list = data?.shoppingList
-  if (!list) {
+  if (!list || !actions) {
     return <p className="text-muted">Join or create a household to share a shopping list.</p>
   }
 
   const already = name.trim() && list.toBuy.find((item) => item.name.toLowerCase() === name.trim().toLowerCase())
 
-  const add = (itemName: string, itemNote?: string) =>
-    addItem({ variables: { name: itemName, note: itemNote || null, householdId } })
-      .catch((error) => toast.error(errorMessage(error, "Couldn't add that")))
-
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!name.trim() || already) return
-    add(name, note).then(() => {
-      setName("")
-      setNote("")
-    })
+    actions.add(name, note)
+    setName("")
+    setNote("")
   }
 
   return (
@@ -188,7 +156,7 @@ const ShoppingPage = () => {
             onChange={(e) => setNote(e.target.value)}
             autoComplete="off"
           />
-          <Button type="submit" icon={<PlusIcon />} loading={adding} disabled={!name.trim() || !!already}>Add</Button>
+          <Button type="submit" icon={<PlusIcon />} disabled={!name.trim() || !!already}>Add</Button>
         </form>
         {already && <p className="mt-2 px-1 text-sm text-muted">“{already.name}” is already on the list.</p>}
         {list.usual.length > 0 && (
@@ -197,7 +165,7 @@ const ShoppingPage = () => {
               <button
                 key={usual}
                 type="button"
-                onClick={() => add(usual)}
+                onClick={() => actions.add(usual)}
                 className="flex items-center gap-1 rounded-full border border-line px-3 py-1 text-sm text-muted transition-colors hover:border-accent hover:text-ink"
               >
                 <PlusIcon className="h-3 w-3" />
@@ -215,7 +183,7 @@ const ShoppingPage = () => {
         </h2>
         {list.toBuy.length ? (
           <Card>
-            <ul className="divide-y divide-line">{list.toBuy.map((item) => <ItemRow key={item.id} item={item} />)}</ul>
+            <ul className="divide-y divide-line">{list.toBuy.map((item) => <ItemRow key={item.id} item={item} actions={actions} />)}</ul>
           </Card>
         ) : (
           <p className="text-sm text-muted">Nothing to buy. Add what's running low and everyone in {list.household.name} will see it.</p>
@@ -226,17 +194,12 @@ const ShoppingPage = () => {
         <section aria-labelledby="got-it">
           <div className="mb-3 flex items-center justify-between">
             <h2 id="got-it" className="text-sm font-medium text-muted">Got it</h2>
-            <Button
-              variant="ghost"
-              size="sm"
-              loading={clearing}
-              onClick={() => clearBought({ variables: { householdId } }).catch(() => toast.error("Couldn't clear those"))}
-            >
+            <Button variant="ghost" size="sm" onClick={actions.clearBought}>
               Clear
             </Button>
           </div>
           <Card>
-            <ul className="divide-y divide-line">{list.bought.map((item) => <ItemRow key={item.id} item={item} />)}</ul>
+            <ul className="divide-y divide-line">{list.bought.map((item) => <ItemRow key={item.id} item={item} actions={actions} />)}</ul>
           </Card>
         </section>
       )}
