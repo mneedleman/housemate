@@ -31,7 +31,7 @@ const Page = ({ onRefresh, gap = 24, children }: PropsWithChildren<Props>) => {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  page: { flex: 1, backgroundColor: colors.canvas },
+  page: { flex: 1, backgroundColor: colors.canvas, marginBottom: 40 },
   content: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 32, width: "100%", maxWidth: 1024, alignSelf: "center" },
 }))
 
