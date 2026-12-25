@@ -27,7 +27,7 @@ const useMin = (min: MinValue, type: HTMLInputTypeAttribute | undefined, allowPa
 
 export type FormInputProps<T extends FieldValues> =
   LabelProps & ErrorProps & {
-    description?: string
+    description?: string | JSX.Element
     descriptionClass?: string
     containerClass?: string
     fieldName: Path<T>

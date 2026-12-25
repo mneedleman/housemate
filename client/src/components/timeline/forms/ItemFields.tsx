@@ -74,6 +74,7 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
         type="date"
         allowPast
         max={today}
+        placeholder="mm/dd/yyyy"
       />}
       <div>
         <FormInput
@@ -81,17 +82,18 @@ const ItemFields = ({ householdId, canChangeVisibility = true, wasPrivate = fals
           fieldName="nextDueAt"
           type="date"
           allowPast
+          placeholder="mm/dd/yyyy"
+          description={
+            oneOff
+              ? "Optional. Once it's done, it comes off your timeline."
+              : <>
+                Optional.{" "}
+                {onSetDays
+                  ? "Defaults to the next of the set days."
+                  : "Defaults to one repeat after the last-done date."}
+              </>
+          }
         />
-        <p className="mt-1.5 text-xs text-muted">
-          {oneOff
-            ? "Optional. Once it's done, it comes off your timeline."
-            : <>
-              Optional.{" "}
-              {onSetDays
-                ? "Defaults to the next of the set days."
-                : "Defaults to one repeat after the last-done date."}
-            </>}
-        </p>
       </div>
       <TextAreaInput
         label="Steps"

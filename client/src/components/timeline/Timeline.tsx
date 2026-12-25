@@ -81,7 +81,7 @@ const Timeline = () => {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 mb-10">
       {filter}
       <PauseBanner />
       <SuggestionCard />
